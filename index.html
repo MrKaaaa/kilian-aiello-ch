@@ -1,0 +1,34 @@
+---
+layout: default
+title: Travaux
+---
+<section class="intro">
+  <h1>Image, cadrage &amp; montage.</h1>
+  <p>Je suis Kilian, photographe et vidéaste basé en {{ site.lieu }}. Voici une sélection de mes travaux récents.</p>
+</section>
+
+<div class="filtres" role="group" aria-label="Filtrer les travaux">
+  <button class="filtre actif" data-filtre="tout">Tout</button>
+  <button class="filtre" data-filtre="photo">Photo</button>
+  <button class="filtre" data-filtre="video">Vidéo</button>
+</div>
+
+{% assign projets = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
+<ul class="grille">
+  {% for p in projets %}
+    {% include photos-projet.html projet=p %}
+    {% assign cat = p.categorie | default: "photo" | downcase | replace: "é", "e" %}
+    <li class="carte" data-categorie="{{ cat }}">
+      <a href="{{ p.url | replace: 'index.html', '' | relative_url }}">
+        <div class="carte-image">
+          {% if couv %}<img src="{{ couv | relative_url }}" alt="{{ p.title | escape }}" loading="lazy">{% endif %}
+          {% if cat == "video" %}<span class="badge-lecture" aria-hidden="true"></span>{% endif %}
+        </div>
+        <div class="carte-texte">
+          <h2>{{ p.title }}</h2>
+          <span>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if p.date %} · {{ p.date | date: "%Y" }}{% endif %}</span>
+        </div>
+      </a>
+    </li>
+  {% endfor %}
+</ul>

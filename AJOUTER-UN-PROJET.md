@@ -1,0 +1,87 @@
+# Ajouter un projet (5 minutes, depuis ton navigateur)
+
+Chaque projet = **un dossier** dans `_projets/`, avec dedans **un fichier `index.md`** (le texte) et **tes photos**.
+Le site se met à jour tout seul 1 à 2 minutes après l'enregistrement.
+
+## Étape 1 : préparer les photos
+
+- Exporte-les en **JPG, 2400 px de large maximum**, qualité ~80 % (Lightroom : « Redimensionner : bord long 2400 px »).
+  Une photo doit peser idéalement **moins de 1 Mo** (le site reste rapide sur téléphone).
+- Nomme-les dans l'ordre d'affichage : `01.jpg`, `02.jpg`, `03.jpg`…
+  Elles s'affichent dans l'ordre alphabétique de leur nom.
+
+## Étape 2 : créer le dossier et le texte
+
+1. Sur GitHub, ouvre le dossier **`_projets`** du dépôt.
+2. Clique **Add file → Create new file**.
+3. Dans le nom du fichier, tape : `nom-du-projet/index.md`
+   (le `/` crée le dossier automatiquement ; pas d'espaces ni d'accents dans le nom, utilise des tirets).
+4. Colle ce modèle et remplis-le :
+
+```
+---
+title: Mariage de Léa et Tom
+categorie: photo
+date: 2026-09-14
+client: Léa et Tom
+couverture: 01.jpg
+---
+Un petit texte de 2 à 4 phrases pour raconter le projet.
+```
+
+5. Clique **Commit changes**.
+
+## Étape 3 : ajouter les photos
+
+1. Ouvre le dossier `_projets/nom-du-projet/` que tu viens de créer.
+2. Clique **Add file → Upload files**, glisse tes photos, puis **Commit changes**.
+
+C'est tout. Toutes les images du dossier apparaissent automatiquement dans la page du projet.
+
+## Les champs possibles
+
+| Champ | Obligatoire | Exemple | À quoi ça sert |
+|---|---|---|---|
+| `title` | oui | `Clip pour Nina` | Titre affiché |
+| `categorie` | oui | `photo` ou `video` | Pour les filtres Photo / Vidéo |
+| `date` | oui | `2026-09-14` | Sert à trier : le plus récent en premier |
+| `couverture` | non | `03.jpg` | Image de la vignette sur l'accueil (sinon la première) |
+| `video` | non | `https://vimeo.com/123456` | Lien YouTube ou Vimeo, la vidéo s'affiche en grand |
+| `videos` | non | voir plus bas | Plusieurs vidéos dans un même projet |
+| `client` | non | `Nina` | Affiché sous le titre |
+| `role` | non | `Cadrage et montage` | Affiché sous le titre |
+| `cacher` | non | `true` | Cache le projet sans le supprimer |
+
+## Projet vidéo
+
+Les vidéos ne sont **pas** mises sur le site directement (trop lourdes) : mets-les sur **Vimeo** ou **YouTube**
+(elles peuvent être « non répertoriées »), puis colle le lien dans `video:`.
+Ajoute quand même **une image de couverture** (une capture d'un beau plan) dans le dossier, pour la vignette.
+
+```
+---
+title: Clip pour Nina
+categorie: video
+date: 2026-08-20
+role: Cadrage et montage
+couverture: couverture.jpg
+video: https://vimeo.com/123456789
+---
+Tournage en une nuit à Lausanne.
+```
+
+Plusieurs vidéos :
+
+```
+videos:
+  - https://vimeo.com/111
+  - https://youtu.be/abc
+```
+
+## Modifier ou supprimer
+
+- **Modifier un texte** : ouvre le `index.md`, clique sur le crayon ✏️, modifie, **Commit changes**.
+- **Supprimer un projet** : ouvre le dossier, chaque fichier → menu `…` → **Delete file**. Ou mets `cacher: true`.
+- **Tes coordonnées** (email, Instagram…) : fichier `_config.yml`.
+- **Tes services** : fichier `_data/services.yml`.
+- **Les couleurs** : en haut du fichier `assets/css/style.css`.

@@ -1,0 +1,50 @@
+---
+layout: default
+---
+{% include photos-projet.html projet=page %}
+{% assign cat = page.categorie | default: "photo" | downcase | replace: "é", "e" %}
+<article class="projet">
+  <header class="projet-entete">
+    <a class="retour" href="{{ '/' | relative_url }}">← Tous les travaux</a>
+    <h1>{{ page.title }}</h1>
+    <p class="meta">
+      {% if cat == "video" %}Vidéo{% else %}Photo{% endif %}
+      {% if page.date %} · {{ page.date | date: "%m.%Y" }}{% endif %}
+      {% if page.client %} · {{ page.client }}{% endif %}
+      {% if page.role %} · {{ page.role }}{% endif %}
+    </p>
+    {% if content != "" %}<div class="projet-texte">{{ content }}</div>{% endif %}
+  </header>
+
+  {% if page.video %}{% include video.html url=page.video titre=page.title %}{% endif %}
+  {% if page.videos %}{% for v in page.videos %}{% include video.html url=v titre=page.title %}{% endfor %}{% endif %}
+
+  {% assign montrer = photos_projet %}
+  {% if page.video and page.montrer_couverture != true %}{% assign montrer = photos_projet | where_exp: "u", "u != couv" %}{% endif %}
+  {% if montrer.size > 0 %}
+  <div class="galerie">
+    {% for url in montrer %}
+      <a href="{{ url | relative_url }}" class="galerie-item"><img src="{{ url | relative_url }}" alt="{{ page.title | escape }}, image {{ forloop.index }}" loading="lazy"></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% assign tous = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
+  {% for p in tous %}{% if p.url == page.url %}{% assign i = forloop.index0 %}{% endif %}{% endfor %}
+  {% assign i_suiv = i | plus: 1 %}
+  {% if i_suiv >= tous.size %}{% assign i_suiv = 0 %}{% endif %}
+  {% assign suivant = tous[i_suiv] %}
+  {% if suivant and suivant.url != page.url %}
+  <nav class="projet-suivant">
+    <span>Projet suivant</span>
+    <a href="{{ suivant.url | replace: 'index.html', '' | relative_url }}">{{ suivant.title }} →</a>
+  </nav>
+  {% endif %}
+</article>
+
+<div class="visionneuse" hidden>
+  <button class="v-fermer" aria-label="Fermer">×</button>
+  <button class="v-prec" aria-label="Image précédente">‹</button>
+  <img alt="">
+  <button class="v-suiv" aria-label="Image suivante">›</button>
+</div>

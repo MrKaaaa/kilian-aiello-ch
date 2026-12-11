@@ -1,0 +1,17 @@
+---
+layout: default
+title: Contact
+permalink: /contact/
+---
+<section class="page contact">
+  <h1>Contact</h1>
+  <p class="chapeau">Un projet, une question, un devis ? Écrivez-moi, je réponds rapidement.</p>
+  <a class="contact-mail" href="mailto:{{ site.email }}">{{ site.email }}</a>
+  <ul class="contact-liste">
+    {% if site.telephone != "" %}<li><span>Téléphone</span><a href="tel:{{ site.telephone | remove: ' ' }}">{{ site.telephone }}</a></li>{% endif %}
+    {% if site.instagram != "" %}<li><span>Instagram</span><a href="https://instagram.com/{{ site.instagram }}" target="_blank" rel="noopener">@{{ site.instagram }}</a></li>{% endif %}
+    {% if site.vimeo != "" %}<li><span>Vimeo</span><a href="{{ site.vimeo }}" target="_blank" rel="noopener">{{ site.vimeo | remove: "https://" }}</a></li>{% endif %}
+    {% if site.youtube != "" %}<li><span>YouTube</span><a href="{{ site.youtube }}" target="_blank" rel="noopener">{{ site.youtube | remove: "https://" }}</a></li>{% endif %}
+    <li><span>Basé en</span>{{ site.lieu }}</li>
+  </ul>
+</section>

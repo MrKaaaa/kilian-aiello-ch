@@ -1,0 +1,18 @@
+{%- assign v = include.url | strip -%}
+{%- assign embed = "" -%}
+{%- if v contains "youtu.be/" -%}
+  {%- assign id = v | split: "youtu.be/" | last | split: "?" | first -%}
+  {%- assign embed = "https://www.youtube-nocookie.com/embed/" | append: id -%}
+{%- elsif v contains "youtube.com/shorts/" -%}
+  {%- assign id = v | split: "shorts/" | last | split: "?" | first -%}
+  {%- assign embed = "https://www.youtube-nocookie.com/embed/" | append: id -%}
+{%- elsif v contains "youtube.com" -%}
+  {%- assign id = v | split: "v=" | last | split: "&" | first -%}
+  {%- assign embed = "https://www.youtube-nocookie.com/embed/" | append: id -%}
+{%- elsif v contains "vimeo.com" -%}
+  {%- assign id = v | split: "vimeo.com/" | last | split: "?" | first | split: "/" | first -%}
+  {%- assign embed = "https://player.vimeo.com/video/" | append: id | append: "?dnt=1" -%}
+{%- endif -%}
+{%- if embed != "" -%}
+<div class="video"><iframe src="{{ embed }}" title="{{ include.titre | escape }}" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>
+{%- endif -%}
