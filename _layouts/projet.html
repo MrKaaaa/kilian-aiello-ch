@@ -1,26 +1,38 @@
 ---
 layout: default
+classe_body: sur-image
 ---
 {% include photos-projet.html projet=page %}
 {% assign cat = page.categorie | default: "photo" | downcase | replace: "é", "e" %}
+{% if page.fond %}
+<style>
+  body { --fond: {{ page.fond }}; --texte: {{ page.texte | default: "#111111" }}; --texte-doux: {{ page.texte | default: "#111111" }}b3; --ligne: {{ page.texte | default: "#111111" }}33; }
+</style>
+{% endif %}
 <article class="projet">
-  <header class="projet-entete">
-    <a class="retour" href="{{ '/' | relative_url }}">← Tous les travaux</a>
-    <h1>{{ page.title }}</h1>
-    <p class="meta">
-      {% if cat == "video" %}Vidéo{% else %}Photo{% endif %}
-      {% if page.date %} · {{ page.date | date: "%m.%Y" }}{% endif %}
-      {% if page.client %} · {{ page.client }}{% endif %}
-      {% if page.role %} · {{ page.role }}{% endif %}
-    </p>
-    {% if content != "" %}<div class="projet-texte">{{ content }}</div>{% endif %}
+  <header class="projet-hero">
+    {% if couv %}<img class="hero-media" src="{{ couv | relative_url }}" alt="">{% endif %}
+    <div class="hero-texte">
+      <p class="projet-cat"><em>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</em></p>
+      <h1>{{ page.title }}<em>.</em></h1>
+    </div>
   </header>
+
+  <section class="projet-infos">
+    <dl class="projet-fiche">
+      {% if page.client %}<div><dt>Client</dt><dd>{{ page.client }}</dd></div>{% endif %}
+      {% if page.role %}<div><dt>Rôle</dt><dd>{{ page.role }}</dd></div>{% endif %}
+      <div><dt>Catégorie</dt><dd>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}</dd></div>
+      {% if page.date %}<div><dt>Date</dt><dd>{{ page.date | date: "%m.%Y" }}</dd></div>{% endif %}
+    </dl>
+    {% if content != "" %}<div class="projet-texte">{{ content }}</div>{% endif %}
+  </section>
 
   {% if page.video %}{% include video.html url=page.video titre=page.title %}{% endif %}
   {% if page.videos %}{% for v in page.videos %}{% include video.html url=v titre=page.title %}{% endfor %}{% endif %}
 
   {% assign montrer = photos_projet %}
-  {% if page.video and page.montrer_couverture != true %}{% assign montrer = photos_projet | where_exp: "u", "u != couv" %}{% endif %}
+  {% if page.montrer_couverture != true %}{% assign montrer = photos_projet | where_exp: "u", "u != couv" %}{% endif %}
   {% if montrer.size > 0 %}
   <div class="galerie">
     {% for url in montrer %}
@@ -28,19 +40,21 @@ layout: default
     {% endfor %}
   </div>
   {% endif %}
-
-  {% assign tous = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
-  {% for p in tous %}{% if p.url == page.url %}{% assign i = forloop.index0 %}{% endif %}{% endfor %}
-  {% assign i_suiv = i | plus: 1 %}
-  {% if i_suiv >= tous.size %}{% assign i_suiv = 0 %}{% endif %}
-  {% assign suivant = tous[i_suiv] %}
-  {% if suivant and suivant.url != page.url %}
-  <nav class="projet-suivant">
-    <span>Projet suivant</span>
-    <a href="{{ suivant.url | replace: 'index.html', '' | relative_url }}">{{ suivant.title }} →</a>
-  </nav>
-  {% endif %}
 </article>
+
+{% assign tous = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
+{% for p in tous %}{% if p.url == page.url %}{% assign i = forloop.index0 %}{% endif %}{% endfor %}
+{% assign i_suiv = i | plus: 1 %}
+{% if i_suiv >= tous.size %}{% assign i_suiv = 0 %}{% endif %}
+{% assign suivant = tous[i_suiv] %}
+{% if suivant and suivant.url != page.url %}
+{% include photos-projet.html projet=suivant %}
+<a class="projet-suivant" href="{{ suivant.url | replace: 'index.html', '' | relative_url }}">
+  {% if couv %}<img src="{{ couv | relative_url }}" alt="" loading="lazy">{% endif %}
+  <span class="ps-label"><em>Projet suivant</em></span>
+  <span class="ps-titre">{{ suivant.title }} →</span>
+</a>
+{% endif %}
 
 <div class="visionneuse" hidden>
   <button class="v-fermer" aria-label="Fermer">×</button>

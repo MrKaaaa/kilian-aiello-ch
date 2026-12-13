@@ -50,6 +50,10 @@ C'est tout. Toutes les images du dossier apparaissent automatiquement dans la pa
 | `videos` | non | voir plus bas | Plusieurs vidéos dans un même projet |
 | `client` | non | `Nina` | Affiché sous le titre |
 | `role` | non | `Cadrage et montage` | Affiché sous le titre |
+| `fond` | non | `"#e9d44c"` | Couleur de fond de la page du projet (jaune, bleu clair…) |
+| `texte` | non | `"#ffffff"` | Couleur du texte si tu choisis un fond foncé (noir par défaut avec `fond`) |
+| `une` | non | `true` | Met ce projet en grand en haut de l'accueil (un seul à la fois) |
+| `montrer_couverture` | non | `true` | Remontre l'image de couverture dans la galerie (masquée par défaut, elle est déjà en haut) |
 | `cacher` | non | `true` | Cache le projet sans le supprimer |
 
 ## Projet vidéo
@@ -85,3 +89,6 @@ videos:
 - **Tes coordonnées** (email, Instagram…) : fichier `_config.yml`.
 - **Tes services** : fichier `_data/services.yml`.
 - **Les couleurs** : en haut du fichier `assets/css/style.css`.
+- **Vidéo d'ambiance sur l'accueil** : mets un .mp4 court et léger dans `assets/` et indique-le dans `accueil_video` du fichier `_config.yml`.
+
+**Astuce** : pour la couverture, choisis une image **horizontale** pour le projet à la une (elle s'affiche plein écran), et plutôt **verticale** pour les autres (les vignettes sont verticales).

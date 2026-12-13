@@ -1,0 +1,10 @@
+---
+title: Festival d'été
+categorie: video
+date: 2026-07-10
+role: Cadrage, montage
+couverture: couverture.jpg
+video: https://vimeo.com/76979871
+fond: "#9cc3e6"
+---
+EXEMPLE À REMPLACER. Aftermovie de trois jours de festival, tourné caméra à l'épaule.

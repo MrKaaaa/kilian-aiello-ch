@@ -1,34 +1,60 @@
 ---
 layout: default
 title: Travaux
+classe_body: sur-image
 ---
-<section class="intro">
-  <h1>Image, cadrage &amp; montage.</h1>
-  <p>Je suis Kilian, photographe et vidéaste basé en {{ site.lieu }}. Voici une sélection de mes travaux récents.</p>
+{% assign projets = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
+{% assign une = projets | where: "une", true | first | default: projets.first %}
+{% include photos-projet.html projet=une %}
+
+<section class="hero">
+  {% if site.accueil_video != "" %}
+    <video class="hero-media" src="{{ site.accueil_video | relative_url }}" poster="{{ couv | relative_url }}" autoplay muted loop playsinline></video>
+  {% elsif couv %}
+    <img class="hero-media" src="{{ couv | relative_url }}" alt="">
+  {% endif %}
+  <div class="hero-texte">
+    <h1>Kilian<br>Aiello<em>.</em></h1>
+    <p class="hero-sous"><em>{{ site.sous_titre }}</em></p>
+  </div>
+  {% if une %}
+  <a class="hero-une" href="{{ une.url | replace: 'index.html', '' | relative_url }}">
+    <span>À la une</span>
+    <strong>{{ une.title }} →</strong>
+  </a>
+  {% endif %}
 </section>
 
-<div class="filtres" role="group" aria-label="Filtrer les travaux">
-  <button class="filtre actif" data-filtre="tout">Tout</button>
-  <button class="filtre" data-filtre="photo">Photo</button>
-  <button class="filtre" data-filtre="video">Vidéo</button>
-</div>
+<section class="intro">
+  <span class="etiquette">(À propos)</span>
+  <p>Je raconte des histoires <em>en images</em>, fixes ou en mouvement. Photographe et réalisateur basé en {{ site.lieu }} : prise de vue, retouche, cadrage, <em>montage</em> et étalonnage.</p>
+</section>
 
-{% assign projets = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
-<ul class="grille">
-  {% for p in projets %}
-    {% include photos-projet.html projet=p %}
-    {% assign cat = p.categorie | default: "photo" | downcase | replace: "é", "e" %}
-    <li class="carte" data-categorie="{{ cat }}">
-      <a href="{{ p.url | replace: 'index.html', '' | relative_url }}">
-        <div class="carte-image">
-          {% if couv %}<img src="{{ couv | relative_url }}" alt="{{ p.title | escape }}" loading="lazy">{% endif %}
-          {% if cat == "video" %}<span class="badge-lecture" aria-hidden="true"></span>{% endif %}
-        </div>
-        <div class="carte-texte">
-          <h2>{{ p.title }}</h2>
-          <span>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if p.date %} · {{ p.date | date: "%Y" }}{% endif %}</span>
-        </div>
-      </a>
-    </li>
-  {% endfor %}
-</ul>
+<section class="travaux" id="travaux">
+  <div class="travaux-entete">
+    <h2>Travaux <sup>({{ projets.size | prepend: "0" | slice: -2, 2 }})</sup></h2>
+    <div class="filtres" role="group" aria-label="Filtrer les travaux">
+      <button class="filtre actif" data-filtre="tout">Tout</button>
+      <button class="filtre" data-filtre="photo">Photo</button>
+      <button class="filtre" data-filtre="video">Vidéo</button>
+    </div>
+  </div>
+  <ul class="grille">
+    {% for p in projets %}
+      {% include photos-projet.html projet=p %}
+      {% assign cat = p.categorie | default: "photo" | downcase | replace: "é", "e" %}
+      <li class="carte" data-categorie="{{ cat }}">
+        <a href="{{ p.url | replace: 'index.html', '' | relative_url }}">
+          <div class="carte-image">
+            {% if couv %}<img src="{{ couv | relative_url }}" alt="{{ p.title | escape }}" loading="lazy">{% endif %}
+            {% if cat == "video" %}<span class="badge-lecture" aria-hidden="true"></span>{% endif %}
+          </div>
+          <div class="carte-texte">
+            <h3>{{ p.title }}</h3>
+            <span>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if p.date %}, {{ p.date | date: "%Y" }}{% endif %}</span>
+          </div>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+</section>

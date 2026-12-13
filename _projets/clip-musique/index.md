@@ -1,10 +1,11 @@
 ---
-title: Clip musical
+title: Clip n°1
 categorie: video
 date: 2026-08-20
-client: Artiste (exemple)
-role: Cadrage et montage
+une: true
+client: Artiste (à remplacer)
+role: Réalisation, cadrage, montage, étalonnage
 couverture: couverture.jpg
 video: https://www.youtube.com/watch?v=aqz-KE-bpKQ
 ---
-EXEMPLE À REMPLACER (la vidéo est un court-métrage libre de droits de la fondation Blender, juste pour montrer l'affichage). Tournage en une nuit, caméra à l'épaule, montage rythmé sur le morceau.
+À REMPLACER par ton premier clip. Raconte en deux ou trois phrases l'idée, le tournage avec ton équipe et ce que tu as fait. (La vidéo actuelle est un court-métrage libre de droits de la fondation Blender, juste pour montrer l'affichage.)

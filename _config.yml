@@ -2,7 +2,13 @@
 #  Réglages du site — tu peux modifier les textes ci-dessous
 # ─────────────────────────────────────────────
 title: Kilian Aiello
-description: Photographe et vidéaste. Tournage, cadrage, montage.
+description: Photographe et vidéaste. Prise de vue, retouche, réalisation, cadrage, montage, étalonnage.
+sous_titre: Photo, réalisation & montage
+
+# Vidéo d'ambiance en fond de l'accueil (facultatif) :
+# mets un fichier court et léger (10-20 s, < 8 Mo, .mp4) dans assets/ et indique son chemin.
+# Ex. : accueil_video: /assets/accueil.mp4   — laisser vide pour utiliser l'image du projet à la une.
+accueil_video: ""
 lang: fr
 url: https://kilian-aiello.ch
 

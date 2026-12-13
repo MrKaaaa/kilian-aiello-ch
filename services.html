@@ -4,16 +4,17 @@ title: Services
 permalink: /services/
 ---
 <section class="page">
-  <h1>Services</h1>
-  <p class="chapeau">Besoin d'images pour un projet ? Je peux intervenir sur tout ou partie de la chaîne, du tournage au montage final.</p>
-  <ul class="services">
+  <span class="etiquette">(Services)</span>
+  <h1>Ce que je fais<em>, pour vous.</em></h1>
+  <p class="chapeau">Besoin d'images pour un projet ? J'interviens sur tout ou partie de la chaîne, <em>du tournage au montage final.</em></p>
+  <ol class="services">
     {% for s in site.data.services %}
     <li>
-      <span class="num">{{ forloop.index | prepend: "0" | slice: -2, 2 }}</span>
+      <span class="num">({{ forloop.index | prepend: "0" | slice: -2, 2 }})</span>
       <h2>{{ s.titre }}</h2>
       <p>{{ s.texte }}</p>
     </li>
     {% endfor %}
-  </ul>
-  <a class="bouton" href="{{ '/contact/' | relative_url }}">Parler de votre projet</a>
+  </ol>
+  <a class="bouton" href="{{ '/contact/' | relative_url }}">Parler de votre projet →</a>
 </section>
