@@ -1,0 +1,22 @@
+{%- comment -%}
+  Grille de tous les projets visibles. include.active = rubrique active (document) ou vide.
+  Les projets hors de la rubrique active sont présents mais masqués : le filtrage se fait ensuite
+  sur place en JavaScript, sans recharger la page.
+{%- endcomment -%}
+{%- assign tous = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse -%}
+{%- assign n_visibles = 0 -%}
+<ul class="grille">
+  {%- for p in tous -%}
+    {%- assign dedans = true -%}
+    {%- if include.active -%}
+      {%- unless p.rubriques contains include.active.path or p.rubriques contains include.active.slug -%}{%- assign dedans = false -%}{%- endunless -%}
+    {%- endif -%}
+    {%- assign grande = false -%}
+    {%- if dedans -%}
+      {%- assign m = n_visibles | modulo: 5 -%}{%- if m == 0 -%}{%- assign grande = true -%}{%- endif -%}
+      {%- assign n_visibles = n_visibles | plus: 1 -%}
+    {%- endif -%}
+    {%- if dedans -%}{% include carte.html projet=p grande=grande %}{%- else -%}{% include carte.html projet=p cachee=true %}{%- endif -%}
+  {%- endfor -%}
+</ul>
+<p class="vide"{% if n_visibles > 0 %} hidden{% endif %}>Les projets arrivent bientôt. En attendant, <a href="{{ '/' | relative_url }}" data-rubrique="">voir tous mes travaux</a>.</p>

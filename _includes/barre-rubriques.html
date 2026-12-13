@@ -1,13 +1,19 @@
-{%- comment -%} Barre de liens vers les rubriques qui contiennent au moins un projet visible. include.active = chemin de la rubrique active (vide = Tout). {%- endcomment -%}
+{%- comment -%} Barre des rubriques qui contiennent au moins un projet visible. include.active = rubrique active (document) ou vide. {%- endcomment -%}
 {%- assign visibles = site.projets | where_exp: "p", "p.cacher != true" -%}
-{%- assign rubs = site.rubriques | where_exp: "r", "r.cacher != true" | sort: "ordre" -%}
+{%- assign rubs = site.rubriques | sort: "ordre" -%}
 <nav class="filtres" aria-label="Catégories">
-  <a class="filtre{% if include.active == nil or include.active == '' %} actif{% endif %}" href="{{ '/' | relative_url }}#travaux">Tout</a>
+  <a class="filtre{% unless include.active %} actif{% endunless %}" href="{{ '/' | relative_url }}" data-rubrique="">Tout</a>
   {%- for r in rubs -%}
     {%- assign n = 0 -%}
     {%- for p in visibles -%}{%- if p.rubriques contains r.path or p.rubriques contains r.slug -%}{%- assign n = n | plus: 1 -%}{%- endif -%}{%- endfor -%}
-    {%- if n > 0 or include.active == r.path %}
-  <a class="filtre{% if include.active == r.path %} actif{% endif %}" href="{{ r.url | relative_url }}">{{ r.title }}</a>
+    {%- assign est_active = false -%}{%- if include.active and include.active.path == r.path -%}{%- assign est_active = true -%}{%- endif -%}
+    {%- if est_active or n > 0 and r.cacher != true %}
+  <a class="filtre{% if est_active %} actif{% endif %}" href="{{ r.url | relative_url }}" data-rubrique="{{ r.slug }}">{{ r.title }}</a>
     {%- endif -%}
   {%- endfor %}
 </nav>
+<script type="application/json" id="donnees-rubriques">
+{ {%- for r in rubs -%}
+  {{ r.slug | jsonify }}: { "titre": {{ r.title | jsonify }}, "accroche": {{ r.accroche | default: "" | jsonify }}, "texte": {{ r.content | default: "" | jsonify }}, "url": {{ r.url | relative_url | jsonify }} }{% unless forloop.last %},{% endunless %}
+{%- endfor -%} }
+</script>

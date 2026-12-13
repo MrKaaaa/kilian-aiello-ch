@@ -50,3 +50,61 @@ if (hv) {
     hv.play().catch(() => {});
   }
 }
+
+// Filtrage des catégories sur place : pas de rechargement, pas de retour en haut,
+// mais l'adresse change (kilian-aiello.ch/musique…) pour rester partageable.
+const donneesEl = document.getElementById('donnees-rubriques');
+if (donneesEl) {
+  const rubriques = JSON.parse(donneesEl.textContent);
+  const cartes = [...document.querySelectorAll('.grille .carte')];
+  const liens = [...document.querySelectorAll('[data-rubrique]')];
+  const vide = document.querySelector('.vide');
+  const compteur = document.querySelector('.compteur');
+  const entete = document.querySelector('.rubrique-entete');
+  const titreSite = document.title.split(' · ').pop();
+  const base = (liens.find(l => l.dataset.rubrique === '') || {}).getAttribute?.('href') || '/';
+
+  const appliquer = slug => {
+    let n = 0;
+    cartes.forEach(c => {
+      const dedans = !slug || c.dataset.rubriques.split(' ').includes(slug);
+      c.hidden = !dedans;
+      c.classList.toggle('grande', dedans && n % 5 === 0);
+      if (dedans) {
+        n++;
+        c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; // rejoue l'apparition
+      }
+    });
+    liens.forEach(l => l.classList.toggle('actif', l.classList.contains('filtre') && l.dataset.rubrique === slug));
+    if (compteur) compteur.textContent = '(' + String(n).padStart(2, '0') + ')';
+    if (vide) vide.hidden = n > 0;
+    const r = slug && rubriques[slug];
+    if (entete) {
+      const titre = r ? r.titre : 'Tous les travaux';
+      entete.querySelectorAll('.rub-titre').forEach(e => { e.textContent = titre; });
+      const acc = entete.querySelector('.rubrique-accroche');
+      acc.hidden = !(r && r.accroche); acc.querySelector('em').textContent = r ? r.accroche : '';
+      const txt = entete.querySelector('.rubrique-texte');
+      txt.hidden = !(r && r.texte.trim()); txt.innerHTML = r ? r.texte : '';
+      entete.querySelector('.rub-mail').href = 'mailto:' + entete.dataset.email + '?subject=' + encodeURIComponent('Demande : ' + titre);
+    }
+    document.title = r ? r.titre + ' · ' + titreSite : (entete ? 'Travaux · ' + titreSite : document.title);
+  };
+
+  const slugDepuisAdresse = () => {
+    const chemin = location.pathname.replace(/\/?$/, '/');
+    const trouve = Object.entries(rubriques).find(([, r]) => r.url === chemin);
+    return trouve ? trouve[0] : '';
+  };
+
+  liens.forEach(l => l.addEventListener('click', e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // nouvel onglet : comportement normal
+    e.preventDefault();
+    const slug = l.dataset.rubrique;
+    const url = slug ? rubriques[slug].url : base;
+    if (url !== location.pathname) history.pushState({ rubrique: slug }, '', url);
+    appliquer(slug);
+  }));
+
+  window.addEventListener('popstate', () => appliquer(slugDepuisAdresse()));
+}

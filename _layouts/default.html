@@ -17,9 +17,10 @@
 </head>
 <body class="{{ page.classe_body | default: layout.classe_body }}">
   <header class="entete">
-    <a class="logo" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+    <a class="logo" href="{{ '/' | relative_url }}" aria-label="Accueil, {{ site.title }}">{{ site.title }}<em>.</em></a>
     <span class="entete-sous"><em>{{ site.sous_titre }}</em></span>
     <nav class="nav">
+      <a href="{{ '/' | relative_url }}"{% if page.url == "/" %} class="actif"{% endif %}>Accueil</a>
       <a href="{{ '/' | relative_url }}#travaux"{% if page.collection == "projets" %} class="actif"{% endif %}>Travaux</a>
       <a href="{{ '/services/' | relative_url }}"{% if page.url == "/services/" %} class="actif"{% endif %}>Services</a>
       <a href="{{ '/contact/' | relative_url }}"{% if page.url == "/contact/" %} class="actif"{% endif %}>Contact</a>

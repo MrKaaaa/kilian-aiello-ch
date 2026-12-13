@@ -34,11 +34,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* ───────── En-tête : 4 colonnes façon éditorial ───────── */
 .entete {
   position: relative; z-index: 20;
-  display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; align-items: baseline; gap: 1rem;
+  display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; align-items: center; gap: 1rem;
   padding: 1.1rem var(--marge); font-size: .9rem;
 }
 .sur-image .entete { position: absolute; top: 0; left: 0; right: 0; color: #fff; }
-.logo { font-weight: 700; letter-spacing: -0.01em; }
+.logo { font-weight: 800; font-size: clamp(1.25rem, 1.9vw, 1.75rem); letter-spacing: -0.04em; line-height: 1; transition: opacity .2s; }
+.logo em { font-weight: 400; }
+.logo:hover { opacity: .7; }
 .entete-sous em { font-size: 1.1rem; }
 .nav { display: flex; gap: 1.4rem; }
 .nav a { opacity: .65; transition: opacity .2s; }
@@ -95,8 +97,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   display: grid; gap: 2.5rem clamp(.75rem, 1.5vw, 1.25rem);
   grid-template-columns: repeat(4, 1fr);
 }
-.carte:nth-child(5n+1) { grid-column: span 2; }
-.carte:nth-child(5n+1) .carte-image { aspect-ratio: auto; height: calc(100% - 2.4rem); min-height: 100%; }
+.carte.grande { grid-column: span 2; }
+.carte.grande .carte-image { aspect-ratio: auto; height: calc(100% - 2.4rem); min-height: 100%; }
 .carte[hidden] { display: none; }
 .carte a { display: flex; flex-direction: column; height: 100%; }
 .carte-image { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #1b1b1b; flex: 1; }
@@ -185,8 +187,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .entete-lieu { display: none; }
   .nav { justify-content: flex-end; }
   .grille { grid-template-columns: repeat(2, 1fr); }
-  .carte:nth-child(5n+1) { grid-column: span 2; }
-  .carte:nth-child(5n+1) .carte-image { aspect-ratio: 16 / 10; height: auto; min-height: 0; }
+  .carte.grande { grid-column: span 2; }
+  .carte.grande .carte-image { aspect-ratio: 16 / 10; height: auto; min-height: 0; }
 }
 
 /* ───────── Téléphone ───────── */
@@ -204,8 +206,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .nav a { font-size: 2.6rem; font-weight: 700; letter-spacing: -0.04em; padding: .2rem 0; opacity: 1; }
   .intro, .projet-infos { grid-template-columns: 1fr; }
   .grille { grid-template-columns: 1fr; gap: 2rem; }
-  .carte:nth-child(5n+1) { grid-column: auto; }
-  .carte-image, .carte:nth-child(5n+1) .carte-image { aspect-ratio: 4 / 5; }
+  .carte.grande { grid-column: auto; }
+  .carte-image, .carte.grande .carte-image { aspect-ratio: 4 / 5; }
   .services li { grid-template-columns: 1fr; gap: .5rem; }
   .contact-liste div { grid-template-columns: 1fr; gap: .2rem; }
   .galerie { columns: 1; }
@@ -226,3 +228,7 @@ a.filtre { display: inline-block; }
 /* Vidéo d'accueil : apparaît en fondu par-dessus l'image de repli */
 .hero-video { opacity: 0; transition: opacity 1s ease; }
 .hero-video.prete { opacity: 1; }
+
+/* Apparition douce des projets lors du filtrage */
+.grille .carte { animation: apparition .45s ease both; }
+@keyframes apparition { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
