@@ -42,18 +42,18 @@ content:
       - name: couverture
         label: Image de couverture
         type: image
-        description: Vignette sur l'accueil et grande image en haut du projet. Exporte en JPG, 2400 px max.
+        description: Vignette sur l'accueil et grande image en haut du projet. Réduite automatiquement si elle est trop grande.
         options:
           media: photos
-          maxsize: 4MB
+          maxsize: 20MB
       - name: photos
         label: Photos de la galerie
         type: image
-        description: Dans l'ordre d'affichage. Exporte en JPG, 2400 px max (moins de 1 Mo idéalement).
+        description: Dans l'ordre d'affichage. Les photos trop grandes sont réduites automatiquement après l'envoi (20 Mo max par photo).
         options:
           media: photos
           multiple: true
-          maxsize: 4MB
+          maxsize: 20MB
       - name: video
         label: Lien de la vidéo (YouTube ou Vimeo)
         type: string

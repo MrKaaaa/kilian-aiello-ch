@@ -1,0 +1,38 @@
+# Réduit automatiquement les photos trop lourdes après chaque envoi (CMS ou GitHub).
+name: Optimiser les photos
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/projets/**"
+      - "_projets/**"
+      - ".github/scripts/optimiser_photos.py"
+      - ".github/workflows/optimiser-photos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: optimiser-photos
+  cancel-in-progress: false
+
+jobs:
+  optimiser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow
+      - id: opti
+        run: python .github/scripts/optimiser_photos.py
+      - if: steps.opti.outputs.modifies != '0'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A assets/projets _projets
+          git commit -m "Photos optimisées automatiquement"
+          for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
