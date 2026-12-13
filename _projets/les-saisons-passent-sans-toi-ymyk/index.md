@@ -7,6 +7,7 @@ photos:
   - /assets/projets/detail-rouge-03.jpg
   - /assets/projets/detail-rouge-02.jpg
   - /assets/projets/detail-rouge-01.jpg
+  - /assets/projets/art00178-3.jpg
 video: https://www.youtube.com/watch?v=KwM12p2BTys
 client: Ymyk
 role: Réalisation, Montage, Etalonnage, Coordinateur
