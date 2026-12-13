@@ -5,6 +5,7 @@ media:
     input: assets/projets
     output: /assets/projets
     extensions: [jpg, jpeg, png, webp, gif]
+    rename: safe
 
 content:
   - name: projets

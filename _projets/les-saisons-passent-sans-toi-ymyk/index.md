@@ -2,7 +2,7 @@
 title: Les saisons passent sans toi Ymyk
 categorie: photo
 date: 2026-12-13
-couverture: /assets/projets/Web_VisusOffreNoël2026.jpg
+couverture: /assets/projets/web-visus-offre-noel-2026.jpg
 photos:
   - /assets/projets/detail-rouge-03.jpg
   - /assets/projets/detail-rouge-02.jpg
