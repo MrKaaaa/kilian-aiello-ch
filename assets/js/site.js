@@ -35,3 +35,18 @@ if (v) {
     x0 = null;
   });
 }
+
+// Vidéo d'accueil : chargée seulement si l'écran et la connexion le permettent,
+// sinon l'image de repli reste affichée.
+const hv = document.querySelector('.hero-video');
+if (hv) {
+  const c = navigator.connection || {};
+  const lente = c.saveData || /(^|-)2g|3g/.test(c.effectiveType || '');
+  const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const petit = window.matchMedia('(max-width: 700px)').matches && !hv.hasAttribute('data-telephone');
+  if (!lente && !calme && !petit) {
+    hv.src = hv.dataset.src;
+    hv.addEventListener('playing', () => hv.classList.add('prete'), { once: true });
+    hv.play().catch(() => {});
+  }
+}

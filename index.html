@@ -8,10 +8,11 @@ classe_body: sur-image
 {% include photos-projet.html projet=une %}
 
 <section class="hero">
-  {% if site.accueil_video != "" %}
-    <video class="hero-media" src="{{ site.accueil_video | relative_url }}" poster="{{ couv | relative_url }}" autoplay muted loop playsinline></video>
-  {% elsif couv %}
-    <img class="hero-media" src="{{ couv | relative_url }}" alt="">
+  {% assign acc = site.data.accueil %}
+  {% assign repli = acc.image_repli | default: couv %}
+  {% if repli and repli != "" %}<img class="hero-media" src="{{ repli | relative_url }}" alt="">{% endif %}
+  {% if acc.video and acc.video != "" %}
+    <video class="hero-media hero-video" data-src="{{ acc.video | relative_url }}"{% if acc.video_sur_telephone %} data-telephone{% endif %} muted loop playsinline preload="none" aria-hidden="true"></video>
   {% endif %}
   <div class="hero-texte">
     <h1>Kilian<br>Aiello<em>.</em></h1>

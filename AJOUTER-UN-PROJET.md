@@ -115,6 +115,6 @@ videos:
 - **Tes coordonnées** (email, Instagram…) : fichier `_data/contact.yml`.
 - **Tes services** : fichier `_data/services.yml`.
 - **Les couleurs** : en haut du fichier `assets/css/style.css`.
-- **Vidéo d'ambiance sur l'accueil** : mets un .mp4 court et léger dans `assets/` et indique-le dans `accueil_video` du fichier `_config.yml`.
+- **Vidéo plein écran sur l'accueil** : CMS → rubrique **Accueil**. Envoie un extrait .mp4 de 10 à 20 s (tes meilleurs plans) et une image de repli. La vidéo est compressée automatiquement ; sur téléphone et avec une connexion lente, l'image s'affiche à la place.
 
 **Astuce** : pour la couverture, choisis une image **horizontale** pour le projet à la une (elle s'affiche plein écran), et plutôt **verticale** pour les autres (les vignettes sont verticales).

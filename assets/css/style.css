@@ -222,3 +222,7 @@ a.filtre { display: inline-block; }
 .rubrique-texte p { margin: 0 0 1em; }
 .vide { color: var(--texte-doux); font-size: 1.1rem; padding-bottom: 2rem; }
 .vide a, .lien-rubrique { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Vidéo d'accueil : apparaît en fondu par-dessus l'image de repli */
+.hero-video { opacity: 0; transition: opacity 1s ease; }
+.hero-video.prete { opacity: 1; }

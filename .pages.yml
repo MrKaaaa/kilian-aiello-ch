@@ -6,6 +6,12 @@ media:
     output: /assets/projets
     extensions: [jpg, jpeg, png, webp, gif]
     rename: safe
+  - name: videos
+    label: Vidéos
+    input: assets/videos
+    output: /assets/videos
+    extensions: [mp4, jpg, jpeg, png, webp]
+    rename: safe
 
 content:
   - name: projets
@@ -127,6 +133,30 @@ content:
       - name: body
         label: Texte de présentation
         type: rich-text
+
+  - name: accueil
+    label: Accueil
+    type: file
+    path: _data/accueil.yml
+    fields:
+      - name: video
+        label: Vidéo plein écran (muette, en boucle)
+        type: file
+        description: "Un extrait de 10 à 20 secondes de tes meilleurs plans, en .mp4. Il est compressé automatiquement après l'envoi. Vide = image du projet à la une."
+        options:
+          media: videos
+          extensions: [mp4]
+          maxsize: 90MB
+      - name: image_repli
+        label: Image de repli
+        type: image
+        description: Affichée pendant le chargement, sur téléphone et avec une connexion lente. Idéalement un plan de la vidéo.
+        options:
+          media: videos
+      - name: video_sur_telephone
+        label: Lire aussi la vidéo sur téléphone
+        type: boolean
+        description: Désactivé = l'image de repli s'affiche sur téléphone (plus rapide, moins de données).
 
   - name: services
     label: Services

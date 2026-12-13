@@ -13,7 +13,7 @@ from PIL import Image, ImageOps
 
 BORD_MAX = 2400
 POIDS_MAX = 1_200_000  # octets
-DOSSIERS = ["assets/projets", "_projets"]
+DOSSIERS = ["assets/projets", "assets/videos", "_projets"]
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 modifies = 0
