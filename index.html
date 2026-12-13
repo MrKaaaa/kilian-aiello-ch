@@ -33,28 +33,9 @@ classe_body: sur-image
 <section class="travaux" id="travaux">
   <div class="travaux-entete">
     <h2>Travaux <sup>({{ projets.size | prepend: "0" | slice: -2, 2 }})</sup></h2>
-    <div class="filtres" role="group" aria-label="Filtrer les travaux">
-      <button class="filtre actif" data-filtre="tout">Tout</button>
-      <button class="filtre" data-filtre="photo">Photo</button>
-      <button class="filtre" data-filtre="video">Vidéo</button>
-    </div>
+    {% include barre-rubriques.html %}
   </div>
   <ul class="grille">
-    {% for p in projets %}
-      {% include photos-projet.html projet=p %}
-      {% assign cat = p.categorie | default: "photo" | downcase | replace: "é", "e" %}
-      <li class="carte" data-categorie="{{ cat }}">
-        <a href="{{ p.url | replace: 'index.html', '' | relative_url }}">
-          <div class="carte-image">
-            {% if couv %}<img src="{{ couv | relative_url }}" alt="{{ p.title | escape }}" loading="lazy">{% endif %}
-            {% if cat == "video" %}<span class="badge-lecture" aria-hidden="true"></span>{% endif %}
-          </div>
-          <div class="carte-texte">
-            <h3>{{ p.title }}</h3>
-            <span>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if p.date %}, {{ p.date | date: "%Y" }}{% endif %}</span>
-          </div>
-        </a>
-      </li>
-    {% endfor %}
+    {% for p in projets %}{% include carte.html projet=p %}{% endfor %}
   </ul>
 </section>

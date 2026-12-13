@@ -22,7 +22,9 @@ classe_body: sur-image
     <dl class="projet-fiche">
       {% if page.client %}<div><dt>Client</dt><dd>{{ page.client }}</dd></div>{% endif %}
       {% if page.role %}<div><dt>Rôle</dt><dd>{{ page.role }}</dd></div>{% endif %}
-      <div><dt>Catégorie</dt><dd>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}</dd></div>
+      <div><dt>Type</dt><dd>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}</dd></div>
+      {% assign rubs_projet = "" | split: "" %}{% assign rubs_tri = site.rubriques | sort: "ordre" %}{% for r in rubs_tri %}{% if page.rubriques contains r.path or page.rubriques contains r.slug %}{% assign rubs_projet = rubs_projet | push: r %}{% endif %}{% endfor %}
+      {% if rubs_projet.size > 0 %}<div><dt>Catégories</dt><dd>{% for r in rubs_projet %}<a class="lien-rubrique" href="{{ r.url | relative_url }}">{{ r.title }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}</dd></div>{% endif %}
       {% if page.date %}<div><dt>Date</dt><dd>{{ page.date | date: "%m.%Y" }}</dd></div>{% endif %}
     </dl>
     {% if content != "" %}<div class="projet-texte">{{ content }}</div>{% endif %}

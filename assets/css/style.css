@@ -211,3 +211,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .galerie { columns: 1; }
   .hero-une { display: none; }
 }
+
+/* ───────── Pages catégorie ───────── */
+a.filtre { display: inline-block; }
+.filtres { flex-wrap: wrap; gap: .5rem 1.2rem; }
+.rubrique-entete { padding: clamp(6rem, 14vw, 11rem) var(--marge) clamp(3rem, 8vw, 6rem); }
+.rubrique-entete h1 { font-size: clamp(3.5rem, 13vw, 13rem); }
+.rubrique-accroche { font-size: clamp(1.6rem, 3.4vw, 3rem); line-height: 1.1; margin: 1.2rem 0 0; max-width: 24ch; }
+.rubrique-texte { color: var(--texte-doux); font-size: clamp(1.05rem, 1.5vw, 1.25rem); max-width: 40rem; margin: 2rem 0 2.5rem; }
+.rubrique-texte p { margin: 0 0 1em; }
+.vide { color: var(--texte-doux); font-size: 1.1rem; padding-bottom: 2rem; }
+.vide a, .lien-rubrique { text-decoration: underline; text-underline-offset: 3px; }

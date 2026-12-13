@@ -1,6 +1,8 @@
 ---
 title: Clip n°2
 categorie: video
+rubriques:
+  - _rubriques/musique.md
 date: 2026-05-12
 client: Artiste (à remplacer)
 role: Réalisation, cadrage, montage, étalonnage

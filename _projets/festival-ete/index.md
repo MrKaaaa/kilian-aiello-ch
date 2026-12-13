@@ -1,6 +1,9 @@
 ---
 title: Festival d'été
 categorie: video
+rubriques:
+  - _rubriques/musique.md
+  - _rubriques/evenement.md
 date: 2026-07-10
 role: Cadrage, montage
 couverture: couverture.jpg

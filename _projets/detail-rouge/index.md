@@ -1,6 +1,8 @@
 ---
 title: Le détail rouge
 categorie: photo
+rubriques:
+  - _rubriques/editorial.md
 date: 2026-11-02
 couverture: /assets/projets/detail-rouge-01.jpg
 photos:

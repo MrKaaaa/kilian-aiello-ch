@@ -4,16 +4,6 @@ document.querySelector('.menu-bouton')?.addEventListener('click', function () {
   this.setAttribute('aria-expanded', ouvert);
 });
 
-// Filtres Photo / Vidéo sur l'accueil
-const filtres = document.querySelectorAll('.filtre');
-filtres.forEach(btn => btn.addEventListener('click', () => {
-  filtres.forEach(b => b.classList.toggle('actif', b === btn));
-  const f = btn.dataset.filtre;
-  document.querySelectorAll('.carte').forEach(c => {
-    c.hidden = f !== 'tout' && c.dataset.categorie !== f;
-  });
-}));
-
 // Visionneuse plein écran des photos
 const v = document.querySelector('.visionneuse');
 if (v) {

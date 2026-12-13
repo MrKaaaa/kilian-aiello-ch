@@ -1,0 +1,28 @@
+---
+layout: default
+---
+{% assign tous = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
+{% assign liste = "" | split: "" %}
+{% for p in tous %}{% if p.rubriques contains page.path or p.rubriques contains page.slug %}{% assign liste = liste | push: p %}{% endif %}{% endfor %}
+
+<section class="rubrique-entete">
+  <span class="etiquette">({{ page.title }})</span>
+  <h1>{{ page.title }}<em>.</em></h1>
+  {% if page.accroche %}<p class="rubrique-accroche"><em>{{ page.accroche }}</em></p>{% endif %}
+  {% if content != "" %}<div class="rubrique-texte">{{ content }}</div>{% endif %}
+  <a class="bouton" href="mailto:{{ site.data.contact.email }}?subject={{ 'Demande : ' | append: page.title | uri_escape }}">Me contacter pour votre projet →</a>
+</section>
+
+<section class="travaux">
+  <div class="travaux-entete">
+    <h2>Projets <sup>({{ liste.size | prepend: "0" | slice: -2, 2 }})</sup></h2>
+    {% include barre-rubriques.html active=page.path %}
+  </div>
+  {% if liste.size > 0 %}
+  <ul class="grille">
+    {% for p in liste %}{% include carte.html projet=p %}{% endfor %}
+  </ul>
+  {% else %}
+  <p class="vide">Les projets arrivent bientôt. En attendant, <a href="{{ '/' | relative_url }}#travaux">voir tous mes travaux</a>.</p>
+  {% endif %}
+</section>

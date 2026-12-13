@@ -10,6 +10,12 @@
 
 Les rubriques **Services** et **Contact** se modifient de la même façon.
 
+**Catégories** : dans un projet, choisis une ou plusieurs catégories (Mariage, Musique…).
+Chaque catégorie a sa propre page à envoyer à un client : `kilian-aiello.ch/mariage`, `kilian-aiello.ch/musique`…
+Tu crées ou modifies les catégories dans la rubrique **Catégories** du CMS (nom, accroche, texte, ordre).
+Une catégorie sans projet n'apparaît pas dans le menu, mais son lien fonctionne.
+« Ne pas afficher dans le menu » garde une page accessible seulement par son lien.
+
 **Qui peut modifier ?** Seulement toi (et les personnes que tu invites). Le dépôt est public en lecture,
 comme n'importe quel site web, mais personne ne peut y écrire sans ton compte GitHub.
 Active la double authentification sur GitHub pour plus de sécurité.

@@ -1,6 +1,9 @@
 ---
 title: Portraits en studio
 categorie: photo
+rubriques:
+  - _rubriques/portrait.md
+  - _rubriques/editorial.md
 date: 2026-10-15
 client: Projet personnel
 ---

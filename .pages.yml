@@ -25,8 +25,17 @@ content:
         label: Titre
         type: string
         required: true
+      - name: rubriques
+        label: Catégories
+        type: reference
+        description: Une ou plusieurs (Mariage, Musique…). Chaque catégorie a sa propre page à partager.
+        options:
+          collection: rubriques
+          multiple: true
+          label: "{fields.title}"
+          search: title
       - name: categorie
-        label: Catégorie
+        label: Type
         type: select
         required: true
         default: photo
@@ -84,6 +93,40 @@ content:
         label: Texte
         type: rich-text
         description: 2 à 4 phrases pour raconter le projet.
+
+  - name: rubriques
+    label: Catégories
+    type: collection
+    path: _rubriques
+    filename: "{primary}.md"
+    subfolders: false
+    view:
+      fields: [title, ordre, cacher]
+      primary: title
+      default:
+        sort: ordre
+        order: asc
+    fields:
+      - name: title
+        label: Nom
+        type: string
+        required: true
+        description: "Le lien de la page sera kilian-aiello.ch/nom (ex. /mariage). Évite de renommer après avoir partagé le lien."
+      - name: accroche
+        label: Accroche
+        type: string
+        description: Une phrase courte, affichée en italique sous le titre.
+      - name: ordre
+        label: Ordre dans le menu
+        type: number
+        default: 10
+      - name: cacher
+        label: Ne pas afficher dans le menu
+        type: boolean
+        description: La page reste accessible par son lien, pratique pour l'envoyer à un client précis.
+      - name: body
+        label: Texte de présentation
+        type: rich-text
 
   - name: services
     label: Services

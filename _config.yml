@@ -19,12 +19,19 @@ collections:
   projets:
     output: true
     permalink: /projets/:path:output_ext
+  rubriques:
+    output: true
+    permalink: /:name/
 
 defaults:
   - scope:
       type: projets
     values:
       layout: projet
+  - scope:
+      type: rubriques
+    values:
+      layout: rubrique
 
 markdown: kramdown
 exclude:
@@ -33,3 +40,4 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - .pages.yml
+  - .github

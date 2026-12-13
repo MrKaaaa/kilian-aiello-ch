@@ -1,0 +1,14 @@
+{%- include photos-projet.html projet=include.projet -%}
+{%- assign cat = include.projet.categorie | default: "photo" | downcase | replace: "é", "e" -%}
+<li class="carte">
+  <a href="{{ include.projet.url | replace: 'index.html', '' | relative_url }}">
+    <div class="carte-image">
+      {% if couv %}<img src="{{ couv | relative_url }}" alt="{{ include.projet.title | escape }}" loading="lazy">{% endif %}
+      {% if cat == "video" %}<span class="badge-lecture" aria-hidden="true"></span>{% endif %}
+    </div>
+    <div class="carte-texte">
+      <h3>{{ include.projet.title }}</h3>
+      <span>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if include.projet.date %}, {{ include.projet.date | date: "%Y" }}{% endif %}</span>
+    </div>
+  </a>
+</li>

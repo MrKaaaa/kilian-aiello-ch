@@ -1,6 +1,8 @@
 ---
 title: Clip n°1
 categorie: video
+rubriques:
+  - _rubriques/musique.md
 date: 2026-08-20
 une: true
 client: Artiste (à remplacer)

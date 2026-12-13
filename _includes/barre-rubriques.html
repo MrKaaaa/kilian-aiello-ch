@@ -1,0 +1,13 @@
+{%- comment -%} Barre de liens vers les rubriques qui contiennent au moins un projet visible. include.active = chemin de la rubrique active (vide = Tout). {%- endcomment -%}
+{%- assign visibles = site.projets | where_exp: "p", "p.cacher != true" -%}
+{%- assign rubs = site.rubriques | where_exp: "r", "r.cacher != true" | sort: "ordre" -%}
+<nav class="filtres" aria-label="Catégories">
+  <a class="filtre{% if include.active == nil or include.active == '' %} actif{% endif %}" href="{{ '/' | relative_url }}#travaux">Tout</a>
+  {%- for r in rubs -%}
+    {%- assign n = 0 -%}
+    {%- for p in visibles -%}{%- if p.rubriques contains r.path or p.rubriques contains r.slug -%}{%- assign n = n | plus: 1 -%}{%- endif -%}{%- endfor -%}
+    {%- if n > 0 or include.active == r.path %}
+  <a class="filtre{% if include.active == r.path %} actif{% endif %}" href="{{ r.url | relative_url }}">{{ r.title }}</a>
+    {%- endif -%}
+  {%- endfor %}
+</nav>
