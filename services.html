@@ -8,7 +8,7 @@ permalink: /services/
   <h1>Ce que je fais<em>, pour vous.</em></h1>
   <p class="chapeau">Besoin d'images pour un projet ? J'interviens sur tout ou partie de la chaîne, <em>du tournage au montage final.</em></p>
   <ol class="services">
-    {% for s in site.data.services %}
+    {% for s in site.data.services.liste %}
     <li>
       <span class="num">({{ forloop.index | prepend: "0" | slice: -2, 2 }})</span>
       <h2>{{ s.titre }}</h2>

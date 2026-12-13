@@ -1,4 +1,24 @@
-# Ajouter un projet (5 minutes, depuis ton navigateur)
+# Ajouter un projet
+
+## Méthode simple : le CMS (recommandée)
+
+1. Va sur **https://app.pagescms.org** et connecte-toi avec ton compte GitHub.
+2. Ouvre le dépôt **kilian-aiello-ch**.
+3. Rubrique **Projets** → **Add an entry** (ajouter), remplis le formulaire :
+   titre, catégorie, date, image de couverture, photos, lien vidéo, texte.
+4. Clique **Save**. Le site se met à jour tout seul en 1 à 2 minutes.
+
+Les rubriques **Services** et **Contact** se modifient de la même façon.
+
+**Qui peut modifier ?** Seulement toi (et les personnes que tu invites). Le dépôt est public en lecture,
+comme n'importe quel site web, mais personne ne peut y écrire sans ton compte GitHub.
+Active la double authentification sur GitHub pour plus de sécurité.
+
+**Photos** : exporte-les en JPG, 2400 px de large maximum, qualité ~80 % (moins de 1 Mo idéalement).
+
+---
+
+## Méthode manuelle : directement sur GitHub (5 minutes, depuis ton navigateur)
 
 Chaque projet = **un dossier** dans `_projets/`, avec dedans **un fichier `index.md`** (le texte) et **tes photos**.
 Le site se met à jour tout seul 1 à 2 minutes après l'enregistrement.
@@ -86,7 +106,7 @@ videos:
 
 - **Modifier un texte** : ouvre le `index.md`, clique sur le crayon ✏️, modifie, **Commit changes**.
 - **Supprimer un projet** : ouvre le dossier, chaque fichier → menu `…` → **Delete file**. Ou mets `cacher: true`.
-- **Tes coordonnées** (email, Instagram…) : fichier `_config.yml`.
+- **Tes coordonnées** (email, Instagram…) : fichier `_data/contact.yml`.
 - **Tes services** : fichier `_data/services.yml`.
 - **Les couleurs** : en haut du fichier `assets/css/style.css`.
 - **Vidéo d'ambiance sur l'accueil** : mets un .mp4 court et léger dans `assets/` et indique-le dans `accueil_video` du fichier `_config.yml`.

@@ -1,24 +1,41 @@
 {%- comment -%}
   Entrée : include.projet (un projet). Sortie : variables photos_projet et couv.
-  Toutes les images posées dans le dossier du projet sont prises automatiquement,
-  dans l'ordre alphabétique des noms de fichiers.
+  - Si le projet a une liste « photos » (ajoutée via le CMS), on l'utilise dans cet ordre.
+  - Sinon, toutes les images posées dans le dossier du projet sont prises,
+    dans l'ordre alphabétique des noms de fichiers.
 {%- endcomment -%}
 {%- assign coll = site.collections | where: "label", "projets" | first -%}
 {%- assign dossier = include.projet.path | split: "/" | pop | join: "/" | append: "/" -%}
 {%- assign dossier_rel = dossier | split: "_projets/" | last | prepend: "_projets/" -%}
 {%- assign photos_projet = "" | split: "" -%}
-{%- for f in coll.files -%}
-  {%- assign ext = f.extname | downcase -%}
-  {%- if f.path contains dossier_rel -%}
-    {%- if ext == ".jpg" or ext == ".jpeg" or ext == ".png" or ext == ".webp" or ext == ".gif" -%}
-      {%- assign url = f.path | split: "_projets/" | last | prepend: "/projets/" -%}
+{%- if include.projet.photos and include.projet.photos.size > 0 -%}
+  {%- for ph in include.projet.photos -%}
+    {%- if ph != "" and ph != nil -%}
+      {%- assign premier = ph | slice: 0 -%}
+      {%- if premier == "/" -%}{%- assign url = ph -%}{%- else -%}{%- assign url = dossier_rel | replace: "_projets/", "/projets/" | append: ph -%}{%- endif -%}
       {%- assign photos_projet = photos_projet | push: url -%}
     {%- endif -%}
+  {%- endfor -%}
+{%- else -%}
+  {%- for f in coll.files -%}
+    {%- assign ext = f.extname | downcase -%}
+    {%- if f.path contains dossier_rel -%}
+      {%- if ext == ".jpg" or ext == ".jpeg" or ext == ".png" or ext == ".webp" or ext == ".gif" -%}
+        {%- assign url = f.path | split: "_projets/" | last | prepend: "/projets/" -%}
+        {%- assign photos_projet = photos_projet | push: url -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- assign photos_projet = photos_projet | sort -%}
+{%- endif -%}
+{%- assign couv = nil -%}
+{%- if include.projet.couverture and include.projet.couverture != "" -%}
+  {%- assign premier = include.projet.couverture | slice: 0 -%}
+  {%- if premier == "/" -%}
+    {%- assign couv = include.projet.couverture -%}
+  {%- else -%}
+    {%- assign couv = dossier_rel | replace: "_projets/", "/projets/" | append: include.projet.couverture -%}
   {%- endif -%}
-{%- endfor -%}
-{%- assign photos_projet = photos_projet | sort -%}
-{%- if include.projet.couverture -%}
-  {%- assign couv = include.projet.couverture | prepend: "/" | prepend: dossier_rel | replace: "_projets/", "projets/" | prepend: "/" | replace: "//", "/" -%}
 {%- else -%}
   {%- assign couv = photos_projet | first -%}
 {%- endif -%}

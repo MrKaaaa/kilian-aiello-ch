@@ -2,8 +2,12 @@
 title: Le détail rouge
 categorie: photo
 date: 2026-11-02
+couverture: /assets/projets/detail-rouge-01.jpg
+photos:
+  - /assets/projets/detail-rouge-02.jpg
+  - /assets/projets/detail-rouge-03.jpg
 client: Marque (exemple)
 role: Photographie, direction artistique
 fond: "#e9d44c"
 ---
-EXEMPLE À REMPLACER. Une série produit autour d'une seule couleur. Ce projet montre l’option « fond », qui change la couleur de toute la page.
+EXEMPLE À REMPLACER. Ce projet est rangé comme le CMS le fait (photos dans une liste). Il montre aussi l’option « fond », qui change la couleur de toute la page.

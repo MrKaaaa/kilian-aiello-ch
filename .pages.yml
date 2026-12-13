@@ -1,0 +1,110 @@
+# Configuration du CMS (https://pagescms.org) — interface pour ajouter des projets sans toucher au code.
+media:
+  - name: photos
+    label: Photos
+    input: assets/projets
+    output: /assets/projets
+    extensions: [jpg, jpeg, png, webp, gif]
+
+content:
+  - name: projets
+    label: Projets
+    type: collection
+    path: _projets
+    filename: "/{primary}/index.md"
+    view:
+      fields: [title, categorie, date]
+      primary: title
+      sort: [date, title]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: Titre
+        type: string
+        required: true
+      - name: categorie
+        label: Catégorie
+        type: select
+        required: true
+        default: photo
+        options:
+          values:
+            - { value: photo, label: Photo }
+            - { value: video, label: Vidéo }
+      - name: date
+        label: Date
+        type: date
+        required: true
+        description: Sert à trier les projets, le plus récent en premier.
+      - name: couverture
+        label: Image de couverture
+        type: image
+        description: Vignette sur l'accueil et grande image en haut du projet. Exporte en JPG, 2400 px max.
+        options:
+          media: photos
+          maxsize: 4MB
+      - name: photos
+        label: Photos de la galerie
+        type: image
+        description: Dans l'ordre d'affichage. Exporte en JPG, 2400 px max (moins de 1 Mo idéalement).
+        options:
+          media: photos
+          multiple: true
+          maxsize: 4MB
+      - name: video
+        label: Lien de la vidéo (YouTube ou Vimeo)
+        type: string
+        description: "Ex. : https://vimeo.com/123456789 — laisse vide pour un projet photo."
+      - name: client
+        label: Client
+        type: string
+      - name: role
+        label: Mon rôle
+        type: string
+        description: "Ex. : Réalisation, cadrage, montage"
+      - name: fond
+        label: Couleur de fond de la page (facultatif)
+        type: string
+        description: "Code couleur, ex. #e9d44c (jaune) ou #9cc3e6 (bleu clair). Vide = fond noir."
+      - name: texte
+        label: Couleur du texte (facultatif)
+        type: string
+        description: "Seulement si tu choisis un fond foncé : #ffffff pour du texte blanc."
+      - name: une
+        label: Mettre à la une sur l'accueil
+        type: boolean
+        description: Un seul projet à la une à la fois (sinon le plus récent).
+      - name: cacher
+        label: Cacher ce projet
+        type: boolean
+      - name: body
+        label: Texte
+        type: rich-text
+        description: 2 à 4 phrases pour raconter le projet.
+
+  - name: services
+    label: Services
+    type: file
+    path: _data/services.yml
+    fields:
+      - name: liste
+        label: Services
+        type: object
+        list: true
+        fields:
+          - { name: titre, label: Titre, type: string, required: true }
+          - { name: texte, label: Description, type: text }
+
+  - name: contact
+    label: Contact
+    type: file
+    path: _data/contact.yml
+    fields:
+      - { name: email, label: Email, type: string, required: true }
+      - { name: telephone, label: Téléphone, type: string }
+      - { name: instagram, label: "Instagram (nom d'utilisateur, sans @)", type: string }
+      - { name: vimeo, label: Lien Vimeo, type: string }
+      - { name: youtube, label: Lien YouTube, type: string }
+      - { name: lieu, label: Lieu, type: string }

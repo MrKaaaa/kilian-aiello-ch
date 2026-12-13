@@ -3,7 +3,8 @@
 Portfolio photo et vidéo de Kilian Aiello. Site statique (Jekyll) hébergé gratuitement sur GitHub Pages.
 
 - **Ajouter un projet** : voir [AJOUTER-UN-PROJET.md](AJOUTER-UN-PROJET.md)
-- Coordonnées et réglages : `_config.yml`
+- **Ajouter un projet via le CMS** : https://app.pagescms.org (connexion GitHub)
+- Coordonnées : `_data/contact.yml`, réglages : `_config.yml`
 - Services : `_data/services.yml`
 - Couleurs et mise en page : `assets/css/style.css`
 

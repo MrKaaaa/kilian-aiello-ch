@@ -12,14 +12,7 @@ accueil_video: ""
 lang: fr
 url: https://kilian-aiello.ch
 
-# Coordonnées (affichées dans la page Contact et en bas de page)
-# ⚠️ À VÉRIFIER : valeurs provisoires à remplacer
-email: contact@kilian-aiello.ch
-telephone: ""            # ex. "+41 79 000 00 00" (laisser vide pour masquer)
-instagram: ""            # ex. "kilian.aiello" (laisser vide pour masquer)
-vimeo: ""                # ex. "https://vimeo.com/kilianaiello"
-youtube: ""              # ex. "https://youtube.com/@kilianaiello"
-lieu: Suisse romande     # ⚠️ À VÉRIFIER
+# Coordonnées et réseaux : voir _data/contact.yml (modifiable aussi depuis le CMS)
 
 # ─── Ne pas modifier en dessous (fonctionnement du site) ───
 collections:
@@ -39,3 +32,4 @@ exclude:
   - AJOUTER-UN-PROJET.md
   - Gemfile
   - Gemfile.lock
+  - .pages.yml

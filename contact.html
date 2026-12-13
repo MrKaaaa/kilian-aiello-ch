@@ -8,12 +8,12 @@ classe_body: page-contact
   <span class="etiquette">(Contact)</span>
   <h1>Parlons<em> de votre projet.</em></h1>
   <p class="chapeau">Un projet, une question, un devis ? Écrivez-moi, <em>je réponds rapidement.</em></p>
-  <a class="contact-mail" href="mailto:{{ site.email }}">{{ site.email }}</a>
+  <a class="contact-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
   <dl class="contact-liste">
-    {% if site.telephone != "" %}<div><dt>Téléphone</dt><dd><a href="tel:{{ site.telephone | remove: ' ' }}">{{ site.telephone }}</a></dd></div>{% endif %}
-    {% if site.instagram != "" %}<div><dt>Instagram</dt><dd><a href="https://instagram.com/{{ site.instagram }}" target="_blank" rel="noopener">@{{ site.instagram }}</a></dd></div>{% endif %}
-    {% if site.vimeo != "" %}<div><dt>Vimeo</dt><dd><a href="{{ site.vimeo }}" target="_blank" rel="noopener">{{ site.vimeo | remove: "https://" }}</a></dd></div>{% endif %}
-    {% if site.youtube != "" %}<div><dt>YouTube</dt><dd><a href="{{ site.youtube }}" target="_blank" rel="noopener">{{ site.youtube | remove: "https://" }}</a></dd></div>{% endif %}
-    <div><dt>Basé en</dt><dd>{{ site.lieu }}</dd></div>
+    {% if site.data.contact.telephone and site.data.contact.telephone != "" %}<div><dt>Téléphone</dt><dd><a href="tel:{{ site.data.contact.telephone | remove: ' ' }}">{{ site.data.contact.telephone }}</a></dd></div>{% endif %}
+    {% if site.data.contact.instagram and site.data.contact.instagram != "" %}<div><dt>Instagram</dt><dd><a href="https://instagram.com/{{ site.data.contact.instagram }}" target="_blank" rel="noopener">@{{ site.data.contact.instagram }}</a></dd></div>{% endif %}
+    {% if site.data.contact.vimeo and site.data.contact.vimeo != "" %}<div><dt>Vimeo</dt><dd><a href="{{ site.data.contact.vimeo }}" target="_blank" rel="noopener">{{ site.data.contact.vimeo | remove: "https://" }}</a></dd></div>{% endif %}
+    {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<div><dt>YouTube</dt><dd><a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">{{ site.data.contact.youtube | remove: "https://" }}</a></dd></div>{% endif %}
+    <div><dt>Basé en</dt><dd>{{ site.data.contact.lieu }}</dd></div>
   </dl>
 </section>

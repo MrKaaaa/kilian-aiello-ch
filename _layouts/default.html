@@ -24,7 +24,7 @@
       <a href="{{ '/services/' | relative_url }}"{% if page.url == "/services/" %} class="actif"{% endif %}>Services</a>
       <a href="{{ '/contact/' | relative_url }}"{% if page.url == "/contact/" %} class="actif"{% endif %}>Contact</a>
     </nav>
-    <span class="entete-lieu">{{ site.lieu }}</span>
+    <span class="entete-lieu">{{ site.data.contact.lieu }}</span>
     <button class="menu-bouton" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
   </header>
 
@@ -34,13 +34,13 @@
 
   <footer class="pied">
     <p class="pied-appel">Un projet<em>&nbsp;en tête&nbsp;?</em></p>
-    <a class="pied-mail" href="mailto:{{ site.email }}">{{ site.email }}</a>
+    <a class="pied-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
     <div class="pied-bas">
       <span>© {{ site.time | date: "%Y" }} {{ site.title }}</span>
       <span class="pied-liens">
-        {% if site.instagram != "" %}<a href="https://instagram.com/{{ site.instagram }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
-        {% if site.vimeo != "" %}<a href="{{ site.vimeo }}" target="_blank" rel="noopener">Vimeo</a>{% endif %}
-        {% if site.youtube != "" %}<a href="{{ site.youtube }}" target="_blank" rel="noopener">YouTube</a>{% endif %}
+        {% if site.data.contact.instagram and site.data.contact.instagram != "" %}<a href="https://instagram.com/{{ site.data.contact.instagram }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
+        {% if site.data.contact.vimeo and site.data.contact.vimeo != "" %}<a href="{{ site.data.contact.vimeo }}" target="_blank" rel="noopener">Vimeo</a>{% endif %}
+        {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">YouTube</a>{% endif %}
         <a href="{{ '/services/' | relative_url }}">Services</a>
         <a href="{{ '/contact/' | relative_url }}">Contact</a>
       </span>

@@ -1,21 +1,17 @@
-# Tes services. Ajoute, supprime ou réordonne librement.
-- titre: Photographie
-  texte: >-
-    Prise de vue, tri et retouche. Je m'occupe de toute la chaîne, du
-    déclenchement à la sélection finale des images livrées.
-- titre: Réalisation
-  texte: >-
-    De l'idée au tournage : écriture, préparation et direction d'une petite
-    équipe, comme pour les clips que j'ai réalisés.
-- titre: Cadrage
-  texte: >-
-    Prise de vue vidéo pour vos clips, événements, entreprises ou
-    documentaires, en tant que cadreur sur votre projet.
-- titre: Montage
-  texte: >-
-    Montage de vos rushs ou des miens : rythme, narration et habillage sonore,
-    livrés aux formats web, réseaux sociaux ou diffusion.
-- titre: Étalonnage
-  texte: >-
-    Travail de la couleur pour donner à vos images une ambiance cohérente
-    et soignée, du clip au film d'entreprise.
+# Tes services (modifiable depuis le CMS, rubrique « Services »).
+liste:
+  - titre: Photographie
+    texte: >-
+      Prise de vue, tri et retouche. Je m'occupe de toute la chaîne, du déclenchement à la sélection finale des images livrées.
+  - titre: Réalisation
+    texte: >-
+      De l'idée au tournage : écriture, préparation et direction d'une petite équipe, comme pour les clips que j'ai réalisés.
+  - titre: Cadrage
+    texte: >-
+      Prise de vue vidéo pour vos clips, événements, entreprises ou documentaires, en tant que cadreur sur votre projet.
+  - titre: Montage
+    texte: >-
+      Montage de vos rushs ou des miens : rythme, narration et habillage sonore, livrés aux formats web, réseaux sociaux ou diffusion.
+  - titre: Étalonnage
+    texte: >-
+      Travail de la couleur pour donner à vos images une ambiance cohérente et soignée, du clip au film d'entreprise.
