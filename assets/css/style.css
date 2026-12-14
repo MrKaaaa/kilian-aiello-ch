@@ -524,8 +524,8 @@ html.a-mascotte.tactile .mascotte.saute .m-corps { animation: saute-perso .7s cu
 @keyframes saute-perso { 30% { translate: 0 -46px; rotate: -180deg; } 60% { translate: 0 -46px; rotate: -360deg; } }
 
 /* Il se fond dans ce qu'on survole : il rétrécit et disparaît dedans, l'élément s'allume à sa place */
-.mascotte[data-mode="fond"] .m-tete { opacity: 0; transform: scale(.15); transition: opacity .25s .05s, transform .35s cubic-bezier(.5,0,.75,0); }
-.mascotte[data-mode="fond"] .m-corps { --t: 30px; }
+.mascotte[data-mode="fond"] .m-tete { opacity: 0; transform: scale(.15); transition: opacity .2s, transform .3s cubic-bezier(.5,0,.75,0); }
+.mascotte[data-mode="fond"] .m-corps { --t: 9px; background-color: var(--accent); }
 .m-hote { color: var(--accent) !important; transition: color .25s; }
 .m-hote svg, .menu-bouton.m-hote span { animation: absorbe .55s cubic-bezier(.3,1.6,.5,1); }
 .menu-bouton.m-hote span { background: var(--accent); }

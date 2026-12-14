@@ -119,10 +119,8 @@
 
     const boucle = t => {
       let tx = px, ty = py;
-      if (mode === 'fond' && cible) {
-        // Il plonge au centre de l'élément et s'y fond
-        const r = cible.getBoundingClientRect();
-        tx = r.left + r.width / 2; ty = r.top + r.height / 2;
+      if (mode === 'fond') {
+        // Sur un lien, il devient un mini point rouge pile sous la souris : on sait toujours où on pointe
       } else if (mode === 'point' && cible) {
         // Aimanté par le point final (le <em>.</em>) : plus la souris s'en approche, plus il s'y colle,
         // et il suit de nouveau la souris dès qu'on s'en éloigne
@@ -141,7 +139,7 @@
         const r = cible.getBoundingClientRect();
         tx = r.left + 34; ty = r.bottom - 30;
       }
-      const raideur = mode === 'point' ? 0.16 : 0.28, amorti = mode === 'point' ? 0.6 : 0.45;
+      const raideur = mode === 'point' ? 0.16 : mode === 'fond' ? 0.6 : 0.28, amorti = mode === 'point' ? 0.6 : mode === 'fond' ? 0.2 : 0.45;
       const ax = (tx - x) * raideur, ay = (ty - y) * raideur;
       vx = vx * amorti + ax; vy = vy * amorti + ay;
       x += vx; y += vy;
@@ -149,7 +147,7 @@
       m.style.setProperty('--py', y.toFixed(1) + 'px');
       // S'étire dans le sens de la vitesse
       const v = Math.min(Math.hypot(vx, vy), 40);
-      if (mode === 'point' || mode === 'fond') {
+      if (mode === 'point') {
         m.style.setProperty('--sx', 1); m.style.setProperty('--sy', 1); m.style.setProperty('--rot', '0deg');
       } else {
         const etire = v / 160;
@@ -191,8 +189,15 @@
     document.documentElement.addEventListener('mouseleave', () => { m.classList.add('cache'); dire(phrase('depart', 'À plus !'), 800); });
     document.documentElement.addEventListener('mouseenter', () => m.classList.remove('cache'));
 
+    // Les liens côte à côte (menu, catégories, bas de page) forment un groupe : dans les espaces entre eux,
+    // il reste un point au lieu de redevenir bonhomme une fraction de seconde
+    const GROUPES = '.nav, .filtres, .pied-liens, .entete-droite, .chantier-liens';
     document.addEventListener('pointerover', e => {
       const el = e.target;
+      if (mode === 'fond' && cible && el.closest && !el.closest(SEL.fond)) {
+        const g = el.closest(GROUPES);
+        if (g && g === cible.closest(GROUPES)) return;
+      }
       for (const [nom, sel] of Object.entries(SEL)) {
         const c = el.closest && el.closest(sel);
         if (c) {
