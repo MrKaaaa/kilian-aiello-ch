@@ -71,13 +71,8 @@
     {%- endif -%}
   {%- endfor -%}
 {%- endif -%}
-{%- if img == "" and page.url == "/" and site.data.accueil.image_repli and site.data.accueil.image_repli != "" -%}
-  {%- assign img = site.data.accueil.image_repli -%}
-{%- endif -%}
-{%- if img == "" -%}
-  {%- assign une = projets_visibles | where: "une", true | first | default: projets_visibles.first -%}
-  {%- if une -%}{%- include photos-projet.html projet=une -%}{%- if couv -%}{%- assign img = couv -%}{%- endif -%}{%- endif -%}
-{%- endif -%}
+{%- comment -%} Accueil, services, contact… : l'image de partage au logo {%- endcomment -%}
+{%- if img == "" -%}{%- assign img = "/assets/logo/partage.jpg" -%}{%- endif -%}
 {%- if img != "" -%}{%- assign debut = img | slice: 0, 4 -%}{%- unless debut == "http" -%}{%- assign img = img | relative_url | prepend: site.url -%}{%- endunless -%}{%- endif -%}
 
 {%- assign url_page = page.url | replace: "index.html", "" | prepend: site.url -%}
@@ -98,7 +93,9 @@
   <meta property="og:description" content="{{ desc | escape }}">
   <meta property="og:type" content="{% if est_projet %}article{% else %}website{% endif %}">
   <meta property="og:url" content="{{ url_page }}">
-  {% if img != "" %}<meta property="og:image" content="{{ img }}">
+  {% if img != "" %}<meta property="og:image" content="{{ img }}">{% if img contains "/assets/logo/partage.jpg" %}
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">{% endif %}
   <meta property="og:image:alt" content="{% if page.url == "/" %}{{ site.title }}{% else %}{{ page.title | escape }}{% endif %}">{% endif %}
   <meta name="twitter:card" content="summary_large_image">
 {%- if page.url == "/" %}
