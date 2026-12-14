@@ -1,11 +1,19 @@
 <svg class="m-tete" viewBox="0 0 100 100" aria-hidden="true">
-  <circle class="m-peau" cx="50" cy="50" r="47"/>
-  <g class="m-oeil m-oeil-g"><circle class="m-pupille" cx="33" cy="45" r="5"/></g>
-  <g class="m-oeil m-oeil-d"><circle class="m-pupille" cx="67" cy="45" r="5"/></g>
-  <g class="m-lunettes" fill="none" stroke-width="3.2" stroke-linejoin="round">
-    <rect x="17" y="31" width="31" height="27" rx="9"/><rect x="52" y="31" width="31" height="27" rx="9"/>
-    <path d="M48 41 Q50 38.5 52 41"/>
+  <defs>
+    <filter id="m-trait{{ include.id }}" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence class="m-bruit" type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="1"/>
+      <feDisplacementMap in="SourceGraphic" scale="2.6"/>
+    </filter>
+  </defs>
+  <g filter="url(#m-trait{{ include.id }})">
+    <path class="m-peau m-blob" d="M50 4 C76 4 96 24 96 50 C96 76 76 96 50 96 C24 96 4 76 4 50 C4 24 24 4 50 4Z"/>
+    <path class="m-meche" d="M8 40 C13 32 17 32 20 38 C23 30 28 30 31 37 C34 29 39 29 42 36 C45 29 50 29 53 35 C57 27 63 27 66 33 C71 25 79 22 88 25"/>
+    <g class="m-oeil m-oeil-g"><g class="m-pupille"><ellipse class="m-iris" cx="39" cy="50" rx="4.8" ry="8"/><ellipse class="m-eclat" cx="37.6" cy="46.5" rx="1.4" ry="2.2"/></g></g>
+    <g class="m-oeil m-oeil-d"><g class="m-pupille"><ellipse class="m-iris" cx="61" cy="50" rx="4.8" ry="8"/><ellipse class="m-eclat" cx="59.6" cy="46.5" rx="1.4" ry="2.2"/></g></g>
+    <g class="m-moustache">
+      <path class="m-moust-g" d="M50 66.5 C49 62.5 45.5 62 44 65 C42.5 61 38 61.5 37.5 65 C35.5 62 31 63.5 31 67 C28.5 66 25 68 25.5 72 C33 75 42 74 50 72.5Z"/>
+      <path class="m-moust-d" d="M50 66.5 C51 62.5 54.5 62 56 65 C57.5 61 62 61.5 62.5 65 C64.5 62 69 63.5 69 67 C71.5 66 75 68 74.5 72 C67 75 58 74 50 72.5Z"/>
+    </g>
   </g>
-  <path class="m-moustache" d="M30 72 C36 63 45 63 50 67 C55 63 64 63 70 72 C62 69 56 70 50 72 C44 70 38 69 30 72Z"/>
   <g class="m-zz"><text x="92" y="16">z</text><text x="104" y="2">z</text></g>
 </svg>

@@ -1,3 +1,35 @@
+// ═════════ Trait « fait main » : le contour tremble et le corps ondule comme un fluide ═════════
+(() => {
+  if (!document.documentElement.classList.contains('anim')) return;
+  const bruits = [...document.querySelectorAll('.m-bruit')];
+  const blobs = [...document.querySelectorAll('.m-blob')];
+  if (!blobs.length) return;
+  // Le trait « bouillonne » comme dans un dessin animé (8 images par seconde)
+  let graine = 1;
+  setInterval(() => { graine = graine % 5 + 1; bruits.forEach(b => b.setAttribute('seed', graine)); }, 125);
+  // Le corps : une forme ronde mais molle, qui respire
+  const N = 9, phases = Array.from({ length: N }, () => Math.random() * Math.PI * 2), vitesses = Array.from({ length: N }, () => 0.6 + Math.random() * 0.8);
+  const forme = t => {
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 - Math.PI / 2;
+      const r = 45 + Math.sin(t * vitesses[i] + phases[i]) * 2.2;
+      pts.push([50 + Math.cos(a) * r, 50 + Math.sin(a) * r]);
+    }
+    // Courbe lisse qui passe par tous les points (Catmull-Rom)
+    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < N; i++) {
+      const p0 = pts[(i - 1 + N) % N], p1 = pts[i], p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N];
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += `C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    return d + 'Z';
+  };
+  const anime = ms => { const d = forme(ms / 1000); blobs.forEach(b => b.setAttribute('d', d)); requestAnimationFrame(anime); };
+  requestAnimationFrame(anime);
+})();
+
 // ═════════ Le bonhomme orange ═════════
 // Ordinateur : il remplace la souris et réagit à tout ce qu'on survole.
 // Téléphone : il est posé en bas à droite et réagit au toucher et au défilement.
