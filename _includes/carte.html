@@ -2,8 +2,9 @@
 {%- assign cat = include.projet.categorie | default: "photo" | downcase | replace: "é", "e" -%}
 {%- assign slugs = "" -%}
 {%- for r in include.projet.rubriques -%}{%- assign s = r | split: "/" | last | replace: ".md", "" -%}{%- assign slugs = slugs | append: " " | append: s -%}{%- endfor -%}
+{%- include info-projet.html projet=include.projet -%}
 <li class="carte{% if include.grande %} grande{% endif %}" data-rubriques="{{ slugs | strip }}"{% if include.projet.fond %} data-couleur="{{ include.projet.fond }}"{% endif %}{% if include.cachee %} hidden{% endif %}>
-  <a href="{{ include.projet.url | replace: 'index.html', '' | relative_url }}">
+  <a href="{{ include.projet.url | replace: 'index.html', '' | relative_url }}" data-info="{{ info | strip | escape }}">
     <div class="carte-image">
       {% if couv %}<img src="{{ couv | relative_url }}" alt="{{ include.projet.title | escape }}" loading="lazy">{% endif %}
       {% if include.projet.video_banniere and include.projet.video_banniere != "" %}{% include video-legere.html src=include.projet.video_banniere %}<video class="carte-video" data-src="{{ apercu | relative_url }}" muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}

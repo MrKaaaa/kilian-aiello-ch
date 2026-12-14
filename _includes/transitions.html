@@ -46,7 +46,7 @@
     const el = document.querySelector('.projet-hero .hero-media') || elementVers(depuis);
     nommer(el, e.viewTransition);
     // L'en-tête et le titre du projet restent au-dessus de l'image qui s'agrandit
-    [['.entete', 'entete-nouveau'], ['.projet-hero .hero-texte', 'texte-hero']].forEach(([sel, nom]) => {
+    [['.entete', 'entete-nouveau'], ['.projet-hero .hero-texte', 'texte-hero'], ['.projet-hero .hero-voile', 'voile-hero']].forEach(([sel, nom]) => {
       const x = document.querySelector(sel);
       if (x) { x.style.viewTransitionName = nom; e.viewTransition.finished.finally(() => { x.style.viewTransitionName = ''; }); }
     });

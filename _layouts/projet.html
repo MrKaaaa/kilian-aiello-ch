@@ -13,6 +13,7 @@ classe_body: sur-image
   <header class="projet-hero" id="hero-projet">
     {% if couv %}<img class="hero-media" src="{{ couv | relative_url }}" alt="{{ page.title | escape }}{% if page.client %}, {{ page.client | escape }}{% endif %}">{% endif %}
     {% if page.video_banniere and page.video_banniere != "" %}{% include video-legere.html src=page.video_banniere %}<video class="hero-media hero-video" data-src="{{ page.video_banniere | relative_url }}" data-src-leger="{{ apercu | relative_url }}" data-telephone muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
+    <div class="hero-voile" aria-hidden="true"></div>
     <div class="hero-texte">
       <p class="projet-cat"><em>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</em></p>
       <h1>{{ page.title }}<em>.</em></h1>
@@ -53,7 +54,8 @@ classe_body: sur-image
 {% assign suivant = tous[i_suiv] %}
 {% if suivant and suivant.url != page.url %}
 {% include photos-projet.html projet=suivant %}
-<a class="projet-suivant" href="{{ suivant.url | replace: 'index.html', '' | relative_url }}">
+{% include info-projet.html projet=suivant %}
+<a class="projet-suivant" data-info="{{ info | strip | escape }}" href="{{ suivant.url | replace: 'index.html', '' | relative_url }}">
   {% if couv %}<img src="{{ couv | relative_url }}" alt="" loading="lazy">{% endif %}
   <span class="ps-label"><em>{{ site.data.textes.projet.suivant }}</em></span>
   <span class="ps-titre">{{ suivant.title }} →</span>
