@@ -1,0 +1,157 @@
+{%- comment -%}
+  Référencement Google et partage sur les réseaux : titre, description, image de partage,
+  adresse canonique et données structurées (JSON-LD). Rien à modifier ici :
+  les textes se règlent dans _config.yml, _data/contact.yml et le CMS
+  (champs « Titre pour Google » et « Description pour Google »).
+{%- endcomment -%}
+{%- assign lieu = site.data.contact.lieu | default: "Suisse romande" -%}
+{%- assign metier = "photographe et vidéaste" -%}
+{%- assign est_projet = false -%}{%- if page.collection == "projets" -%}{%- assign est_projet = true -%}{%- endif -%}
+{%- assign est_rubrique = false -%}{%- if page.collection == "rubriques" -%}{%- assign est_rubrique = true -%}{%- endif -%}
+{%- assign cat = page.categorie | default: "photo" | downcase | replace: "é", "e" -%}
+{%- if cat == "video" -%}{%- assign type_txt = "Vidéo" -%}{%- else -%}{%- assign type_txt = "Photo" -%}{%- endif -%}
+
+{%- comment -%} Titre {%- endcomment -%}
+{%- if page.url == "/" -%}
+  {%- assign titre_page = site.title | append: " · " | append: "Photographe et vidéaste en " | append: lieu -%}
+{%- elsif page.titre_seo and page.titre_seo != "" -%}
+  {%- assign titre_page = page.titre_seo | append: " · " | append: site.title -%}
+{%- elsif est_rubrique -%}
+  {%- assign titre_page = page.title | append: " · Photo et vidéo en " | append: lieu | append: " · " | append: site.title -%}
+{%- elsif est_projet -%}
+  {%- assign titre_page = page.title | append: " · " | append: type_txt | append: " · " | append: site.title -%}
+{%- elsif page.title -%}
+  {%- assign titre_page = page.title | append: " · " | append: site.title | append: ", " | append: metier -%}
+{%- else -%}
+  {%- assign titre_page = site.title -%}
+{%- endif -%}
+
+{%- comment -%} Description (160 caractères max) {%- endcomment -%}
+{%- assign extrait = page.excerpt | strip_html | strip_newlines | strip -%}
+{%- if extrait contains "REMPLACER" -%}{%- assign extrait = "" -%}{%- endif -%}
+{%- if page.description and page.description != "" -%}
+  {%- assign desc = page.description -%}
+{%- elsif page.url == "/" -%}
+  {%- assign desc = site.title | append: ", " | append: metier | append: " en " | append: lieu | append: ". " | append: site.description -%}
+{%- elsif est_rubrique -%}
+  {%- assign desc = page.accroche | default: "" | append: " " | append: extrait | strip -%}
+  {%- if desc == "" -%}{%- assign desc = page.title | append: " : photos et vidéos de " | append: site.title | append: ", " | append: metier | append: " en " | append: lieu | append: "." -%}{%- endif -%}
+{%- elsif est_projet -%}
+  {%- if extrait != "" -%}
+    {%- assign desc = extrait -%}
+  {%- else -%}
+    {%- assign desc = type_txt | append: " : " | append: page.title -%}
+    {%- if page.role -%}{%- assign desc = desc | append: ". " | append: page.role -%}{%- endif -%}
+    {%- assign desc = desc | append: ". " | append: site.title | append: ", " | append: metier | append: " en " | append: lieu | append: "." -%}
+  {%- endif -%}
+{%- else -%}
+  {%- assign desc = site.title | append: ", " | append: metier | append: " en " | append: lieu | append: ". " | append: site.description -%}
+{%- endif -%}
+{%- assign desc = desc | strip_html | strip_newlines | replace: "  ", " " | strip | truncate: 160 -%}
+
+{%- comment -%} Image de partage {%- endcomment -%}
+{%- assign projets_visibles = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse -%}
+{%- assign img = "" -%}
+{%- if est_projet -%}
+  {%- include photos-projet.html projet=page -%}
+  {%- if couv -%}{%- assign img = couv -%}{%- endif -%}
+{%- elsif est_rubrique -%}
+  {%- for p in projets_visibles -%}
+    {%- if p.rubriques contains page.path or p.rubriques contains page.slug -%}
+      {%- include photos-projet.html projet=p -%}
+      {%- if couv -%}{%- assign img = couv -%}{%- break -%}{%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- if img == "" and page.url == "/" and site.data.accueil.image_repli and site.data.accueil.image_repli != "" -%}
+  {%- assign img = site.data.accueil.image_repli -%}
+{%- endif -%}
+{%- if img == "" -%}
+  {%- assign une = projets_visibles | where: "une", true | first | default: projets_visibles.first -%}
+  {%- if une -%}{%- include photos-projet.html projet=une -%}{%- if couv -%}{%- assign img = couv -%}{%- endif -%}{%- endif -%}
+{%- endif -%}
+{%- if img != "" -%}{%- assign debut = img | slice: 0, 4 -%}{%- unless debut == "http" -%}{%- assign img = img | relative_url | prepend: site.url -%}{%- endunless -%}{%- endif -%}
+
+{%- assign url_page = page.url | replace: "index.html", "" | prepend: site.url -%}
+{%- assign moi = site.url | append: "/#kilian" -%}
+{%- assign c = site.data.contact -%}
+{%- assign liens = "" | split: "" -%}
+{%- if c.instagram and c.instagram != "" -%}{%- assign l = c.instagram | remove: "@" | prepend: "https://www.instagram.com/" -%}{%- assign liens = liens | push: l -%}{%- endif -%}
+{%- if c.vimeo and c.vimeo != "" -%}{%- assign liens = liens | push: c.vimeo -%}{%- endif -%}
+{%- if c.youtube and c.youtube != "" -%}{%- assign liens = liens | push: c.youtube -%}{%- endif -%}
+  <title>{% if jekyll.environment == "beta" %}[BETA] {% endif %}{{ titre_page }}</title>
+  {% if jekyll.environment == "beta" %}<meta name="robots" content="noindex, nofollow">{% elsif page.noindex or page.cacher and est_projet %}<meta name="robots" content="noindex">{% endif %}
+  <meta name="description" content="{{ desc | escape }}">
+  <link rel="canonical" href="{{ url_page }}">
+  <meta name="author" content="{{ site.title }}">
+  <meta property="og:site_name" content="{{ site.title }}">
+  <meta property="og:locale" content="fr_CH">
+  <meta property="og:title" content="{{ titre_page | escape }}">
+  <meta property="og:description" content="{{ desc | escape }}">
+  <meta property="og:type" content="{% if est_projet %}article{% else %}website{% endif %}">
+  <meta property="og:url" content="{{ url_page }}">
+  {% if img != "" %}<meta property="og:image" content="{{ img }}">
+  <meta property="og:image:alt" content="{% if page.url == "/" %}{{ site.title }}{% else %}{{ page.title | escape }}{% endif %}">{% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+{%- if page.url == "/" %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": {{ moi | jsonify }},
+        "name": {{ site.title | jsonify }},
+        "jobTitle": "Photographe et vidéaste",
+        "url": {{ site.url | append: "/" | jsonify }},
+        {% if img != "" %}"image": {{ img | jsonify }},{% endif %}
+        {% if liens.size > 0 %}"sameAs": {{ liens | jsonify }},{% endif %}
+        "knowsAbout": ["Photographie", "Vidéo", "Réalisation", "Cadrage", "Montage vidéo", "Étalonnage", "Retouche photo"]
+      },
+      {
+        "@type": "ProfessionalService",
+        "@id": {{ site.url | append: "/#activite" | jsonify }},
+        "name": {{ site.title | append: ", " | append: metier | jsonify }},
+        "description": {{ desc | jsonify }},
+        "url": {{ site.url | append: "/" | jsonify }},
+        {% if img != "" %}"image": {{ img | jsonify }},{% endif %}
+        {% if c.email and c.email != "" %}"email": {{ c.email | jsonify }},{% endif %}
+        {% if c.telephone and c.telephone != "" %}"telephone": {{ c.telephone | jsonify }},{% endif %}
+        {% if c.ville and c.ville != "" %}"address": { "@type": "PostalAddress", "addressLocality": {{ c.ville | jsonify }},{% if c.code_postal and c.code_postal != "" %} "postalCode": {{ c.code_postal | jsonify }},{% endif %} "addressCountry": "CH" },{% endif %}
+        "areaServed": { "@type": "Place", "name": {{ lieu | jsonify }} },
+        {% if liens.size > 0 %}"sameAs": {{ liens | jsonify }},{% endif %}
+        "founder": { "@id": {{ moi | jsonify }} },
+        "makesOffer": [{% for sv in site.data.services.liste %}{ "@type": "Offer", "itemOffered": { "@type": "Service", "name": {{ sv.titre | jsonify }}{% if sv.texte %}, "description": {{ sv.texte | strip | jsonify }}{% endif %} } }{% unless forloop.last %}, {% endunless %}{% endfor %}]
+      },
+      {
+        "@type": "WebSite",
+        "@id": {{ site.url | append: "/#site" | jsonify }},
+        "url": {{ site.url | append: "/" | jsonify }},
+        "name": {{ site.title | jsonify }},
+        "inLanguage": "fr-CH",
+        "publisher": { "@id": {{ moi | jsonify }} }
+      }
+    ]
+  }
+  </script>
+{%- elsif est_projet %}
+{%- assign url_video = page.video | default: page.videos.first -%}
+{%- assign embed = "" -%}{%- assign video_vignette = "" -%}
+{%- if url_video -%}{%- include video-embed.html url=url_video -%}{%- endif -%}
+{%- if img == "" and video_vignette != "" -%}{%- assign img = video_vignette -%}{%- endif -%}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": {% if embed != "" and img != "" %}"VideoObject"{% else %}"CreativeWork"{% endif %},
+    "name": {{ page.title | jsonify }},
+    "description": {{ desc | jsonify }},
+    "url": {{ url_page | jsonify }},
+    {% if embed != "" and img != "" %}"embedUrl": {{ embed | jsonify }},
+    "thumbnailUrl": {{ img | jsonify }},
+    "uploadDate": {{ page.date | date: "%Y-%m-%d" | jsonify }},{% elsif img != "" %}"image": {{ img | jsonify }},{% endif %}
+    {% if page.date %}"dateCreated": {{ page.date | date: "%Y-%m-%d" | jsonify }},{% endif %}
+    "inLanguage": "fr-CH",
+    "creator": { "@type": "Person", "@id": {{ moi | jsonify }}, "name": {{ site.title | jsonify }}, "url": {{ site.url | append: "/" | jsonify }} }
+  }
+  </script>
+{%- endif %}

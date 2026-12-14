@@ -1,0 +1,18 @@
+---
+layout: null
+permalink: /sitemap.xml
+---
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{{ site.url }}/</loc><lastmod>{{ site.time | date: "%Y-%m-%d" }}</lastmod></url>
+{%- for p in site.html_pages %}{% unless p.url == "/" or p.noindex or p.sitemap == false %}
+  <url><loc>{{ site.url }}{{ p.url | replace: "index.html", "" }}</loc></url>
+{%- endunless %}{% endfor %}
+{%- for r in site.rubriques %}
+  <url><loc>{{ site.url }}{{ r.url }}</loc></url>
+{%- endfor %}
+{%- assign projets = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
+{%- for p in projets %}
+  <url><loc>{{ site.url }}{{ p.url | replace: "index.html", "" }}</loc>{% if p.date %}<lastmod>{{ p.date | date: "%Y-%m-%d" }}</lastmod>{% endif %}</url>
+{%- endfor %}
+</urlset>

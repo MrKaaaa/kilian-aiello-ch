@@ -99,6 +99,14 @@ content:
         label: Texte
         type: rich-text
         description: 2 à 4 phrases pour raconter le projet.
+      - name: titre_seo
+        label: Titre pour Google (facultatif)
+        type: string
+        description: "Le titre bleu affiché dans Google. Vide = titre du projet. Ex. : Clip « Nom du morceau » pour Artiste"
+      - name: description
+        label: Description pour Google (facultatif)
+        type: text
+        description: "1 à 2 phrases (160 caractères max) affichées sous le titre dans Google. Vide = début du texte du projet."
 
   - name: rubriques
     label: Catégories
@@ -137,6 +145,14 @@ content:
       - name: body
         label: Texte de présentation
         type: rich-text
+      - name: titre_seo
+        label: Titre pour Google (facultatif)
+        type: string
+        description: "Ce que les gens tapent dans Google. Ex. : Photographe et vidéaste de mariage en Suisse romande. Vide = « Mariage · Photo et vidéo en Suisse romande »."
+      - name: description
+        label: Description pour Google (facultatif)
+        type: text
+        description: "1 à 2 phrases (160 caractères max). Vide = accroche + texte de présentation."
 
   - name: accueil
     label: Accueil
@@ -199,4 +215,6 @@ content:
       - { name: instagram, label: "Instagram (nom d'utilisateur, sans @)", type: string }
       - { name: vimeo, label: Lien Vimeo, type: string }
       - { name: youtube, label: Lien YouTube, type: string }
-      - { name: lieu, label: Lieu, type: string }
+      - { name: lieu, label: "Région où tu travailles (ex. Suisse romande)", type: string }
+      - { name: ville, label: "Ville où tu es basé (pour Google)", type: string }
+      - { name: code_postal, label: "Code postal (facultatif)", type: string }

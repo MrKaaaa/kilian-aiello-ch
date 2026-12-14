@@ -2,11 +2,11 @@
 #  Réglages du site — tu peux modifier les textes ci-dessous
 # ─────────────────────────────────────────────
 title: Kilian Aiello
-description: Photographe et vidéaste. Prise de vue, retouche, réalisation, cadrage, montage, étalonnage.
+description: "Mariages, clips, portraits, événements : prise de vue, réalisation, cadrage, montage, étalonnage."
 sous_titre: Photo, réalisation & montage
 
 # Vidéo d'accueil : voir _data/accueil.yml (modifiable depuis le CMS)
-lang: fr
+lang: fr-CH
 url: https://kilian-aiello.ch
 
 # Coordonnées et réseaux : voir _data/contact.yml (modifiable aussi depuis le CMS)

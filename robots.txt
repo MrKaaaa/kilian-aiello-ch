@@ -1,0 +1,14 @@
+---
+layout: null
+permalink: /robots.txt
+---
+{% if jekyll.environment == "beta" -%}
+# Version de test : cachée des moteurs de recherche
+User-agent: *
+Disallow: /
+{%- else -%}
+User-agent: *
+Allow: /
+
+Sitemap: {{ site.url }}/sitemap.xml
+{%- endif %}

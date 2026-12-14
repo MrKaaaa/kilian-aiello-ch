@@ -1,0 +1,19 @@
+{%- comment -%} Entrée : include.url (YouTube ou Vimeo). Sortie : variables embed et video_vignette (YouTube seulement). {%- endcomment -%}
+{%- assign v = include.url | strip -%}
+{%- assign embed = "" -%}
+{%- assign video_vignette = "" -%}
+{%- assign id = "" -%}
+{%- if v contains "youtu.be/" -%}
+  {%- assign id = v | split: "youtu.be/" | last | split: "?" | first -%}
+{%- elsif v contains "youtube.com/shorts/" -%}
+  {%- assign id = v | split: "shorts/" | last | split: "?" | first -%}
+{%- elsif v contains "youtube.com" -%}
+  {%- assign id = v | split: "v=" | last | split: "&" | first -%}
+{%- elsif v contains "vimeo.com" -%}
+  {%- assign vid = v | split: "vimeo.com/" | last | split: "?" | first | split: "/" | first -%}
+  {%- assign embed = "https://player.vimeo.com/video/" | append: vid | append: "?dnt=1" -%}
+{%- endif -%}
+{%- if id != "" -%}
+  {%- assign embed = "https://www.youtube-nocookie.com/embed/" | append: id -%}
+  {%- assign video_vignette = "https://i.ytimg.com/vi/" | append: id | append: "/hqdefault.jpg" -%}
+{%- endif -%}

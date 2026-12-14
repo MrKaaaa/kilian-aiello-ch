@@ -11,7 +11,7 @@ classe_body: sur-image
 {% endif %}
 <article class="projet">
   <header class="projet-hero">
-    {% if couv %}<img class="hero-media" src="{{ couv | relative_url }}" alt="">{% endif %}
+    {% if couv %}<img class="hero-media" src="{{ couv | relative_url }}" alt="{{ page.title | escape }}{% if page.client %}, {{ page.client | escape }}{% endif %}">{% endif %}
     <div class="hero-texte">
       <p class="projet-cat"><em>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</em></p>
       <h1>{{ page.title }}<em>.</em></h1>
@@ -39,7 +39,7 @@ classe_body: sur-image
   {% if montrer.size > 0 %}
   <div class="galerie">
     {% for url in montrer %}
-      <a href="{{ url | relative_url }}" class="galerie-item"><img src="{{ url | relative_url }}" alt="{{ page.title | escape }}, image {{ forloop.index }}" loading="lazy"></a>
+      <a href="{{ url | relative_url }}" class="galerie-item"><img src="{{ url | relative_url }}" alt="{{ page.title | escape }}, {% if cat == "video" %}vidéo{% else %}photo{% endif %} de {{ site.title }} ({{ forloop.index }})" loading="lazy"></a>
     {% endfor %}
   </div>
   {% endif %}

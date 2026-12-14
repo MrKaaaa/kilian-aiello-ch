@@ -3,16 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  {% if page.title and page.url != "/" %}{% assign titre_page = page.title | append: " · " | append: site.title %}{% else %}{% assign titre_page = site.title | append: " · " | append: site.description %}{% endif %}
-  <title>{% if jekyll.environment == "beta" %}[BETA] {% endif %}{{ titre_page }}</title>
-  {% if jekyll.environment == "beta" %}<meta name="robots" content="noindex, nofollow">{% endif %}
-  {% assign desc = page.description | default: page.accroche | default: page.excerpt | default: site.description | strip_html | strip_newlines | truncate: 160 %}
-  <meta name="description" content="{{ desc }}">
-  <meta property="og:title" content="{{ titre_page }}">
-  <meta property="og:description" content="{{ desc }}">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="{{ site.url }}{{ page.url | replace: 'index.html', '' }}">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='18' fill='%23111'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%23f2efe9' font-family='Arial' font-weight='bold'>KA</text></svg>">
+  {% include seo.html %}
+  <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="icon" href="{{ '/assets/favicon-192.png' | relative_url }}" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
   <link rel="preload" href="{{ '/assets/fonts/inter-tight-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
   <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('anim');</script>
