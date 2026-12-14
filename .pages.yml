@@ -216,5 +216,6 @@ content:
       - { name: vimeo, label: Lien Vimeo, type: string }
       - { name: youtube, label: Lien YouTube, type: string }
       - { name: lieu, label: "Région où tu travailles (ex. Suisse romande)", type: string }
-      - { name: ville, label: "Ville où tu es basé (pour Google)", type: string }
+      - { name: ville_google, label: "Ville mise en avant sur Google (ex. Lausanne)", type: string, description: "Apparaît dans les titres Google : « photographe et vidéaste à Lausanne »." }
+      - { name: ville, label: "Ville de ton adresse (pour Google, pas affichée)", type: string }
       - { name: code_postal, label: "Code postal (facultatif)", type: string }
