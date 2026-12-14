@@ -47,12 +47,10 @@
     regarde: '.carte a, .projet-suivant',
     zoom: '.galerie-item',
     contact: '.pied-mail, .contact-mail, .chantier-mail, .bouton, a[href^="mailto:"]',
-    // Il devient le point de « Kilian Aiello. »
-    point: '.logo, .hero h1',
     fleche: '.indice-scroll',
     tele: '.video',
     // Il se fond dans l'élément survolé, qui s'allume à sa place
-    fond: '.lien-insta, .lien-insta-contact, a[href*="instagram.com"], .bascule-mode, .menu-bouton, .nav a, .filtre, .pied-liens a, .lien-rubrique, .chantier-liens a, .hero-une, .vide a, .projet-texte a, .rubrique-texte a, .badge-beta',
+    fond: '.logo, .hero h1, .lien-insta, .lien-insta-contact, a[href*="instagram.com"], .bascule-mode, .menu-bouton, .nav a, .filtre, .pied-liens a, .lien-rubrique, .chantier-liens a, .hero-une, .vide a, .projet-texte a, .rubrique-texte a, .badge-beta',
   };
   const TAILLES = { regarde: 84, zoom: 70, contact: 64, tele: 58 };
   const hasard = l => l[Math.floor(Math.random() * l.length)];
@@ -262,7 +260,11 @@
       requestAnimationFrame(boucleEpingle);
     };
     requestAnimationFrame(boucleEpingle);
+    // Sur téléphone il reste en bas à droite, sans se déplacer vers les projets (plus lisible).
+    // Mettre EPINGLER à true pour qu'il recommence à s'accrocher au coin du projet visible.
+    const EPINGLER = false;
     const sauterVers = el => {
+      if (!EPINGLER) el = null;
       if (el === epingle) return;
       epingle = el; arrive = false;
       corps.classList.remove('bondit'); void corps.offsetWidth; corps.classList.add('bondit');
