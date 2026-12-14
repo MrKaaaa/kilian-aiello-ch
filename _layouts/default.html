@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   {% if page.title and page.url != "/" %}{% assign titre_page = page.title | append: " · " | append: site.title %}{% else %}{% assign titre_page = site.title | append: " · " | append: site.description %}{% endif %}
-  <title>{{ titre_page }}</title>
+  <title>{% if jekyll.environment == "beta" %}[BETA] {% endif %}{{ titre_page }}</title>
+  {% if jekyll.environment == "beta" %}<meta name="robots" content="noindex, nofollow">{% endif %}
   {% assign desc = page.description | default: page.accroche | default: page.excerpt | default: site.description | strip_html | strip_newlines | truncate: 160 %}
   <meta name="description" content="{{ desc }}">
   <meta property="og:title" content="{{ titre_page }}">
@@ -48,6 +49,7 @@
       </span>
     </div>
   </footer>
+  {% if jekyll.environment == "beta" %}<a class="badge-beta" href="https://kilian-aiello.ch" title="Version de test, pas encore publiée">Version de test · voir le site public</a>{% endif %}
   <div class="curseur" aria-hidden="true"><span>Voir</span></div>
   <script src="{{ '/assets/js/site.js' | relative_url }}" defer></script>
 </body>

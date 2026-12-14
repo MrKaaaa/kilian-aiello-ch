@@ -347,3 +347,7 @@ a.filtre { display: inline-block; }
   .indice-scroll.visible { transform: none; }
   .indice-texte { display: none; }
 }
+
+/* Bandeau du site de test (beta.kilian-aiello.ch uniquement) */
+.badge-beta { position: fixed; z-index: 70; left: 50%; top: .6rem; transform: translateX(-50%); padding: .35rem .9rem; border-radius: 999px; background: #ffe14d; color: #111; font-size: .75rem; font-weight: 700; letter-spacing: .02em; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+.badge-beta:hover { background: #fff; }
