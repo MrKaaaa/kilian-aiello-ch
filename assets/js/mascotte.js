@@ -268,17 +268,21 @@
     addEventListener('scroll', () => { if (!attente) { attente = true; requestAnimationFrame(auDefilement); } }, { passive: true });
     setTimeout(auDefilement, 400);
 
-    // Il regarde là où on touche, avec une petite onde
+    // Il regarde là où on touche, et redit sa phrase du moment (info du projet, ou une phrase de contact)
     addEventListener('pointerdown', e => {
       if (e.target.closest('.mascotte')) return;
       const c = centre();
       regarder(e.clientX - c.x, e.clientY - c.y, 3.6);
-      const o = document.createElement('span'); o.className = 'toucher-onde';
-      o.style.left = e.clientX + 'px'; o.style.top = e.clientY + 'px';
-      document.body.appendChild(o); setTimeout(() => o.remove(), 560);
       const lien = e.target.closest('a, button');
       if (lien && lien.matches('a[href*="instagram.com"]')) dire(phrase('insta', 'Insta !'), 900);
       else if (lien && lien.matches(SEL.contact)) { dire(phrase('contact_tap', 'Yes !'), 900); humeur('bisou'); clin(); }
+      else if (mode === 'regarde' && cible) { const info = infoProjet(cible); if (info) dire(info, 1800); }
+      else if (mode === 'contact') { dire(phrase('contact', 'Écris-moi !'), 1800); clin(); }
+      else {
+        // Sinon, s'il y a un email de contact à l'écran, il en parle
+        const mail = [...document.querySelectorAll('.contact-mail, .pied-mail')].find(el => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+        if (mail) { changerMode('contact', mail); dire(phrase('contact', 'Écris-moi !'), 1800); clin(); }
+      }
       reveil();
     }, { passive: true });
 

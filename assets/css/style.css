@@ -518,8 +518,6 @@ html.a-mascotte.tactile .m-corps.bondit .m-tete { animation: bondit .95s cubic-b
 html.a-mascotte.tactile .m-bulle { left: auto; right: calc(var(--t-bulle, 27px) + 2px); border-radius: 999px 999px 4px 999px; transform-origin: 100% 100%; }
 html.a-mascotte.tactile .mascotte.saute .m-corps { animation: saute-perso .7s cubic-bezier(.3,1.4,.5,1); }
 @keyframes saute-perso { 30% { translate: 0 -46px; rotate: -180deg; } 60% { translate: 0 -46px; rotate: -360deg; } }
-.toucher-onde { position: fixed; z-index: 94; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 2px solid var(--accent); pointer-events: none; animation: onde .55s ease-out forwards; }
-@keyframes onde { from { transform: scale(.2); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 
 /* Il se fond dans ce qu'on survole : il rétrécit et disparaît dedans, l'élément s'allume à sa place */
 .mascotte[data-mode="fond"] .m-tete { opacity: 0; transform: scale(.15); transition: opacity .25s .05s, transform .35s cubic-bezier(.5,0,.75,0); }
