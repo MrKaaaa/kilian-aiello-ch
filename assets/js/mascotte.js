@@ -77,7 +77,6 @@
     if (cible) cible.classList.remove('m-hote', 'm-hote-point');
     mode = nouveau; cible = el;
     if (el && nouveau === 'fond') el.classList.add('m-hote');
-    if (el && nouveau === 'point') el.classList.add('m-hote-point');
     if (nouveau) m.dataset.mode = nouveau; else delete m.dataset.mode;
     const t = TAILLES[nouveau] || (souris ? 40 : 54);
     m.style.setProperty('--t-bulle', (t / 2) + 'px');
@@ -125,19 +124,26 @@
         const r = cible.getBoundingClientRect();
         tx = r.left + r.width / 2; ty = r.top + r.height / 2;
       } else if (mode === 'point' && cible) {
-        // Il prend la place du point final (le <em>.</em>)
+        // Aimanté par le point final (le <em>.</em>) : plus la souris s'en approche, plus il s'y colle,
+        // et il suit de nouveau la souris dès qu'on s'en éloigne
         const em = cible.querySelector('em');
         if (em) {
           const r = em.getBoundingClientRect(), fs = parseFloat(getComputedStyle(em).fontSize) || 20;
-          tx = r.left + r.width / 2; ty = r.top + r.height * 0.74;
-          m.style.setProperty('--tp', Math.max(16, fs * 0.3).toFixed(1) + 'px');
+          const dx = r.left + r.width / 2, dy = r.top + r.height * 0.74;
+          const rayon = Math.max(60, fs * 0.8);
+          const f = Math.min(1, Math.max(0, 1 - (Math.hypot(px - dx, py - dy) - rayon * 0.25) / rayon));
+          const e = f * f * (3 - 2 * f);
+          tx = px + (dx - px) * e; ty = py + (dy - py) * e;
+          m.style.setProperty('--tp', (40 + (Math.max(16, fs * 0.3) - 40) * e).toFixed(1) + 'px');
+          cible.classList.toggle('m-hote-point', e > 0.9);
         }
       } else if (mode === 'tele' && cible) {
         const r = cible.getBoundingClientRect();
         tx = r.left + 34; ty = r.bottom - 30;
       }
-      const ax = (tx - x) * 0.28, ay = (ty - y) * 0.28;
-      vx = vx * 0.45 + ax; vy = vy * 0.45 + ay;
+      const raideur = mode === 'point' ? 0.16 : 0.28, amorti = mode === 'point' ? 0.6 : 0.45;
+      const ax = (tx - x) * raideur, ay = (ty - y) * raideur;
+      vx = vx * amorti + ax; vy = vy * amorti + ay;
       x += vx; y += vy;
       m.style.setProperty('--px', x.toFixed(1) + 'px');
       m.style.setProperty('--py', y.toFixed(1) + 'px');
@@ -216,10 +222,10 @@
         tx = cx - maisonX; ty = cy - maisonY;
       }
       // Ressort : bien collé quand il est arrivé, plus souple pendant un saut
-      const k = arrive ? 0.55 : 0.14, amorti = arrive ? 0.2 : 0.62;
+      const k = arrive ? 0.5 : 0.045, amorti = arrive ? 0.25 : 0.8;
       vx = vx * amorti + (tx - ox) * k; vy = vy * amorti + (ty - oy) * k;
       ox += vx; oy += vy;
-      if (Math.hypot(tx - ox, ty - oy) < 3) arrive = true;
+      if (Math.hypot(tx - ox, ty - oy) < 2 && Math.hypot(vx, vy) < 0.6) arrive = true;
       m.style.setProperty('--dx', ox.toFixed(1) + 'px');
       m.style.setProperty('--dy', oy.toFixed(1) + 'px');
       requestAnimationFrame(boucleEpingle);
