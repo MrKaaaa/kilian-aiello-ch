@@ -120,6 +120,7 @@
         "description": {{ desc | jsonify }},
         "url": {{ site.url | append: "/" | jsonify }},
         {% if img != "" %}"image": {{ img | jsonify }},{% endif %}
+        "logo": {{ "/assets/logo/icone-512.png" | relative_url | prepend: site.url | jsonify }},
         {% if c.email and c.email != "" %}"email": {{ c.email | jsonify }},{% endif %}
         {% if c.telephone and c.telephone != "" %}"telephone": {{ c.telephone | jsonify }},{% endif %}
         {% if c.ville and c.ville != "" %}"address": { "@type": "PostalAddress", "addressLocality": {{ c.ville | jsonify }},{% if c.code_postal and c.code_postal != "" %} "postalCode": {{ c.code_postal | jsonify }},{% endif %} "addressRegion": "VD", "addressCountry": "CH" },{% endif %}
