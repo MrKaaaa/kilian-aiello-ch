@@ -9,7 +9,11 @@
     bouton?.setAttribute('aria-expanded', ouvert);
   };
   bouton?.addEventListener('click', () => basculer(!document.body.classList.contains('menu-ouvert')));
-  nav?.addEventListener('click', e => { if (e.target === nav && document.body.classList.contains('menu-ouvert')) basculer(false); });
+  nav?.addEventListener('click', e => {
+    if (!document.body.classList.contains('menu-ouvert')) return;
+    // Un lien du menu (même vers la page actuelle, ex. « Travaux » sur l'accueil) ferme le menu ; un tap dans le vide aussi
+    if (e.target === nav || e.target.closest('a')) basculer(false);
+  });
   addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('menu-ouvert')) basculer(false); });
   addEventListener('pageshow', e => { if (e.persisted) basculer(false); });
 }
