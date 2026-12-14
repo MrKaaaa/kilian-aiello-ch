@@ -7,6 +7,11 @@ sous_titre: Photo, réalisation & montage
 
 # Vidéo d'accueil : voir _data/accueil.yml (modifiable depuis le CMS)
 lang: fr
+
+# Page « en construction » sur le site public (kilian-aiello.ch).
+# true = le public voit la page d'attente ; le site complet reste visible sur beta.kilian-aiello.ch.
+# Mettre false pour publier le vrai site.
+en_construction: true
 url: https://kilian-aiello.ch
 
 # Coordonnées et réseaux : voir _data/contact.yml (modifiable aussi depuis le CMS)

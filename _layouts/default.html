@@ -1,3 +1,4 @@
+{%- if site.en_construction and jekyll.environment != "beta" -%}{% include construction.html %}{%- else -%}
 <!DOCTYPE html>
 <html lang="{{ site.lang }}">
 <head>
@@ -52,3 +53,4 @@
   <script src="{{ '/assets/js/site.js' | relative_url }}" defer></script>
 </body>
 </html>
+{%- endif -%}
