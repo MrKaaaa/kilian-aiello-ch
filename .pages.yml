@@ -333,6 +333,16 @@ content:
         label: Le fond prend la couleur du projet survolé
         type: boolean
         default: true
+      - name: mode_defaut
+        label: Mode à la première visite
+        type: select
+        default: jour
+        description: "Les visiteurs peuvent ensuite changer avec le bouton soleil / lune en haut du site (leur choix est retenu)."
+        options:
+          values:
+            - { value: jour, label: "☀️ Jour (fond clair)" }
+            - { value: nuit, label: "🌙 Nuit (fond sombre)" }
+            - { value: auto, label: "🌓 Comme le téléphone / l'ordinateur du visiteur" }
 
   - name: logo
     label: "🔤 Logo et icônes"

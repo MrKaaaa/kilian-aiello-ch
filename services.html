@@ -11,7 +11,6 @@ permalink: /services/
   <ol class="services">
     {% for s in site.data.services.liste %}
     <li>
-      <span class="num">({{ forloop.index | prepend: "0" | slice: -2, 2 }})</span>
       <h2>{{ s.titre }}</h2>
       <p>{{ s.texte }}</p>
     </li>

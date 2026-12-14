@@ -1,0 +1,245 @@
+// ═════════ Le bonhomme orange ═════════
+// Ordinateur : il remplace la souris et réagit à tout ce qu'on survole.
+// Téléphone : il est posé en bas à droite et réagit au toucher et au défilement.
+(() => {
+  const html = document.documentElement;
+  const m = document.querySelector('.mascotte');
+  if (!m || !html.classList.contains('anim')) return;
+  const corps = m.querySelector('.m-corps');
+  const bulle = m.querySelector('.m-bulle');
+  const pupilles = [...m.querySelectorAll('.m-pupille')];
+  const souris = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  html.classList.add('a-mascotte', souris ? 'souris' : 'tactile');
+
+  const SEL = {
+    regarde: '.carte a, .projet-suivant',
+    zoom: '.galerie-item',
+    contact: '.pied-mail, .contact-mail, .chantier-mail, .bouton, a[href^="mailto:"]',
+    insta: '.lien-insta, .lien-insta-contact, a[href*="instagram.com"]',
+    logo: '.logo',
+    interrupteur: '.bascule-mode',
+    fleche: '.indice-scroll',
+    tele: '.video',
+    souligne: '.nav a, .filtre, .pied-liens a, .lien-rubrique, .chantier-liens a, .hero-une, .vide a, .projet-texte a, .rubrique-texte a, .badge-beta, .menu-bouton',
+  };
+  const TAILLES = { regarde: 84, zoom: 70, contact: 64, logo: 52, insta: 46, tele: 58, interrupteur: 48 };
+  const PHRASES_CONTACT = ['Écris-moi !', 'On en parle ?', 'Promis je réponds vite', 'Un café ?'];
+  const hasard = l => l[Math.floor(Math.random() * l.length)];
+
+  let mode = '', cible = null;
+  const dire = (texte, duree) => {
+    if (!texte) { m.classList.remove('parle'); return; }
+    bulle.textContent = texte; m.classList.add('parle');
+    clearTimeout(dire.t);
+    if (duree) dire.t = setTimeout(() => m.classList.remove('parle'), duree);
+  };
+  const humeur = h => { if (h) m.dataset.humeur = h; else delete m.dataset.humeur; };
+  const changerMode = (nouveau, el) => {
+    if (nouveau === mode && el === cible) return;
+    mode = nouveau; cible = el;
+    if (nouveau) m.dataset.mode = nouveau; else delete m.dataset.mode;
+    const t = TAILLES[nouveau] || (souris ? 40 : 54);
+    m.style.setProperty('--t-bulle', (t / 2) + 'px');
+    humeur(nouveau === 'regarde' || nouveau === 'zoom' || nouveau === 'tele' ? 'oh' : nouveau === 'contact' ? 'bisou' : nouveau === 'logo' || nouveau === 'interrupteur' ? 'sourire' : '');
+    if (nouveau === 'regarde') {
+      const titre = el.querySelector('h3, .ps-titre');
+      dire(el.classList.contains('projet-suivant') ? 'La suite !' : (el.querySelector('.carte-video') ? 'Ooh, ça bouge' : 'Ooh'));
+    } else if (nouveau === 'zoom') dire('Zoom');
+    else if (nouveau === 'contact') dire(hasard(PHRASES_CONTACT));
+    else if (nouveau === 'tele') dire('Popcorn ?');
+    else if (nouveau === 'interrupteur') dire(html.dataset.mode === 'jour' ? 'Dodo ?' : 'Debout !');
+    else if (nouveau === 'fleche') dire('Par là ↓');
+    else dire('');
+  };
+
+  // Cligne des yeux de temps en temps
+  const cligner = () => { m.classList.add('cligne'); setTimeout(() => m.classList.remove('cligne'), 140); setTimeout(cligner, 2500 + Math.random() * 3500); };
+  setTimeout(cligner, 2000);
+
+  // Regard : les pupilles se tournent vers un point de l'écran
+  let regardX = 0, regardY = 0;
+  const regarder = (dx, dy, force = 3.2) => {
+    const d = Math.hypot(dx, dy) || 1;
+    const k = Math.min(1, d / 120) * force;
+    regardX = dx / d * k; regardY = dy / d * k;
+    pupilles.forEach(p => { p.style.transform = `translate(${regardX}px, ${regardY}px)`; });
+  };
+
+  // S'endort si rien ne bouge
+  let minuterieDodo;
+  const reveil = () => {
+    if (mode === 'dort') { changerMode(''); dire('Hein ?', 900); }
+    clearTimeout(minuterieDodo);
+    minuterieDodo = setTimeout(() => { if (!mode) changerMode('dort'); }, souris ? 9000 : 12000);
+  };
+
+  // Petits cœurs
+  const coeur = (x, y) => {
+    const c = document.createElement('span');
+    c.className = 'coeur'; c.textContent = '♥';
+    c.style.left = x + 'px'; c.style.top = y + 'px';
+    c.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
+    c.style.setProperty('--r', (Math.random() * 40 - 20) + 'deg');
+    document.body.appendChild(c); setTimeout(() => c.remove(), 1100);
+  };
+
+  if (souris) {
+    // ── Ordinateur : il suit la souris avec un peu de ressort ──
+    let px = -200, py = -200, x = -200, y = -200, vx = 0, vy = 0, vu = false;
+    try { const p = JSON.parse(sessionStorage.getItem('mascotte-pos')); if (p) { px = x = p.x; py = y = p.y; vu = true; } } catch (e) {}
+    if (!vu) m.classList.add('cache');
+    addEventListener('pagehide', () => { try { sessionStorage.setItem('mascotte-pos', JSON.stringify({ x: px, y: py })); } catch (e) {} });
+
+    let dernierCoeur = 0;
+    const boucle = t => {
+      let tx = px, ty = py;
+      if (mode === 'souligne' && cible) {
+        const r = cible.getBoundingClientRect();
+        tx = r.left + r.width / 2; ty = r.bottom + 3;
+        m.style.setProperty('--w', Math.max(18, r.width) + 'px');
+      } else if (mode === 'tele' && cible) {
+        const r = cible.getBoundingClientRect();
+        tx = r.left + 34; ty = r.bottom - 30;
+      }
+      const ax = (tx - x) * 0.28, ay = (ty - y) * 0.28;
+      vx = vx * 0.45 + ax; vy = vy * 0.45 + ay;
+      x += vx; y += vy;
+      m.style.setProperty('--px', x.toFixed(1) + 'px');
+      m.style.setProperty('--py', y.toFixed(1) + 'px');
+      // S'étire dans le sens de la vitesse
+      const v = Math.min(Math.hypot(vx, vy), 40);
+      if (mode !== 'souligne') {
+        const etire = v / 160;
+        const horiz = Math.abs(vx) > Math.abs(vy);
+        m.style.setProperty('--sx', (1 + (horiz ? etire : -etire * .6)).toFixed(3));
+        m.style.setProperty('--sy', (1 + (horiz ? -etire * .6 : etire)).toFixed(3));
+        m.style.setProperty('--rot', Math.max(-18, Math.min(18, vx * 0.7)).toFixed(1) + 'deg');
+      }
+      // Regard
+      if ((mode === 'regarde' || mode === 'zoom' || mode === 'tele') && cible) {
+        const r = cible.getBoundingClientRect();
+        regarder(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
+      } else if (mode === 'fleche') regarder(0, 100);
+      else if (!mode) {
+        // Regarde le projet le plus proche, sinon la direction du mouvement
+        let proche = null, dmin = 170;
+        for (const c of cartesVisibles) {
+          const r = c.getBoundingClientRect();
+          const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+          const d = Math.hypot(dx, dy);
+          if (d < dmin) { dmin = d; proche = r; }
+        }
+        if (proche) regarder(proche.left + proche.width / 2 - x, proche.top + proche.height / 2 - y, 3.6);
+        else if (v > 1.5) regarder(vx, vy);
+      }
+      if (mode === 'contact' && t - dernierCoeur > 320) { dernierCoeur = t; coeur(x + 10, y - 20); }
+      requestAnimationFrame(boucle);
+    };
+    let cartesVisibles = [];
+    const majCartes = () => { cartesVisibles = [...document.querySelectorAll('.carte:not([hidden]) .carte-image, .projet-suivant')]; };
+    majCartes(); setInterval(majCartes, 1500);
+    requestAnimationFrame(boucle);
+
+    addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      px = e.clientX; py = e.clientY;
+      if (m.classList.contains('cache')) { m.classList.remove('cache'); if (!vu) { x = px; y = py; vu = true; } }
+      reveil();
+    }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', () => { m.classList.add('cache'); dire('À plus !', 800); });
+    document.documentElement.addEventListener('mouseenter', () => m.classList.remove('cache'));
+
+    document.addEventListener('pointerover', e => {
+      const el = e.target;
+      for (const [nom, sel] of Object.entries(SEL)) {
+        const c = el.closest && el.closest(sel);
+        if (c) {
+          if (nom === 'souligne' && c.matches('.menu-bouton')) { changerMode('logo', c); return; }
+          if (nom === 'fleche') { changerMode('fleche', c); return; }
+          changerMode(nom, c); return;
+        }
+      }
+      changerMode('', null);
+    });
+    addEventListener('pointerdown', () => { m.classList.remove('clic'); void m.offsetWidth; m.classList.add('clic'); });
+    addEventListener('scroll', () => { if (mode === 'souligne' || mode === 'tele') return; reveil(); }, { passive: true });
+    // Quand on quitte la vidéo (iframe), il revient
+    document.querySelectorAll('.video').forEach(v => v.addEventListener('mouseleave', () => { if (mode === 'tele') changerMode('', null); }));
+    reveil();
+  } else {
+    // ── Téléphone : compagnon en bas à droite ──
+    let dernierY = scrollY, attente = false, minuterieBond;
+    const centre = () => { const r = corps.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+    const auDefilement = () => {
+      attente = false;
+      const dy = scrollY - dernierY; dernierY = scrollY;
+      // Il suit le défilement des yeux et rebondit un peu
+      corps.style.setProperty('--bond', Math.max(-14, Math.min(14, -dy * 0.6)) + 'px');
+      clearTimeout(minuterieBond); minuterieBond = setTimeout(() => corps.style.setProperty('--bond', '0px'), 120);
+      if (!mode || mode === 'dort') regarder(0, dy > 0 ? 100 : -100, 2.6);
+      // Ce qui est au milieu de l'écran
+      const milieu = innerHeight / 2;
+      let trouve = null;
+      document.querySelectorAll('.carte:not([hidden]), .projet-suivant, .pied, .services li, .contact-mail').forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.top < milieu + 60 && r.bottom > milieu - 60) trouve = el;
+      });
+      if (trouve && (trouve.matches('.carte, .projet-suivant'))) {
+        if (cible !== trouve) { changerMode('regarde', trouve); dire(trouve.classList.contains('projet-suivant') ? 'La suite !' : hasard(['Ooh', 'Joli', 'Wow', 'Celui-là !']), 1200); }
+        const r = trouve.getBoundingClientRect(), c = centre();
+        regarder(r.left + r.width / 2 - c.x, r.top + r.height / 2 - c.y, 3.6);
+      } else if (trouve && trouve.matches('.pied, .contact-mail')) {
+        if (mode !== 'contact') { changerMode('contact', trouve); dire(hasard(PHRASES_CONTACT), 1800); const c = centre(); for (let i = 0; i < 3; i++) setTimeout(() => coeur(c.x, c.y - 20), i * 180); }
+      } else if (mode === 'regarde' || mode === 'contact') changerMode('', null);
+      reveil();
+    };
+    addEventListener('scroll', () => { if (!attente) { attente = true; requestAnimationFrame(auDefilement); } }, { passive: true });
+
+    // Il regarde là où on touche, avec une petite onde
+    addEventListener('pointerdown', e => {
+      if (e.target.closest('.mascotte')) return;
+      const c = centre();
+      regarder(e.clientX - c.x, e.clientY - c.y, 3.6);
+      const o = document.createElement('span'); o.className = 'toucher-onde';
+      o.style.left = e.clientX + 'px'; o.style.top = e.clientY + 'px';
+      document.body.appendChild(o); setTimeout(() => o.remove(), 560);
+      const lien = e.target.closest('a, button');
+      if (lien && lien.matches(SEL.insta)) dire('Insta !', 900);
+      else if (lien && lien.matches(SEL.contact)) { dire('Yes !', 900); humeur('bisou'); for (let i = 0; i < 4; i++) setTimeout(() => coeur(c.x, c.y - 20), i * 140); }
+      reveil();
+    }, { passive: true });
+
+    // On peut le toucher : il fait un salto, et remonte en haut si on est loin
+    m.addEventListener('click', () => {
+      m.classList.remove('saute'); void m.offsetWidth; m.classList.add('saute');
+      if (scrollY > innerHeight) { dire('Hop, en haut !', 1200); setTimeout(() => scrollTo({ top: 0, behavior: 'smooth' }), 250); }
+      else dire(hasard(['Salut !', 'Hé !', 'Bonne visite', 'Ça chatouille']), 1100);
+    });
+    document.querySelector('.menu-bouton')?.addEventListener('click', () => {
+      const ouvert = document.body.classList.contains('menu-ouvert');
+      m.classList.toggle('cache', ouvert);
+    });
+    reveil();
+  }
+})();
+
+// ═════════ Rideau entre les pages ═════════
+(() => {
+  const html = document.documentElement;
+  if (!html.classList.contains('anim')) return;
+  // Fermeture : on intercepte les liens internes (sauf projets, qui ont leur propre transition)
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href]');
+    if (!a || a.target || a.hasAttribute('download')) return;
+    const u = new URL(a.href, location.href);
+    if (u.origin !== location.origin || /^(mailto|tel):/.test(a.getAttribute('href'))) return;
+    if (u.pathname === location.pathname) return; // ancre sur la même page
+    if (a.matches('.carte a, .projet-suivant, .galerie-item') || /\/assets\//.test(u.pathname)) return;
+    e.preventDefault();
+    try { sessionStorage.setItem('rideau', '1'); } catch (er) { location.href = u.href; return; }
+    html.classList.add('rideau-sort');
+    setTimeout(() => { location.href = u.href; }, 430);
+  });
+  addEventListener('pageshow', e => { if (e.persisted) html.classList.remove('rideau-sort', 'rideau-entree', 'rideau-ouvre'); });
+})();

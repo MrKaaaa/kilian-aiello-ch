@@ -210,26 +210,6 @@ if (animOK && medias.length) {
   maj();
 }
 
-// Curseur « Voir » / « Lire » au survol des projets
-const curseur = document.querySelector('.curseur');
-if (curseur && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  const texte = curseur.querySelector('span');
-  window.addEventListener('pointermove', e => {
-    curseur.style.setProperty('--x', e.clientX + 'px');
-    curseur.style.setProperty('--y', e.clientY + 'px');
-  }, { passive: true });
-  document.addEventListener('pointerover', e => {
-    const cible = e.target.closest('.carte a, .projet-suivant, .galerie-item, .pied-mail, .contact-mail, .chantier-mail');
-    if (cible) {
-      texte.textContent = cible.closest('.galerie-item') ? 'Agrandir' : cible.matches('.pied-mail, .contact-mail, .chantier-mail') ? 'Écrire' : 'Voir';
-      curseur.classList.toggle('inverse', cible.matches('.pied-mail, .contact-mail, .chantier-mail'));
-      curseur.classList.add('actif');
-    } else {
-      curseur.classList.remove('actif');
-    }
-  });
-  document.addEventListener('pointerleave', () => curseur.classList.remove('actif'));
-}
 
 // ═════════ Couleur : le fond prend la teinte du projet survolé (ou visible sur téléphone) ═════════
 const corps = document.body;
@@ -447,3 +427,14 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
   document.addEventListener('pointerover', quandSurvol, { passive: true });
   document.addEventListener('touchstart', quandSurvol, { passive: true });
 }
+
+// ═════════ Jour / nuit ═════════
+document.querySelector('.bascule-mode')?.addEventListener('click', () => {
+  const html = document.documentElement;
+  const m = html.dataset.mode === 'jour' ? 'nuit' : 'jour';
+  html.classList.add('change-mode');
+  const appliquer = () => { html.dataset.mode = m; try { localStorage.setItem('mode', m); } catch (e) {} };
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(appliquer);
+  else appliquer();
+  setTimeout(() => html.classList.remove('change-mode'), 700);
+});

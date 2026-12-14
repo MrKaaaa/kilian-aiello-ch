@@ -1,4 +1,19 @@
 <script>
+// Rideau tiré par le bonhomme : si la page précédente l'a fermé, il est encore là à l'arrivée, puis s'ouvre
+(() => {
+  const html = document.documentElement;
+  const ouvrir = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    html.classList.add('rideau-ouvre');
+    setTimeout(() => html.classList.remove('rideau-entree', 'rideau-ouvre'), 650);
+  }));
+  const verifier = () => {
+    let flag = null; try { flag = sessionStorage.getItem('rideau'); sessionStorage.removeItem('rideau'); } catch (e) {}
+    if (!flag || !html.classList.contains('anim')) return;
+    html.classList.add('rideau-entree');
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ouvrir, { once: true }); else ouvrir();
+  };
+  if ('onpagereveal' in window) addEventListener('pagereveal', verifier); else verifier();
+})();
 // Navigation fluide : 1. L'image du projet cliqué s'agrandit jusqu'à la page du projet (et revient au retour).
 {
   const NOM = 'media-projet';
@@ -18,12 +33,14 @@
     return null;
   };
   addEventListener('pageswap', e => {
+    if (document.documentElement.classList.contains('rideau-sort')) return;
     if (!e.viewTransition || !e.activation || !e.activation.entry) return;
     const el = elementVers(chemin(e.activation.entry.url)) || document.querySelector('.projet-hero .hero-media');
     nommer(el, e.viewTransition);
   });
   addEventListener('pagereveal', e => {
     if (e.viewTransition) document.documentElement.classList.add('via-transition');
+    if (document.documentElement.classList.contains('rideau-entree')) return;
     if (!e.viewTransition || !window.navigation || !navigation.activation || !navigation.activation.from) return;
     const depuis = chemin(navigation.activation.from.url);
     const el = document.querySelector('.projet-hero .hero-media') || elementVers(depuis);

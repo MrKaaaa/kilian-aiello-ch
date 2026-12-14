@@ -15,7 +15,7 @@ layout: default
 
 <section class="travaux" id="travaux">
   <div class="travaux-entete">
-    <h2>{{ site.data.textes.categories.titre_projets }} <sup class="compteur">({{ n | prepend: "0" | slice: -2, 2 }})</sup></h2>
+    <h2>{{ site.data.textes.categories.titre_projets }}</h2>
     {% include barre-rubriques.html active=page %}
   </div>
   {% include grille-travaux.html active=page %}
