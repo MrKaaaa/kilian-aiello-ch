@@ -19,4 +19,5 @@
     {%- if dedans -%}{% include carte.html projet=p grande=grande %}{%- else -%}{% include carte.html projet=p cachee=true %}{%- endif -%}
   {%- endfor -%}
 </ul>
+<span id="fin-grille" hidden></span>
 <p class="vide"{% if n_visibles > 0 %} hidden{% endif %}>{{ site.data.textes.categories.aucun_projet }} <a href="{{ '/' | relative_url }}" data-rubrique="">{{ site.data.textes.categories.voir_tout }}</a>.</p>

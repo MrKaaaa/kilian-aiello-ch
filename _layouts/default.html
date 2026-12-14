@@ -12,6 +12,8 @@
   <link rel="preload" href="{{ '/assets/fonts/inter-tight-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
   <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('anim');</script>
+  {% if page.collection == "projets" %}<link rel="expect" blocking="render" href="#hero-projet">{% elsif page.url == "/" or page.collection == "rubriques" %}<link rel="expect" blocking="render" href="#fin-grille">{% endif %}
+  {% include transitions.html %}
 </head>
 {% include accent.html %}<body class="{{ page.classe_body | default: layout.classe_body }}" style="--accent: {{ accent }};{% if page.couleur %} --teinte: {{ page.couleur }};{% endif %}"{% if site.data.style.teinte_projets != false %} data-teintes{% endif %}>
   <header class="entete">
@@ -47,6 +49,7 @@
   </footer>
   {% if jekyll.environment == "beta" %}<a class="badge-beta" href="https://kilian-aiello.ch" title="Version de test, pas encore publiée">Version de test · voir le site public</a>{% endif %}
   <div class="curseur" aria-hidden="true"><span>Voir</span></div>
+  <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/assets/*"}}]}, "eagerness": "moderate"}]}</script>
   <script src="{{ '/assets/js/site.js' | relative_url }}" defer></script>
 </body>
 </html>

@@ -233,13 +233,22 @@ a.filtre { display: inline-block; }
 
 /* ═════════ Animations et effets (désactivés si « réduire les animations ») ═════════ */
 
-/* Transitions entre les pages (navigateurs récents) */
+/* Transitions entre les pages (navigateurs récents) : la page glisse en fondu,
+   l'en-tête reste en place, et l'image du projet cliqué s'agrandit jusqu'à la page du projet */
 @view-transition { navigation: auto; }
-::view-transition-old(root) { animation: .35s ease both sortie-page; }
-::view-transition-new(root) { animation: .5s cubic-bezier(.2,.8,.2,1) both entree-page; }
-@keyframes sortie-page { to { opacity: 0; transform: translateY(-12px); } }
-@keyframes entree-page { from { opacity: 0; transform: translateY(18px); } }
-@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+::view-transition-group(*) { animation-duration: .6s; animation-timing-function: cubic-bezier(.32,.72,0,1); }
+::view-transition-old(root) { animation: .4s cubic-bezier(.32,.72,0,1) both sortie-page; }
+::view-transition-new(root) { animation: .6s cubic-bezier(.32,.72,0,1) .05s both entree-page; }
+@keyframes sortie-page { to { opacity: 0; transform: scale(.985); filter: blur(4px); } }
+@keyframes entree-page { from { opacity: 0; transform: translateY(24px); } }
+.entete { view-transition-name: entete; }
+::view-transition-old(media-projet), ::view-transition-new(media-projet) { height: 100%; width: 100%; object-fit: cover; overflow: hidden; }
+::view-transition-old(media-projet) { animation: .35s ease both fondu-sortie; }
+::view-transition-new(media-projet) { animation: .45s ease both fondu-entree; }
+::view-transition-group(media-projet) { animation-duration: .7s; z-index: 5; }
+@keyframes fondu-sortie { to { opacity: 0; } }
+@keyframes fondu-entree { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
 /* Gros titres : les lettres montent une à une */
 .ligne-titre { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .08em .06em 0; margin: 0 -.08em -.06em 0; }
@@ -289,8 +298,6 @@ a.filtre { display: inline-block; }
 .nav a::after, .filtre::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
 .nav a:hover::after, .nav a.actif::after, .filtre:hover::after, .filtre.actif::after { transform: scaleX(1); transform-origin: left; }
 .filtre.actif { text-decoration: none; }
-.bouton { transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .2s; }
-.bouton:hover { transform: scale(1.04); opacity: 1; }
 .pied-mail { background: linear-gradient(currentColor, currentColor) 0 100% / 0 3px no-repeat; transition: background-size .6s cubic-bezier(.2,.8,.2,1), opacity .2s; }
 .pied-mail:hover { background-size: 100% 3px; opacity: 1; }
 .hero-une strong { display: inline-block; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
@@ -309,7 +316,6 @@ a.filtre { display: inline-block; }
 .bandeau-mot { color: #fff; }
 .bandeau .bandeau-sep { color: rgba(255,255,255,.75); }
 .filtre.actif::after, .filtre:hover::after { background: var(--accent); height: 2px; }
-.bouton { background: var(--accent); color: #fff; }
 .travaux-entete sup, .services .num, .etiquette { color: var(--accent); }
 .pied-mail { background-image: linear-gradient(var(--accent), var(--accent)); }
 .v-fermer:hover, .v-prec:hover, .v-suiv:hover { color: var(--accent); }
@@ -351,11 +357,11 @@ a.filtre { display: inline-block; }
 /* ═════════ Effets « juicy » ═════════ */
 /* Lettres qui sautent une à une (emails, logo) */
 .vague .saute { display: inline-block; white-space: pre; transition: color .3s; }
-.vague:hover .saute { animation: saute .55s cubic-bezier(.3,1.6,.5,1) calc(var(--i) * 22ms) both; color: var(--accent); }
+.vague:hover .saute { animation: saute .5s cubic-bezier(.3,1.2,.5,1) calc(var(--i) * 14ms) both; color: var(--accent); }
 .logo.vague:hover .saute { color: inherit; }
 .logo.vague em .saute { transition: transform .5s cubic-bezier(.3,1.8,.5,1); }
 .logo.vague:hover em .saute { animation: none; transform: translateY(-.35em) rotate(-20deg) scale(1.5); color: var(--accent); }
-@keyframes saute { 0% { transform: translateY(0); } 40% { transform: translateY(-.22em) rotate(-4deg); } 100% { transform: translateY(0); } }
+@keyframes saute { 0% { transform: translateY(0); } 40% { transform: translateY(-.07em); } 100% { transform: translateY(0); } }
 .logo:hover { opacity: 1; }
 .contact-mail { border-bottom-color: var(--accent); transition: border-color .3s; }
 .contact-mail:hover { opacity: 1; }
@@ -365,19 +371,20 @@ a.filtre { display: inline-block; }
 .roule { display: inline-grid; overflow: hidden; vertical-align: top; line-height: inherit; }
 .roule > span { grid-area: 1 / 1; transition: transform .5s cubic-bezier(.7,0,.2,1); }
 .roule > span + span { transform: translateY(105%); }
-a:hover > .roule > span:first-child, .bouton:hover > .roule > span:first-child { transform: translateY(-105%); }
-a:hover > .roule > span + span, .bouton:hover > .roule > span + span { transform: translateY(0); }
+a:hover .roule > span:first-child, .bouton:hover .roule > span:first-child { transform: translateY(-105%); }
+a:hover .roule > span + span, .bouton:hover .roule > span + span { transform: translateY(0); }
 .pied-liens a:hover, .chantier-liens a:hover { color: var(--accent); }
 .pied-liens a { transition: color .3s; }
 
-/* Boutons : aimantés, remplis d'une vague sombre qui part de la souris */
-.bouton { position: relative; overflow: hidden; isolation: isolate; transform: translate(var(--tx, 0), var(--ty, 0)); transition: transform .5s cubic-bezier(.2,.9,.3,1.3), box-shadow .4s; }
-.bouton::before { content: ""; position: absolute; z-index: -1; left: var(--mx, 50%); top: var(--my, 50%); width: 1px; height: 1px; border-radius: 50%; background: var(--texte); transform: translate(-50%, -50%) scale(0); transition: transform .55s cubic-bezier(.2,.8,.2,1); }
-.bouton:hover::before { transform: translate(-50%, -50%) scale(600); }
-.bouton:hover { transform: translate(var(--tx, 0), var(--ty, 0)) scale(1.05); box-shadow: 0 14px 34px -12px var(--accent); opacity: 1; color: var(--fond); }
-.bouton { transition: transform .5s cubic-bezier(.2,.9,.3,1.3), box-shadow .4s, color .35s; }
-.bouton:active { transform: translate(var(--tx, 0), var(--ty, 0)) scale(.96); transition-duration: .12s; }
+/* Boutons : sobres (contour fin), le texte roule et la flèche file puis revient */
+.bouton { position: relative; display: inline-flex; align-items: center; gap: .7em; padding: .95rem 1.5rem; border-radius: 999px; background: transparent; color: var(--texte); border: 1px solid color-mix(in srgb, var(--texte) 35%, transparent); font-weight: 600; transition: border-color .4s, color .4s, background-color .4s; }
+.bouton:hover { border-color: var(--accent); color: var(--accent); background-color: color-mix(in srgb, var(--accent) 8%, transparent); opacity: 1; }
+.bouton:active { transform: scale(.97); transition: transform .12s; }
+.bouton .fleche { display: inline-block; }
+.bouton:hover .fleche { animation: fleche-file .6s cubic-bezier(.7,0,.2,1); }
 
+.anim .bouton.reveal { transition: opacity .9s ease var(--d, 0s), transform 1s cubic-bezier(.2,.8,.2,1) var(--d, 0s), border-color .4s, color .4s, background-color .4s; }
+@keyframes fleche-file { 0% { transform: none; opacity: 1; } 45% { transform: translateX(.9em); opacity: 0; } 55% { transform: translateX(-.9em); opacity: 0; } 100% { transform: none; opacity: 1; } }
 /* Vignettes inclinées en 3D */
 .carte-image { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .6s cubic-bezier(.2,.8,.2,1), box-shadow .5s; }
 .carte a:hover .carte-image { box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); }
@@ -404,13 +411,9 @@ a:hover > .roule > span + span, .bouton:hover > .roule > span + span { transform
 .bulle-copie.visible { transform: translate(-50%, 0); opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bouton, .carte-image, .bouton::before { transition: none; transform: none; }
+  .carte-image { transition: none; transform: none; }
 }
 /* Priorité sur l'apparition au défilement */
-.anim .bouton.reveal, .anim .bouton.reveal.visible { transition: opacity .9s ease var(--d, 0s), transform .5s cubic-bezier(.2,.9,.3,1.3), box-shadow .4s; }
-.anim .bouton.reveal.visible { transform: translate(var(--tx, 0), var(--ty, 0)); }
-.anim .bouton.reveal.visible:hover { transform: translate(var(--tx, 0), var(--ty, 0)) scale(1.05); }
-.anim .bouton.reveal.visible:active { transform: translate(var(--tx, 0), var(--ty, 0)) scale(.96); }
 .anim .carte-image.reveal-image { transition: clip-path 1.1s cubic-bezier(.2,.8,.2,1) var(--d, 0s), transform .6s cubic-bezier(.2,.8,.2,1), box-shadow .5s; }
 
 .curseur.inverse { background: var(--texte); color: var(--fond); }

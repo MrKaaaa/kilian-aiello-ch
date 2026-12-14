@@ -331,33 +331,18 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
     el.innerHTML = '<span class="roule"><span>' + el.innerHTML + '</span><span aria-hidden="true">' + el.innerHTML + '</span></span>';
   };
 
+  // Flèche des boutons à part, pour qu'elle file au survol
+  document.querySelectorAll('.bouton').forEach(b => {
+    const t = b.textContent.trim();
+    if (/→$/.test(t)) b.innerHTML = '<span class="libelle">' + t.replace(/\s*→$/, '') + '</span><span class="fleche" aria-hidden="true">→</span>';
+  });
+
   if (animOk) {
     document.querySelectorAll(selMails + ', .logo').forEach(decouper);
-    if (souris) document.querySelectorAll('.nav a, .filtre, .pied-liens a, .bouton, .chantier-liens a').forEach(rouler);
+    if (souris) document.querySelectorAll('.nav a, .filtre, .pied-liens a, .bouton .libelle, .chantier-liens a').forEach(rouler);
   }
 
-  // Boutons magnétiques + remplissage qui part du point d'entrée de la souris
   if (animOk && souris) {
-    document.querySelectorAll('.bouton').forEach(b => {
-      b.addEventListener('pointerenter', e => {
-        const r = b.getBoundingClientRect();
-        b.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-        b.style.setProperty('--my', (e.clientY - r.top) + 'px');
-      });
-      b.addEventListener('pointermove', e => {
-        const r = b.getBoundingClientRect();
-        const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-        b.style.setProperty('--tx', (dx * 0.25) + 'px');
-        b.style.setProperty('--ty', (dy * 0.35) + 'px');
-      });
-      b.addEventListener('pointerleave', e => {
-        const r = b.getBoundingClientRect();
-        b.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-        b.style.setProperty('--my', (e.clientY - r.top) + 'px');
-        b.style.setProperty('--tx', '0px'); b.style.setProperty('--ty', '0px');
-      });
-    });
-
     // Vignettes qui s'inclinent légèrement en suivant la souris
     document.querySelectorAll('.carte a').forEach(a => {
       const img = a.querySelector('.carte-image');
@@ -365,8 +350,8 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
       a.addEventListener('pointermove', e => {
         const r = img.getBoundingClientRect();
         const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-        img.style.setProperty('--rx', (-y * 5) + 'deg');
-        img.style.setProperty('--ry', (x * 6) + 'deg');
+        img.style.setProperty('--rx', (-y * 8) + 'deg');
+        img.style.setProperty('--ry', (x * 10) + 'deg');
       });
       a.addEventListener('pointerleave', () => { img.style.setProperty('--rx', '0deg'); img.style.setProperty('--ry', '0deg'); });
     });
@@ -406,4 +391,56 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
       minuterieBulle = setTimeout(() => bulle.classList.remove('visible'), 2200);
     }).catch(() => {});
   }));
+}
+
+// ═════════ Vignettes inclinées sur téléphone ═════════
+// Avec le capteur du téléphone quand il est disponible sans autorisation (Android),
+// sinon les vignettes s'inclinent doucement selon leur position pendant le défilement (iPhone).
+{
+  const animOk = document.documentElement.classList.contains('anim');
+  const tactile = matchMedia('(hover: none), (pointer: coarse)').matches;
+  const images = [...document.querySelectorAll('.carte .carte-image')];
+  if (animOk && tactile && images.length) {
+    let capteur = false;
+    const borne = (v, m) => Math.max(-m, Math.min(m, v));
+    const avecCapteur = e => {
+      if (e.beta == null) return;
+      capteur = true;
+      const rx = borne((e.beta - 45) * -0.25, 8), ry = borne(e.gamma * 0.3, 10);
+      images.forEach(im => { im.style.setProperty('--rx', rx + 'deg'); im.style.setProperty('--ry', ry + 'deg'); });
+    };
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+      window.addEventListener('deviceorientation', avecCapteur, { passive: true });
+    }
+    let attente = false;
+    const parDefilement = () => {
+      attente = false;
+      if (capteur) return;
+      const h = innerHeight;
+      images.forEach(im => {
+        const r = im.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > h) return;
+        const pos = ((r.top + r.height / 2) / h - 0.5) * 2; // -1 en haut, 1 en bas
+        im.style.setProperty('--rx', (pos * 7).toFixed(2) + 'deg');
+      });
+    };
+    addEventListener('scroll', () => { if (!attente) { attente = true; requestAnimationFrame(parDefilement); } }, { passive: true });
+    parDefilement();
+  }
+}
+
+// ═════════ Navigation fluide ═════════
+// 2. Les pages sont préchargées dès qu'on survole ou touche un lien : le clic est instantané.
+{
+  const dejaVu = new Set([location.pathname]);
+  const precharger = a => {
+    if (!a || !a.href || a.target || a.origin !== location.origin || a.hasAttribute('download')) return;
+    const u = new URL(a.href); if (dejaVu.has(u.pathname)) return;
+    dejaVu.add(u.pathname);
+    const l = document.createElement('link'); l.rel = 'prefetch'; l.href = u.pathname;
+    document.head.appendChild(l);
+  };
+  const quandSurvol = e => precharger(e.target.closest && e.target.closest('a[href]'));
+  document.addEventListener('pointerover', quandSurvol, { passive: true });
+  document.addEventListener('touchstart', quandSurvol, { passive: true });
 }

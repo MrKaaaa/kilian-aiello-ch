@@ -1,0 +1,32 @@
+<script>
+// Navigation fluide : 1. L'image du projet cliqué s'agrandit jusqu'à la page du projet (et revient au retour).
+{
+  const NOM = 'media-projet';
+  const chemin = u => new URL(u, location.href).pathname.replace(/index\.html$/, '');
+  const visible = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; };
+  const nommer = (el, vt) => {
+    if (!el) return;
+    el.style.viewTransitionName = NOM;
+    vt.finished.finally(() => { el.style.viewTransitionName = ''; });
+  };
+  const elementVers = vers => {
+    const lien = [...document.querySelectorAll('.carte:not([hidden]) a, .projet-suivant')].find(a => chemin(a.href) === vers);
+    if (lien) {
+      const el = lien.classList.contains('projet-suivant') ? lien : lien.querySelector('.carte-image');
+      if (el && visible(el)) return el;
+    }
+    return null;
+  };
+  addEventListener('pageswap', e => {
+    if (!e.viewTransition || !e.activation || !e.activation.entry) return;
+    const el = elementVers(chemin(e.activation.entry.url)) || document.querySelector('.projet-hero');
+    nommer(el, e.viewTransition);
+  });
+  addEventListener('pagereveal', e => {
+    if (!e.viewTransition || !window.navigation || !navigation.activation || !navigation.activation.from) return;
+    const depuis = chemin(navigation.activation.from.url);
+    const el = document.querySelector('.projet-hero') || elementVers(depuis);
+    nommer(el, e.viewTransition);
+  });
+}
+</script>
