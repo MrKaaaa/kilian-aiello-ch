@@ -272,6 +272,14 @@
 
     // On peut le toucher : il fait un salto, et remonte en haut si on est loin
     m.addEventListener('click', () => {
+      // Endormi : un tap le réveille en sursaut
+      if (mode === 'dort') {
+        changerMode('', null); reveil();
+        corps.classList.remove('bondit'); void corps.offsetWidth; corps.classList.add('bondit');
+        dire(hasard(['Hein ?! Je dormais pas', 'Quoi ? Où ?', 'Oups, réveillé !']), 1400);
+        return;
+      }
+      reveil();
       m.classList.remove('saute'); void m.offsetWidth; m.classList.add('saute');
       if (scrollY > innerHeight) { dire('Hop, en haut !', 1200); setTimeout(() => scrollTo({ top: 0, behavior: 'smooth' }), 250); }
       else dire(hasard(['Salut !', 'Hé !', 'Bonne visite', 'Ça chatouille']), 1100);
