@@ -242,6 +242,7 @@
     let epingle = null, ox = 0, oy = 0, vx = 0, vy = 0, arrive = false;
     const boucleEpingle = () => {
       let tx = 0, ty = 0;
+      if (epingle && (epingle.hidden || !epingle.isConnected)) epingle = null;
       if (epingle && !m.classList.contains('cache')) {
         const zone = (epingle.querySelector('.carte-image') || epingle).getBoundingClientRect();
         const r = m.getBoundingClientRect(), demi = r.width / 2;
@@ -281,6 +282,8 @@
         const r = el.getBoundingClientRect();
         if (r.top < milieu + 60 && r.bottom > milieu - 60) trouve = el;
       });
+      // Aucun projet au milieu (ex. juste après avoir choisi une catégorie) : le premier projet visible à l'écran
+      if (!trouve) trouve = [...document.querySelectorAll('.carte:not([hidden])')].find(el => { const r = el.getBoundingClientRect(); return r.height && r.top < innerHeight * 0.75 && r.bottom > 90; }) || null;
       // En bas de page, le contact passe avant le dernier projet : il se décroche pour parler du mail
       const pied = document.querySelector('.pied');
       const enBas = innerHeight + scrollY > document.documentElement.scrollHeight - 160;
@@ -297,6 +300,9 @@
     };
     addEventListener('scroll', () => { if (!attente) { attente = true; requestAnimationFrame(auDefilement); } }, { passive: true });
     setTimeout(auDefilement, 400);
+    // Changement de catégorie (projets masqués/affichés sans défilement) : il saute sur le premier projet de la nouvelle liste
+    const grilleM = document.querySelector('.grille');
+    if (grilleM) new MutationObserver(() => { cible = null; setTimeout(auDefilement, 60); }).observe(grilleM, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
 
     // Il regarde là où on touche, et redit sa phrase du moment (info du projet, ou une phrase de contact)
     addEventListener('pointerdown', e => {
