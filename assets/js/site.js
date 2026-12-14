@@ -43,16 +43,17 @@ if (hv) {
   const c = navigator.connection || {};
   const lente = c.saveData || /(^|-)2g|3g/.test(c.effectiveType || '');
   const calme = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const petit = window.matchMedia('(max-width: 700px)').matches && !hv.hasAttribute('data-telephone');
+  const telephone = window.matchMedia('(max-width: 700px)').matches;
+  const petit = telephone && !hv.hasAttribute('data-telephone');
   if (!lente && !calme && !petit) {
-    hv.src = hv.dataset.src;
+    hv.src = (telephone && hv.dataset.srcLeger) || hv.dataset.src;
     hv.addEventListener('playing', () => hv.classList.add('prete'), { once: true });
     hv.play().catch(() => {});
   }
 }
 
 // Vidéo de bannière des projets : se lance en boucle au survol de la vignette
-// (sur téléphone : quand la vignette est bien visible à l'écran).
+// Sur téléphone, les vignettes restent des photos (plus fluide, moins de données).
 {
   const vids = [...document.querySelectorAll('.carte-video')];
   const c = navigator.connection || {};
@@ -74,11 +75,6 @@ if (hv) {
         a.addEventListener('pointerenter', () => lancer(v));
         a.addEventListener('pointerleave', () => arreter(v));
       });
-    } else if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(es => es.forEach(e => {
-        e.isIntersecting ? lancer(e.target) : arreter(e.target);
-      }), { threshold: 0.75 });
-      vids.forEach(v => io.observe(v));
     }
   }
 }

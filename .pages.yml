@@ -65,7 +65,7 @@ content:
       - name: video_banniere
         label: Vidéo de bannière (facultatif)
         type: file
-        description: "Extrait muet de 5 à 15 secondes en .mp4. Il tourne en boucle en haut du projet, et dans la liste des travaux quand on passe la souris sur la vignette. L'image de couverture reste obligatoire : elle s'affiche avant la vidéo. Compressée automatiquement après l'envoi."
+        description: "Extrait muet de 5 à 15 secondes en .mp4. Il tourne en boucle en haut du projet, et dans la liste des travaux quand on passe la souris sur la vignette (sur téléphone, la vignette reste une photo). L'image de couverture reste obligatoire : elle s'affiche avant la vidéo. Compressée automatiquement après l'envoi."
         options:
           media: videos
           extensions: [mp4]

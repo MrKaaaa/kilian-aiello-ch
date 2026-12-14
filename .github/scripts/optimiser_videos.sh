@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Compresse les vidéos de l'accueil : 1920 px de large max, sans son, lecture rapide sur le web.
+# Compresse les vidéos (accueil, bannières de projets) : 1920 px de large max, sans son, lecture rapide sur le web.
+# Crée aussi une version légère « -apercu.mp4 » (720 px) pour les vignettes et les téléphones.
 # Une vidéo déjà traitée porte la mention « optimise-site » et n'est plus retouchée.
 set -euo pipefail
 modifies=0
 shopt -s nullglob nocaseglob
 for f in assets/videos/*.mp4; do
+  case "$f" in *-apercu.mp4|*-APERCU.mp4) continue ;; esac
   tag=$(ffprobe -v error -show_entries format_tags=comment -of default=nw=1:nk=1 "$f" || true)
   if [ "$tag" = "optimise-site" ]; then continue; fi
   avant=$(stat -c %s "$f")
@@ -15,6 +17,17 @@ for f in assets/videos/*.mp4; do
   mv /tmp/video-opti.mp4 "$f"
   apres=$(stat -c %s "$f")
   echo "$f : $((avant / 1024)) Ko -> $((apres / 1024)) Ko"
+  modifies=$((modifies + 1))
+done
+for f in assets/videos/*.mp4; do
+  case "$f" in *-apercu.mp4|*-APERCU.mp4) continue ;; esac
+  ap="${f%.*}-apercu.mp4"
+  if [ -f "$ap" ]; then continue; fi
+  ffmpeg -loglevel error -y -i "$f" -an -t 20 \
+    -vf "scale='min(720,iw)':-2,format=yuv420p" \
+    -c:v libx264 -crf 30 -preset slow -movflags +faststart \
+    -metadata comment=optimise-site "$ap"
+  echo "$ap : $(( $(stat -c %s "$ap") / 1024 )) Ko (aperçu)"
   modifies=$((modifies + 1))
 done
 echo "$modifies vidéo(s) optimisée(s)."

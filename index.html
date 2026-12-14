@@ -12,7 +12,7 @@ classe_body: sur-image
   {% assign repli = acc.image_repli | default: couv %}
   {% if repli and repli != "" %}<img class="hero-media" src="{{ repli | relative_url }}" alt="">{% endif %}
   {% if acc.video and acc.video != "" %}
-    <video class="hero-media hero-video" data-src="{{ acc.video | relative_url }}"{% if acc.video_sur_telephone %} data-telephone{% endif %} muted loop playsinline preload="none" aria-hidden="true"></video>
+    {% include video-legere.html src=acc.video %}<video class="hero-media hero-video" data-src="{{ acc.video | relative_url }}" data-src-leger="{{ apercu | relative_url }}"{% if acc.video_sur_telephone %} data-telephone{% endif %} muted loop playsinline preload="none" aria-hidden="true"></video>
   {% endif %}
   <div class="hero-texte">
     <h1>Kilian<br>Aiello<em>.</em></h1>

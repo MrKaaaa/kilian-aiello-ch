@@ -12,7 +12,7 @@ classe_body: sur-image
 <article class="projet">
   <header class="projet-hero">
     {% if couv %}<img class="hero-media" src="{{ couv | relative_url }}" alt="{{ page.title | escape }}{% if page.client %}, {{ page.client | escape }}{% endif %}">{% endif %}
-    {% if page.video_banniere and page.video_banniere != "" %}<video class="hero-media hero-video" data-src="{{ page.video_banniere | relative_url }}"{% if site.data.accueil.video_sur_telephone %} data-telephone{% endif %} muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
+    {% if page.video_banniere and page.video_banniere != "" %}{% include video-legere.html src=page.video_banniere %}<video class="hero-media hero-video" data-src="{{ page.video_banniere | relative_url }}" data-src-leger="{{ apercu | relative_url }}" data-telephone muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
     <div class="hero-texte">
       <p class="projet-cat"><em>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</em></p>
       <h1>{{ page.title }}<em>.</em></h1>
