@@ -216,9 +216,10 @@ if (curseur && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     curseur.style.setProperty('--y', e.clientY + 'px');
   }, { passive: true });
   document.addEventListener('pointerover', e => {
-    const cible = e.target.closest('.carte a, .projet-suivant, .galerie-item');
+    const cible = e.target.closest('.carte a, .projet-suivant, .galerie-item, .pied-mail, .contact-mail, .chantier-mail');
     if (cible) {
-      texte.textContent = cible.closest('.galerie-item') ? 'Agrandir' : 'Voir';
+      texte.textContent = cible.closest('.galerie-item') ? 'Agrandir' : cible.matches('.pied-mail, .contact-mail, .chantier-mail') ? 'Écrire' : 'Voir';
+      curseur.classList.toggle('inverse', cible.matches('.pied-mail, .contact-mail, .chantier-mail'));
       curseur.classList.add('actif');
     } else {
       curseur.classList.remove('actif');
@@ -297,3 +298,112 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
     cacher();
   });
 });
+
+// ═════════ Effets « juicy » au survol et au clic ═════════
+{
+  const animOk = document.documentElement.classList.contains('anim');
+  const souris = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const selMails = '.pied-mail, .contact-mail, .chantier-mail';
+
+  // Découpe le texte en lettres (garde les <em>…) pour les faire sauter une à une
+  const decouper = el => {
+    let i = 0;
+    const marcher = n => [...n.childNodes].forEach(c => {
+      if (c.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        [...c.textContent].forEach(ch => {
+          const s = document.createElement('span');
+          s.className = 'saute'; s.textContent = ch; s.style.setProperty('--i', i++);
+          frag.appendChild(s);
+        });
+        c.replaceWith(frag);
+      } else if (c.nodeType === 1) marcher(c);
+    });
+    if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.trim());
+    marcher(el);
+    el.classList.add('vague');
+  };
+
+  // Texte qui « roule » : le mot glisse vers le haut et un double arrive par dessous
+  const rouler = el => {
+    const t = el.textContent.trim();
+    if (!t || el.querySelector('.roule')) return;
+    el.innerHTML = '<span class="roule"><span>' + el.innerHTML + '</span><span aria-hidden="true">' + el.innerHTML + '</span></span>';
+  };
+
+  if (animOk) {
+    document.querySelectorAll(selMails + ', .logo').forEach(decouper);
+    if (souris) document.querySelectorAll('.nav a, .filtre, .pied-liens a, .bouton, .chantier-liens a').forEach(rouler);
+  }
+
+  // Boutons magnétiques + remplissage qui part du point d'entrée de la souris
+  if (animOk && souris) {
+    document.querySelectorAll('.bouton').forEach(b => {
+      b.addEventListener('pointerenter', e => {
+        const r = b.getBoundingClientRect();
+        b.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        b.style.setProperty('--my', (e.clientY - r.top) + 'px');
+      });
+      b.addEventListener('pointermove', e => {
+        const r = b.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        b.style.setProperty('--tx', (dx * 0.25) + 'px');
+        b.style.setProperty('--ty', (dy * 0.35) + 'px');
+      });
+      b.addEventListener('pointerleave', e => {
+        const r = b.getBoundingClientRect();
+        b.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+        b.style.setProperty('--my', (e.clientY - r.top) + 'px');
+        b.style.setProperty('--tx', '0px'); b.style.setProperty('--ty', '0px');
+      });
+    });
+
+    // Vignettes qui s'inclinent légèrement en suivant la souris
+    document.querySelectorAll('.carte a').forEach(a => {
+      const img = a.querySelector('.carte-image');
+      if (!img) return;
+      a.addEventListener('pointermove', e => {
+        const r = img.getBoundingClientRect();
+        const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+        img.style.setProperty('--rx', (-y * 5) + 'deg');
+        img.style.setProperty('--ry', (x * 6) + 'deg');
+      });
+      a.addEventListener('pointerleave', () => { img.style.setProperty('--rx', '0deg'); img.style.setProperty('--ry', '0deg'); });
+    });
+  }
+
+  // Petite explosion de couleur au clic
+  const exploser = (x, y) => {
+    if (!animOk) return;
+    for (let k = 0; k < 12; k++) {
+      const p = document.createElement('span');
+      p.className = 'eclat';
+      const ang = (k / 12) * Math.PI * 2 + Math.random() * 0.4, dist = 40 + Math.random() * 45;
+      p.style.left = x + 'px'; p.style.top = y + 'px';
+      p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      p.style.setProperty('--dy', Math.sin(ang) * dist + 'px');
+      p.style.setProperty('--t', (6 + Math.random() * 6) + 'px');
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 800);
+    }
+  };
+  document.addEventListener('click', e => {
+    const c = e.target.closest('.bouton, ' + selMails);
+    if (c) exploser(e.clientX || c.getBoundingClientRect().left + 20, e.clientY || c.getBoundingClientRect().top + 20);
+  });
+
+  // Clic sur l'email : il est aussi copié, avec un petit message de confirmation
+  const bulle = document.createElement('div');
+  bulle.className = 'bulle-copie'; bulle.setAttribute('role', 'status');
+  document.body.appendChild(bulle);
+  let minuterieBulle;
+  document.querySelectorAll(selMails).forEach(m => m.addEventListener('click', () => {
+    const adresse = m.getAttribute('href').replace('mailto:', '').split('?')[0];
+    if (navigator.clipboard) navigator.clipboard.writeText(adresse).then(() => {
+      bulle.textContent = 'Adresse copiée ✓';
+      bulle.classList.add('visible');
+      clearTimeout(minuterieBulle);
+      minuterieBulle = setTimeout(() => bulle.classList.remove('visible'), 2200);
+    }).catch(() => {});
+  }));
+}
