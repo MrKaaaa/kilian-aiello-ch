@@ -12,23 +12,27 @@
   const elementVers = vers => {
     const lien = [...document.querySelectorAll('.carte:not([hidden]) a, .projet-suivant')].find(a => chemin(a.href) === vers);
     if (lien) {
-      const el = lien.classList.contains('projet-suivant') ? lien : lien.querySelector('.carte-image');
+      const el = lien.classList.contains('projet-suivant') ? lien.querySelector('img') : lien.querySelector('.carte-image');
       if (el && visible(el)) return el;
     }
     return null;
   };
   addEventListener('pageswap', e => {
     if (!e.viewTransition || !e.activation || !e.activation.entry) return;
-    const el = elementVers(chemin(e.activation.entry.url)) || document.querySelector('.projet-hero');
+    const el = elementVers(chemin(e.activation.entry.url)) || document.querySelector('.projet-hero .hero-media');
     nommer(el, e.viewTransition);
   });
   addEventListener('pagereveal', e => {
+    if (e.viewTransition) document.documentElement.classList.add('via-transition');
     if (!e.viewTransition || !window.navigation || !navigation.activation || !navigation.activation.from) return;
     const depuis = chemin(navigation.activation.from.url);
-    const el = document.querySelector('.projet-hero') || elementVers(depuis);
+    const el = document.querySelector('.projet-hero .hero-media') || elementVers(depuis);
     nommer(el, e.viewTransition);
-    const entete = document.querySelector('.entete');
-    if (entete) { entete.style.viewTransitionName = 'entete-nouveau'; e.viewTransition.finished.finally(() => { entete.style.viewTransitionName = ''; }); }
+    // L'en-tête et le titre du projet restent au-dessus de l'image qui s'agrandit
+    [['.entete', 'entete-nouveau'], ['.projet-hero .hero-texte', 'texte-hero']].forEach(([sel, nom]) => {
+      const x = document.querySelector(sel);
+      if (x) { x.style.viewTransitionName = nom; e.viewTransition.finished.finally(() => { x.style.viewTransitionName = ''; }); }
+    });
   });
 }
 </script>
