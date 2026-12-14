@@ -571,3 +571,6 @@ html.a-mascotte.tactile .m-bulle { top: -14px; right: calc(100% + 4px); left: au
 html.a-mascotte.tactile.visionneuse-ouverte .mascotte .m-tete { opacity: 0; transform: translateY(40px) scale(.3); transition: opacity .3s, transform .4s cubic-bezier(.55,0,.8,.2); }
 html.a-mascotte.tactile.visionneuse-ouverte .mascotte { pointer-events: none; }
 html.a-mascotte.tactile.visionneuse-ouverte .m-bulle { opacity: 0; }
+
+/* Images protégées : pas d'appui long « Enregistrer » sur iPhone, pas de sélection ni de glisser */
+img, video, .carte-image, .galerie-item, .visionneuse { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }

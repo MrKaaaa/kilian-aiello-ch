@@ -16,6 +16,12 @@
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('menu-ouvert')) basculer(false); });
   addEventListener('pageshow', e => { if (e.persisted) basculer(false); });
+  addEventListener('pagehide', () => basculer(false));
+  // « Accueil » depuis l'accueil : on ferme le menu et on remonte en douceur, sans recharger la page
+  nav?.querySelectorAll('a').forEach(a => a.addEventListener('click', e => {
+    const u = new URL(a.href, location.href);
+    if (u.pathname === location.pathname && !u.hash) { e.preventDefault(); basculer(false); scrollTo({ top: 0, behavior: 'smooth' }); }
+  }));
 }
 
 // Visionneuse plein écran des photos
@@ -453,3 +459,10 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
 }
 
 
+
+// Photos et vidéos protégées : pas de menu « Enregistrer l'image » (appui long, clic droit) ni de glisser-déposer
+{
+  const media = '.carte-image, .galerie, .galerie-item, .visionneuse, .projet-hero, .hero, .projet-suivant, img, video';
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest(media)) e.preventDefault(); });
+  document.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest(media)) e.preventDefault(); });
+}
