@@ -222,7 +222,7 @@
         tx = cx - maisonX; ty = cy - maisonY;
       }
       // Ressort : bien collé quand il est arrivé, plus souple pendant un saut
-      const k = arrive ? 0.5 : 0.045, amorti = arrive ? 0.25 : 0.8;
+      const k = arrive ? 0.5 : 0.05, amorti = arrive ? 0.25 : 0.6;
       vx = vx * amorti + (tx - ox) * k; vy = vy * amorti + (ty - oy) * k;
       ox += vx; oy += vy;
       if (Math.hypot(tx - ox, ty - oy) < 2 && Math.hypot(vx, vy) < 0.6) arrive = true;
@@ -241,7 +241,7 @@
       attente = false;
       const dy = scrollY - dernierY; dernierY = scrollY;
       // Il suit le défilement des yeux et rebondit un peu
-      corps.style.setProperty('--bond', Math.max(-14, Math.min(14, -dy * 0.6)) + 'px');
+      corps.style.setProperty('--bond', Math.max(-6, Math.min(6, -dy * 0.3)) + 'px');
       clearTimeout(minuterieBond); minuterieBond = setTimeout(() => corps.style.setProperty('--bond', '0px'), 120);
       if (!mode || mode === 'dort') regarder(0, dy > 0 ? 100 : -100, 2.6);
       // Ce qui est au milieu de l'écran

@@ -510,11 +510,11 @@ html.a-mascotte.tactile .mascotte.cache { pointer-events: none; }
 
 /* Téléphone : compagnon posé en bas à droite, qu'on peut toucher */
 html.a-mascotte.tactile .mascotte { transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0); left: auto; top: auto; right: calc(var(--marge) + 6px); bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px) + 26px); pointer-events: auto; }
-html.a-mascotte.tactile .m-corps { --t: 54px; translate: 0 var(--bond, 0px); transition: translate .5s cubic-bezier(.3,1.6,.5,1), width .4s cubic-bezier(.3,1.5,.5,1), height .4s cubic-bezier(.3,1.5,.5,1), margin .4s cubic-bezier(.3,1.5,.5,1); }
+html.a-mascotte.tactile .m-corps { --t: 54px; translate: 0 var(--bond, 0px); transition: translate .5s cubic-bezier(.25,.8,.35,1), width .4s cubic-bezier(.3,1.5,.5,1), height .4s cubic-bezier(.3,1.5,.5,1), margin .4s cubic-bezier(.3,1.5,.5,1); }
 html.a-mascotte.tactile .mascotte[data-mode="regarde"] .m-corps { --t: 58px; }
 /* Saut en arc d'un projet à l'autre */
 html.a-mascotte.tactile .m-corps.bondit .m-tete { animation: bondit .95s cubic-bezier(.45,0,.3,1); }
-@keyframes bondit { 0% { transform: none; } 20% { transform: scale(1.15, .85); } 50% { transform: translateY(-38px) rotate(-14deg) scale(.95, 1.08); } 82% { transform: scale(1.12, .88); } 100% { transform: none; } }
+@keyframes bondit { 0%, 100% { transform: none; } 45% { transform: translateY(-14px) rotate(-5deg); } }
 html.a-mascotte.tactile .m-bulle { left: auto; right: calc(var(--t-bulle, 27px) + 2px); border-radius: 999px 999px 4px 999px; transform-origin: 100% 100%; }
 html.a-mascotte.tactile .mascotte.saute .m-corps { animation: saute-perso .7s cubic-bezier(.3,1.4,.5,1); }
 @keyframes saute-perso { 30% { translate: 0 -46px; rotate: -180deg; } 60% { translate: 0 -46px; rotate: -360deg; } }
