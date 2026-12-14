@@ -25,7 +25,11 @@
       <a href="{{ '/services/' | relative_url }}"{% if page.url == "/services/" %} class="actif"{% endif %}>Services</a>
       <a href="{{ '/contact/' | relative_url }}"{% if page.url == "/contact/" %} class="actif"{% endif %}>Contact</a>
     </nav>
-    <span class="entete-lieu">{{ site.data.contact.lieu }}</span>
+    {% assign insta = site.data.contact.instagram | remove: "@" | strip %}
+    <span class="entete-droite">
+      <span class="entete-lieu">{{ site.data.contact.lieu }}</span>
+      {% if insta != "" %}<a class="lien-insta" href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener" aria-label="Instagram @{{ insta }}">{% include icone-insta.html %}</a>{% endif %}
+    </span>
     <button class="menu-bouton" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
   </header>
 

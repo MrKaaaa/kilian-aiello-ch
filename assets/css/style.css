@@ -46,7 +46,14 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .nav { display: flex; gap: 1.4rem; }
 .nav a { opacity: .65; transition: opacity .2s; }
 .nav a:hover, .nav a.actif { opacity: 1; }
+.entete-droite { display: flex; justify-content: flex-end; align-items: center; gap: 1.1rem; }
 .entete-lieu { text-align: right; opacity: .65; }
+.lien-insta { display: inline-flex; padding: .35rem; margin: -.35rem; border-radius: 50%; transition: color .3s, transform .45s cubic-bezier(.3,1.6,.5,1); }
+.lien-insta:hover { color: var(--accent); transform: rotate(-8deg) scale(1.15); }
+.lien-insta-contact { display: inline-flex; align-items: center; gap: .55rem; transition: color .3s; }
+.lien-insta-contact:hover { color: var(--accent); }
+.lien-insta-contact .icone-insta { transition: transform .45s cubic-bezier(.3,1.6,.5,1); }
+.lien-insta-contact:hover .icone-insta { transform: rotate(-8deg) scale(1.15); }
 .menu-bouton { display: none; width: 32px; height: 32px; position: relative; justify-self: end; }
 .menu-bouton span { position: absolute; left: 4px; right: 4px; height: 1.5px; background: currentColor; transition: transform .25s; }
 .menu-bouton span:first-child { top: 12px; }
@@ -181,7 +188,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* ───────── Tablette ───────── */
 @media (max-width: 1000px) {
-  .entete { grid-template-columns: 1fr 1fr 1fr; }
+  .entete { grid-template-columns: 1fr 1fr 1fr auto; }
   .entete-lieu { display: none; }
   .nav { justify-content: flex-end; }
   .grille { grid-template-columns: repeat(2, 1fr); }
@@ -191,7 +198,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* ───────── Téléphone ───────── */
 @media (max-width: 700px) {
-  .entete { grid-template-columns: 1fr auto; }
+  .entete { grid-template-columns: 1fr auto auto; }
+  .lien-insta svg { width: 22px; height: 22px; }
   .entete-sous { display: none; }
   .menu-bouton { display: block; }
   .nav {
@@ -251,7 +259,7 @@ a.filtre { display: inline-block; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
 /* Gros titres : les lettres montent une à une */
-.ligne-titre { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .08em .06em 0; margin: 0 -.08em -.06em 0; }
+.ligne-titre { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .12em .24em .08em; margin: 0 -.12em -.24em -.08em; }
 .lettre { display: inline-block; }
 .anim .lettre { transform: translateY(105%); animation: monte .9s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--i) * 28ms + 120ms); }
 @keyframes monte { to { transform: none; } }
@@ -339,6 +347,8 @@ a.filtre { display: inline-block; }
   transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1);
 }
 .indice-scroll.visible { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.projet-hero .indice-scroll { left: auto; right: var(--marge); transform: translateY(10px); }
+.projet-hero .indice-scroll.visible { transform: none; }
 .indice-texte { font-family: var(--serif); font-style: italic; font-size: 1rem; opacity: .85; }
 .indice-scroll svg { width: 46px; height: 46px; padding: 11px; border-radius: 50%; border: 1px solid rgba(255,255,255,.5); background: rgba(0,0,0,.2); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: background .3s, border-color .3s; }
 .indice-scroll:hover svg { background: var(--accent); border-color: var(--accent); }
@@ -351,7 +361,7 @@ a.filtre { display: inline-block; }
 }
 
 /* Bandeau du site de test (beta.kilian-aiello.ch uniquement) */
-.badge-beta { position: fixed; z-index: 70; left: 50%; top: .6rem; transform: translateX(-50%); padding: .35rem .9rem; border-radius: 999px; background: #ffe14d; color: #111; font-size: .75rem; font-weight: 700; letter-spacing: .02em; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+.badge-beta { position: fixed; z-index: 70; left: .8rem; bottom: calc(.8rem + env(safe-area-inset-bottom, 0px)); padding: .35rem .9rem; border-radius: 999px; background: #ffe14d; color: #111; font-size: .75rem; font-weight: 700; letter-spacing: .02em; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
 .badge-beta:hover { background: #fff; }
 
 /* ═════════ Effets « juicy » ═════════ */
