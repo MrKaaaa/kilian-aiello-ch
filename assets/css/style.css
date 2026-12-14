@@ -423,7 +423,7 @@ a:hover .roule > span + span, .bouton:hover .roule > span + span { transform: tr
 
 /* Bouton menu et flèche : petit rebond */
 .menu-bouton { transition: transform .4s cubic-bezier(.3,1.6,.5,1); }
-.menu-bouton:hover { transform: rotate(90deg) scale(1.1); }
+@media (hover: hover) and (pointer: fine) { .menu-bouton:hover { transform: scale(1.1); } }
 .indice-scroll:hover svg { transform: scale(1.12); }
 
 /* Éclats au clic */
