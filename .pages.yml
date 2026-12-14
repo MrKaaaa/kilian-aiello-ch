@@ -122,6 +122,10 @@ content:
         label: Accroche
         type: string
         description: Une phrase courte, affichée en italique sous le titre.
+      - name: couleur
+        label: Couleur de la catégorie
+        type: string
+        description: "Code couleur, ex. #f2a7bd (rose). Le fond de la page et du menu prend cette teinte."
       - name: ordre
         label: Ordre dans le menu
         type: number
@@ -157,6 +161,20 @@ content:
         label: Lire aussi la vidéo sur téléphone
         type: boolean
         description: Désactivé = l'image de repli s'affiche sur téléphone (plus rapide, moins de données).
+
+  - name: style
+    label: Style
+    type: file
+    path: _data/style.yml
+    fields:
+      - name: couleur_signature
+        label: Couleur signature
+        type: string
+        description: "Code couleur, ex. #EB3F1C (rouge). Utilisée pour le curseur, le bandeau, les boutons et les points des titres."
+      - name: teinte_projets
+        label: Le fond prend la couleur du projet survolé
+        type: boolean
+        default: true
 
   - name: services
     label: Services

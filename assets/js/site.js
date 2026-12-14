@@ -89,6 +89,7 @@ if (donneesEl) {
       txt.hidden = !(r && r.texte.trim()); txt.innerHTML = r ? r.texte : '';
       entete.querySelector('.rub-mail').href = 'mailto:' + entete.dataset.email + '?subject=' + encodeURIComponent('Demande : ' + titre);
     }
+    if (window.__teinteRubrique) window.__teinteRubrique(r ? r.couleur : '');
     document.title = r ? r.titre + ' · ' + titreSite : (entete ? 'Travaux · ' + titreSite : document.title);
   };
 
@@ -196,4 +197,55 @@ if (curseur && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     }
   });
   document.addEventListener('pointerleave', () => curseur.classList.remove('actif'));
+}
+
+// ═════════ Couleur : le fond prend la teinte du projet survolé (ou visible sur téléphone) ═════════
+const corps = document.body;
+let teinteBase = corps.style.getPropertyValue('--teinte').trim();
+const poserTeinte = c => {
+  if (c) corps.style.setProperty('--teinte', c); else corps.style.removeProperty('--teinte');
+};
+window.__teinteRubrique = c => { teinteBase = c || ''; poserTeinte(teinteBase); };
+
+// Couleur la plus vive d'une image (pour les projets sans couleur de fond choisie)
+const couleurImage = img => {
+  try {
+    const t = 12, cv = document.createElement('canvas'); cv.width = cv.height = t;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, t, t);
+    const d = ctx.getImageData(0, 0, t, t).data;
+    let meilleur = null, score = -1;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2], max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const s = max ? (max - min) / max : 0, v = max / 255;
+      const sc = s * 0.7 + v * 0.3 - (v < 0.2 ? 1 : 0);
+      if (sc > score) { score = sc; meilleur = [r, g, b]; }
+    }
+    return meilleur ? '#' + meilleur.map(x => x.toString(16).padStart(2, '0')).join('') : '';
+  } catch (e) { return ''; }
+};
+
+if (corps.hasAttribute('data-teintes')) {
+  const cartesC = [...document.querySelectorAll('.grille .carte')];
+  const couleurDe = carte => {
+    if (carte.dataset.couleur) return carte.dataset.couleur;
+    const img = carte.querySelector('img');
+    if (img && img.complete && img.naturalWidth) carte.dataset.couleur = couleurImage(img);
+    return carte.dataset.couleur || '';
+  };
+  cartesC.forEach(c => { const img = c.querySelector('img'); if (img && !c.dataset.couleur) img.addEventListener('load', () => couleurDe(c), { once: true }); });
+
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    cartesC.forEach(c => {
+      c.addEventListener('pointerenter', () => poserTeinte(couleurDe(c)));
+      c.addEventListener('pointerleave', () => poserTeinte(teinteBase));
+    });
+  } else if ('IntersectionObserver' in window) {
+    const obsT = new IntersectionObserver(es => {
+      es.forEach(e => { if (e.isIntersecting && !e.target.hidden) poserTeinte(couleurDe(e.target)); });
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    cartesC.forEach(c => obsT.observe(c));
+    const grilleT = document.querySelector('.grille');
+    if (grilleT) new IntersectionObserver(es => { es.forEach(e => { if (!e.isIntersecting) poserTeinte(teinteBase); }); }).observe(grilleT);
+  }
 }

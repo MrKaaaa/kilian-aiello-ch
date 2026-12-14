@@ -2,7 +2,7 @@
 {%- assign cat = include.projet.categorie | default: "photo" | downcase | replace: "é", "e" -%}
 {%- assign slugs = "" -%}
 {%- for r in include.projet.rubriques -%}{%- assign s = r | split: "/" | last | replace: ".md", "" -%}{%- assign slugs = slugs | append: " " | append: s -%}{%- endfor -%}
-<li class="carte{% if include.grande %} grande{% endif %}" data-rubriques="{{ slugs | strip }}"{% if include.cachee %} hidden{% endif %}>
+<li class="carte{% if include.grande %} grande{% endif %}" data-rubriques="{{ slugs | strip }}"{% if include.projet.fond %} data-couleur="{{ include.projet.fond }}"{% endif %}{% if include.cachee %} hidden{% endif %}>
   <a href="{{ include.projet.url | replace: 'index.html', '' | relative_url }}">
     <div class="carte-image">
       {% if couv %}<img src="{{ couv | relative_url }}" alt="{{ include.projet.title | escape }}" loading="lazy">{% endif %}
