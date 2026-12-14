@@ -8,6 +8,10 @@ on:
       - "assets/projets/**"
       - "_projets/**"
       - "assets/videos/**"
+      - "assets/logo/**"
+      - "_data/logo.yml"
+      - "_data/style.yml"
+      - ".github/scripts/generer_icones.py"
       - ".github/scripts/optimiser_videos.sh"
       - ".github/scripts/optimiser_photos.py"
       - ".github/workflows/optimiser-photos.yml"
@@ -28,17 +32,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install --quiet pillow
+      - run: pip install --quiet pillow pyyaml
       - id: opti
         run: python .github/scripts/optimiser_photos.py
       - name: Installer ffmpeg si besoin
         run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
       - id: videos
         run: bash .github/scripts/optimiser_videos.sh
-      - if: steps.opti.outputs.modifies != '0' || steps.videos.outputs.videos != '0'
+      - id: icones
+        run: python .github/scripts/generer_icones.py
+      - if: steps.opti.outputs.modifies != '0' || steps.videos.outputs.videos != '0' || steps.icones.outputs.icones == '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A assets/projets assets/videos _projets
-          git commit -m "Photos et vidéos optimisées automatiquement"
+          git add -A assets/projets assets/videos assets/logo assets/*.png _projets
+          git commit -m "Photos, vidéos et icônes mises à jour automatiquement"
           for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done

@@ -1,0 +1,7 @@
+# Logo et icônes (modifiable depuis le CMS, rubrique « Logo et icônes »).
+# Après un changement, les icônes et l'image de partage sont refaites automatiquement
+# sur la couleur signature (rubrique « Style »).
+logo: /assets/logo/logo-noir.png
+logo_court: /assets/logo/ka-noir.png
+couleur_logo: noir
+image_partage: ""

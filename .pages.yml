@@ -12,6 +12,12 @@ media:
     output: /assets/videos
     extensions: [mp4, jpg, jpeg, png, webp]
     rename: safe
+  - name: logo
+    label: Logo
+    input: assets/logo
+    output: /assets/logo
+    extensions: [png, jpg, jpeg, webp]
+    rename: safe
 
 content:
   - name: projets
@@ -268,6 +274,39 @@ content:
           - { name: titre, label: "Titre", type: string }
           - { name: texte, label: "Texte", type: text, description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras." }
           - { name: bouton, label: "Bouton", type: string }
+
+  - name: logo
+    label: Logo et icônes
+    type: file
+    path: _data/logo.yml
+    fields:
+      - name: logo
+        label: Logo complet
+        type: image
+        description: "PNG sur fond transparent, le plus grand possible. Sert pour l'image de partage (WhatsApp, Instagram…) et pour Google. Le logo en texte en haut du site ne change pas."
+        options:
+          media: logo
+      - name: logo_court
+        label: Logo court (ex. KA)
+        type: image
+        description: "PNG sur fond transparent. Sert pour les petites icônes : onglet du navigateur et écran d'accueil du téléphone. Vide = logo complet."
+        options:
+          media: logo
+      - name: couleur_logo
+        label: Couleur du logo sur les icônes
+        type: select
+        default: noir
+        options:
+          values:
+            - { value: noir, label: "Noir" }
+            - { value: blanc, label: "Blanc" }
+            - { value: origine, label: "Couleurs d'origine du fichier" }
+      - name: image_partage
+        label: Image de partage perso (facultatif)
+        type: image
+        description: "1200 × 630 px. Vide = créée automatiquement : ton logo sur ta couleur signature. Les icônes sont refaites toutes seules environ 1 minute après chaque changement du logo ou de la couleur."
+        options:
+          media: logo
 
   - name: style
     label: Style

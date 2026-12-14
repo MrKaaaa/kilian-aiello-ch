@@ -72,7 +72,8 @@
   {%- endfor -%}
 {%- endif -%}
 {%- comment -%} Accueil, services, contact… : l'image de partage au logo {%- endcomment -%}
-{%- if img == "" -%}{%- assign img = "/assets/logo/partage.jpg" -%}{%- endif -%}
+{%- assign img_partage = site.data.logo.image_partage | default: "/assets/logo/partage.jpg" -%}
+{%- if img == "" -%}{%- assign img = img_partage -%}{%- endif -%}
 {%- if img != "" -%}{%- assign debut = img | slice: 0, 4 -%}{%- unless debut == "http" -%}{%- assign img = img | relative_url | prepend: site.url -%}{%- endunless -%}{%- endif -%}
 
 {%- assign url_page = page.url | replace: "index.html", "" | prepend: site.url -%}
