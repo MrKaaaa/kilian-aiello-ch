@@ -285,7 +285,7 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
   const cacher = () => fleche.classList.remove('visible');
   const programmer = () => {
     clearTimeout(minuteur);
-    minuteur = setTimeout(() => { if (window.scrollY < 40) fleche.classList.add('visible'); }, 3500);
+    minuteur = setTimeout(() => { if (window.scrollY < 40) fleche.classList.add('visible'); }, 1500);
   };
   window.addEventListener('scroll', () => {
     if (window.scrollY > 40) { cacher(); clearTimeout(minuteur); }

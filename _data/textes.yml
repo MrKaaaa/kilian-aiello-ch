@@ -1,5 +1,5 @@
 # Textes du site (modifiables depuis le CMS, rubrique « Textes du site »).
-# Dans les phrases, *des mots entre étoiles* s'affichent en italique.
+# Dans les phrases : *une étoile* = italique, **deux étoiles** = gras.
 sous_titre: "Photo, réalisation & montage"
 
 accueil:
@@ -8,6 +8,13 @@ accueil:
   apropos: "Je raconte des histoires *en images*, fixes ou en mouvement. Photographe et réalisateur basé près de Lausanne, en Suisse romande : prise de vue, retouche, cadrage, *montage* et étalonnage."
   titre_travaux: "Travaux"
   defiler: "Défiler"
+  # Mots qui défilent dans le bandeau coloré. Vide = les titres de tes services.
+  bandeau:
+    - Photographie
+    - Réalisation
+    - Cadrage
+    - Montage
+    - Étalonnage
 
 services:
   titre: "Ce que je fais"

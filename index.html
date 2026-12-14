@@ -34,7 +34,7 @@ classe_body: sur-image
 
 <div class="bandeau" aria-hidden="true">
   <div class="bandeau-piste">
-    {% for tour in (1..2) %}<span class="bandeau-groupe">{% for sv in site.data.services.liste %}<span class="bandeau-mot{% cycle '', ' serif' %}">{{ sv.titre }}</span><span class="bandeau-sep">✺</span>{% endfor %}</span>{% endfor %}
+    {% for tour in (1..2) %}<span class="bandeau-groupe">{% assign mots = site.data.textes.accueil.bandeau %}{% if mots == nil or mots.size == 0 %}{% assign mots = site.data.services.liste | map: "titre" %}{% endif %}{% for mot in mots %}<span class="bandeau-mot{% cycle '', ' serif' %}">{{ mot }}</span><span class="bandeau-sep">✺</span>{% endfor %}</span>{% endfor %}
   </div>
 </div>
 
