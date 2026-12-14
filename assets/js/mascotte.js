@@ -201,7 +201,12 @@
       }
       changerMode('', null);
     });
-    addEventListener('pointerdown', () => { m.classList.remove('clic'); void m.offsetWidth; m.classList.add('clic'); });
+    addEventListener('pointerdown', () => {
+      // Un clic le réveille en sursaut, comme un tap sur téléphone
+      if (mode === 'dort') { changerMode('', null); dire(phrase('reveil_tap', 'Quoi ? Où ?'), 1400); }
+      reveil();
+      m.classList.remove('clic'); void m.offsetWidth; m.classList.add('clic');
+    });
     addEventListener('scroll', () => { if (mode === 'fond' || mode === 'point' || mode === 'tele') return; reveil(); }, { passive: true });
     // Quand on quitte la vidéo (iframe), il revient
     document.querySelectorAll('.video').forEach(v => v.addEventListener('mouseleave', () => { if (mode === 'tele') changerMode('', null); }));
