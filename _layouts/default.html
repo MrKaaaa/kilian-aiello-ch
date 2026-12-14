@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <script>(function(){var m;try{m=localStorage.getItem('mode')}catch(e){}if(!m){m={{ site.data.style.mode_defaut | default: "jour" | jsonify }};if(m==='auto')m=matchMedia('(prefers-color-scheme: light)').matches?'jour':'nuit'}document.documentElement.dataset.mode=m})();</script>
+  <script>document.documentElement.dataset.mode='jour';</script>
   {% include seo.html %}
   {% assign v_icones = site.time | date: "%s" %}<link rel="icon" href="{{ '/assets/favicon-32.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="32x32">
   <link rel="icon" href="{{ '/assets/favicon-192.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="192x192">
@@ -29,7 +29,6 @@
     {% assign insta = site.data.contact.instagram | remove: "@" | strip %}
     <span class="entete-droite">
       <span class="entete-lieu">{{ site.data.contact.lieu }}</span>
-      <button class="bascule-mode" type="button" aria-label="Passer en mode nuit / jour"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g class="soleil" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g><path class="lune" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
       {% if insta != "" %}<a class="lien-insta" href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener" aria-label="Instagram @{{ insta }}">{% include icone-insta.html %}</a>{% endif %}
     </span>
     <button class="menu-bouton" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
@@ -58,7 +57,6 @@
     <div class="m-corps">{% include mascotte-svg.html id="c" %}</div>
     <span class="m-bulle"></span>
   </div>
-  <div class="store-perso" aria-hidden="true">{% include mascotte-svg.html id="s" %}</div>
   <div class="rideau" aria-hidden="true"><div class="rideau-perso">{% include mascotte-svg.html id="r" %}</div></div>
   <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/assets/*"}}]}, "eagerness": "moderate"}]}</script>
   <script src="{{ '/assets/js/site.js' | relative_url }}" defer></script>

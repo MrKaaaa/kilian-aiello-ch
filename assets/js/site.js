@@ -259,8 +259,9 @@ if (corps.hasAttribute('data-teintes')) {
 
   if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     cartesC.forEach(c => {
-      c.addEventListener('pointerenter', () => poserTeinte(couleurDe(c)));
-      c.addEventListener('pointerleave', () => poserTeinte(teinteBase));
+      // Petit délai au départ : en passant d'un projet à l'autre, la couleur glisse directement sans repasser par le fond
+      c.addEventListener('pointerenter', () => { clearTimeout(poserTeinte.t); poserTeinte(couleurDe(c)); });
+      c.addEventListener('pointerleave', () => { clearTimeout(poserTeinte.t); poserTeinte.t = setTimeout(() => poserTeinte(teinteBase), 350); });
     });
   } else if ('IntersectionObserver' in window) {
     const obsT = new IntersectionObserver(es => {
@@ -438,21 +439,4 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
   document.addEventListener('touchstart', quandSurvol, { passive: true });
 }
 
-// ═════════ Jour / nuit ═════════
-document.querySelector('.bascule-mode')?.addEventListener('click', () => {
-  const html = document.documentElement;
-  const m = html.dataset.mode === 'jour' ? 'nuit' : 'jour';
-  const appliquer = () => { html.dataset.mode = m; try { localStorage.setItem('mode', m); } catch (e) {} };
-  // Le bonhomme descend en tirant un store : la nouvelle ambiance se déroule du haut vers le bas
-  const store = document.querySelector('.store-perso');
-  if (document.startViewTransition && store && html.classList.contains('anim') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    store.classList.toggle('nuit', m === 'nuit'); store.classList.toggle('jour', m === 'jour');
-    html.classList.add('store');
-    const vt = document.startViewTransition(appliquer);
-    vt.finished.finally(() => html.classList.remove('store'));
-  } else {
-    html.classList.add('change-mode');
-    appliquer();
-    setTimeout(() => html.classList.remove('change-mode'), 700);
-  }
-});
+

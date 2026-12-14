@@ -31,7 +31,7 @@ body {
   font-family: var(--sans); font-size: 16px; line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh; display: flex; flex-direction: column;
-  transition: background-color .9s ease;
+  transition: background-color 1.6s cubic-bezier(.25,.1,.25,1);
 }
 main { flex: 1; }
 img, video { display: block; max-width: 100%; height: auto; }
@@ -566,28 +566,3 @@ html.rideau-entree.rideau-ouvre .rideau-perso { animation: perso-ouvre .55s cubi
 html.a-mascotte.tactile .mascotte { width: 54px; height: 54px; }
 html.a-mascotte.tactile .m-corps { left: auto; right: 0; top: auto; bottom: 0; margin: 0; }
 html.a-mascotte.tactile .m-bulle { top: -14px; right: calc(100% + 4px); left: auto; }
-
-/* ───────── Jour / nuit : le bonhomme tire un store du haut vers le bas ───────── */
-.store-perso { display: none; position: fixed; left: 50%; top: 0; z-index: 200; width: 96px; height: 96px; margin: -48px 0 0 -48px; pointer-events: none; }
-.store-perso .m-tete { position: static; }
-html.store .store-perso { display: block; view-transition-name: perso-store; }
-html.store body, html.store body * { transition: none !important; }
-html.store::view-transition-old(root) { animation: none; }
-html.store::view-transition-new(root) { animation: store-descend 1.05s cubic-bezier(.65,0,.35,1) both; }
-@keyframes store-descend { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
-html.store::view-transition-group(perso-store) { z-index: 20; animation: perso-descend 1.05s cubic-bezier(.65,0,.35,1) both; }
-html.store::view-transition-old(perso-store) { animation: none; opacity: 0; }
-html.store::view-transition-new(perso-store) { animation: none; }
-@keyframes perso-descend {
-  from { transform: translate(calc(50vw - 48px), -48px); }
-  to { transform: translate(calc(50vw - 48px), calc(100vh - 48px)); }
-}
-/* Il se balance en tirant */
-html.store .store-perso .m-tete { animation: balance 1.05s ease-in-out both; }
-@keyframes balance { 0% { transform: rotate(0); } 25% { transform: rotate(-12deg) scale(1.05, .95); } 60% { transform: rotate(9deg); } 100% { transform: rotate(-3deg); } }
-
-/* Il s'endort en tirant la nuit, il ouvre grand les yeux en tirant le jour */
-.store-perso.nuit .m-oeil { transform: scale(1.6, .3); }
-.store-perso.nuit .m-eclat { display: none; }
-.store-perso.nuit .m-zz { display: inline; }
-.store-perso.jour .m-oeil { transform: scale(1.35); }
