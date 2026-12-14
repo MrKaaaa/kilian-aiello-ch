@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
   <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('anim');</script>
 </head>
-<body class="{{ page.classe_body | default: layout.classe_body }}" style="--accent: {{ site.data.style.couleur_signature | default: '#EB3F1C' }};{% if page.couleur %} --teinte: {{ page.couleur }};{% endif %}"{% if site.data.style.teinte_projets != false %} data-teintes{% endif %}>
+{% include accent.html %}<body class="{{ page.classe_body | default: layout.classe_body }}" style="--accent: {{ accent }};{% if page.couleur %} --teinte: {{ page.couleur }};{% endif %}"{% if site.data.style.teinte_projets != false %} data-teintes{% endif %}>
   <header class="entete">
     <a class="logo" href="{{ '/' | relative_url }}" aria-label="Accueil, {{ site.title }}">{{ site.title }}<em>.</em></a>
     <span class="entete-sous"><em>{{ site.data.textes.sous_titre | default: site.sous_titre }}</em></span>

@@ -276,8 +276,23 @@ content:
     fields:
       - name: couleur_signature
         label: Couleur signature
+        type: select
+        description: "Utilisée pour le curseur, le bandeau, les boutons et les points des titres. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
+        options:
+          values:
+            - { value: "#EB3F1C", label: "🟥 Rouge-orange (actuelle)" }
+            - { value: "#FF7A1A", label: "🟧 Orange" }
+            - { value: "#F2C200", label: "🟨 Jaune" }
+            - { value: "#2FB463", label: "🟩 Vert" }
+            - { value: "#6FB7F2", label: "🩵 Bleu ciel" }
+            - { value: "#2E4BFF", label: "🟦 Bleu électrique" }
+            - { value: "#F06BA8", label: "🩷 Rose" }
+            - { value: "#8B5CF6", label: "🟪 Violet" }
+            - { value: "autre", label: "🎨 Autre (code ci-dessous)" }
+      - name: couleur_perso
+        label: Code couleur perso (si « Autre »)
         type: string
-        description: "Code couleur, ex. #EB3F1C (rouge). Utilisée pour le curseur, le bandeau, les boutons et les points des titres."
+        description: "Ex. #EB3F1C. Pour trouver un code : tape « color picker » dans Google, choisis ta couleur et copie le code qui commence par #."
       - name: teinte_projets
         label: Le fond prend la couleur du projet survolé
         type: boolean

@@ -32,7 +32,7 @@
     .chantier-liens a:hover { color: var(--accent); }
   </style>
 </head>
-<body style="--accent: {{ site.data.style.couleur_signature | default: '#EB3F1C' }};">
+{% include accent.html %}<body style="--accent: {{ accent }};">
   <main class="chantier">
     {% assign acc = site.data.accueil %}
     {% if acc.image_repli and acc.image_repli != "" %}<img class="hero-media" src="{{ acc.image_repli | relative_url }}" alt="">{% endif %}
