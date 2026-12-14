@@ -315,6 +315,7 @@ content:
           - { name: insta, label: "Quand on touche Instagram (téléphone)", type: string, list: true }
           - { name: reveil, label: "Quand il se réveille", type: string, list: true }
           - { name: reveil_tap, label: "Quand on le réveille en le touchant (téléphone)", type: string, list: true }
+          - { name: vertige, label: "Quand on secoue la souris très vite (ordinateur)", type: string, list: true }
           - { name: depart, label: "Quand la souris quitte la page (ordinateur)", type: string, list: true }
           - { name: tap, label: "Quand on le touche sans rien à faire : il se fait chatouiller (téléphone)", type: string, list: true }
           - { name: ouvre, label: "Quand on le touche sur un projet : il ouvre le projet", type: string, list: true }

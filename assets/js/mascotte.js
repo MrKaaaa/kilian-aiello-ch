@@ -175,8 +175,25 @@
     majCartes(); setInterval(majCartes, 1500);
     requestAnimationFrame(boucle);
 
+    // Souris secouée très vite : il a le tournis (tête qui tourne, yeux qui roulent) et sort une phrase drôle
+    let traces = [], dernierVertige = -1e9, dernierePhraseV = '';
+    const vertige = () => {
+      const t = performance.now();
+      if (t - dernierVertige < 3500 || (mode && mode !== 'dort')) return;
+      dernierVertige = t;
+      let p, essais = 0;
+      do { p = phrase('vertige', 'Wouah, doucement !'); } while (p === dernierePhraseV && ++essais < 6);
+      dernierePhraseV = p;
+      m.classList.remove('etourdi'); void m.offsetWidth; m.classList.add('etourdi');
+      dire(p, 1800);
+      clearTimeout(vertige.t); vertige.t = setTimeout(() => m.classList.remove('etourdi'), 1600);
+    };
     addEventListener('pointermove', e => {
       if (e.pointerType !== 'mouse') return;
+      const t = e.timeStamp;
+      if (traces.length) { const d = traces[traces.length - 1]; traces.push({ t, l: d.l + Math.hypot(e.clientX - px, e.clientY - py) }); } else traces.push({ t, l: 0 });
+      while (traces.length && t - traces[0].t > 450) traces.shift();
+      if (traces.length > 4 && traces[traces.length - 1].l - traces[0].l > 2600) { traces = []; vertige(); }
       px = e.clientX; py = e.clientY;
       if (m.classList.contains('cache')) { m.classList.remove('cache'); if (!vu) { x = px; y = py; vu = true; } }
       reveil();

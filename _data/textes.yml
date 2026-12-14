@@ -26,6 +26,7 @@ bonhomme:
   reveil: ['Hein ?']
   reveil_tap: ['Hein ?! Je dormais pas', 'Quoi ? Où ?', 'Oups, réveillé !']
   depart: ['À plus !']
+  vertige: ["Wouah, doucement !", "J'ai le tournis…", "On n'est pas sur un manège !", "Mes moustaches !", "Encore ! Encore !", "Je vais être malade", "Tu cherches quelque chose ?", "Ça décoiffe !"]
   tap: ['Salut !', 'Hé !', 'Bonne visite', 'Ça chatouille']
   ouvre: ['On y va !', 'Viens voir !']
 construction:
