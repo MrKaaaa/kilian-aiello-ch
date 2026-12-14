@@ -179,7 +179,10 @@ if (animOK && 'IntersectionObserver' in window) {
   const obs = new IntersectionObserver(entrees => {
     entrees.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
   }, { rootMargin: '0px 0px -8% 0px' });
+  const hauteur = innerHeight;
   cibles.forEach(el => {
+    // Ce qui est déjà à l'écran au chargement reste affiché (pas de clignotement entre deux pages)
+    if (el.getBoundingClientRect().top < hauteur * 0.92) return;
     el.classList.add('reveal');
     if (el.classList.contains('carte')) {
       el.querySelector('.carte-image')?.classList.add('reveal-image');

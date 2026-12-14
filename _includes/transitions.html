@@ -27,6 +27,8 @@
     const depuis = chemin(navigation.activation.from.url);
     const el = document.querySelector('.projet-hero') || elementVers(depuis);
     nommer(el, e.viewTransition);
+    const entete = document.querySelector('.entete');
+    if (entete) { entete.style.viewTransitionName = 'entete-nouveau'; e.viewTransition.finished.finally(() => { entete.style.viewTransitionName = ''; }); }
   });
 }
 </script>
