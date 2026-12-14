@@ -20,7 +20,7 @@ bonhomme:
   contact: ['Écris-moi !', 'On en parle ?', 'Promis je réponds vite', 'Un café ?']
   contact_tap: ['Yes !']
   photo: ['Zoom']
-  video: ['Popcorn ?']
+  video: ['Lecture ▶', 'Clique pour lancer']
   fleche: ['Par là ↓']
   insta: ['Insta !']
   reveil: ['Hein ?']

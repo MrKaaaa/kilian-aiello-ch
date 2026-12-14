@@ -135,9 +135,6 @@
           m.style.setProperty('--tp', (40 + (Math.max(16, fs * 0.3) - 40) * e).toFixed(1) + 'px');
           cible.classList.toggle('m-hote-point', e > 0.9);
         }
-      } else if (mode === 'tele' && cible) {
-        const r = cible.getBoundingClientRect();
-        tx = r.left + 34; ty = r.bottom - 30;
       }
       const raideur = mode === 'point' ? 0.16 : mode === 'fond' ? 0.6 : 0.28, amorti = mode === 'point' ? 0.6 : mode === 'fond' ? 0.2 : 0.45;
       const ax = (tx - x) * raideur, ay = (ty - y) * raideur;
@@ -195,6 +192,7 @@
     document.addEventListener('pointerover', e => {
       const el = e.target;
       if (html.classList.contains('visionneuse-ouverte')) { changerMode('fond', null); return; }
+      if (el.closest && el.closest('.video.en-lecture')) { changerMode('', null); return; }
       if (mode === 'fond' && cible && el.closest && !el.closest(SEL.fond)) {
         const g = el.closest(GROUPES);
         if (g && g === cible.closest(GROUPES)) return;
@@ -218,9 +216,25 @@
       reveil();
       m.classList.remove('clic'); void m.offsetWidth; m.classList.add('clic');
     });
-    addEventListener('scroll', () => { if (mode === 'fond' || mode === 'point' || mode === 'tele') return; reveil(); }, { passive: true });
-    // Quand on quitte la vidéo (iframe), il revient
-    document.querySelectorAll('.video').forEach(v => v.addEventListener('mouseleave', () => { if (mode === 'tele') changerMode('', null); }));
+    addEventListener('scroll', () => { if (mode === 'fond' || mode === 'point') return; reveil(); }, { passive: true });
+    // Vidéos YouTube / Vimeo : un voile transparent par-dessus, pour qu'il suive la souris normalement et dise « Lecture ».
+    // Au clic, la vidéo se lance et il s'efface (la vraie souris sert aux réglages du lecteur), puis revient en sortant.
+    document.querySelectorAll('.video').forEach(v => {
+      const iframe = v.querySelector('iframe');
+      if (!iframe) return;
+      const voile = document.createElement('button');
+      voile.type = 'button'; voile.className = 'video-voile'; voile.setAttribute('aria-label', 'Lancer la vidéo');
+      v.appendChild(voile);
+      voile.addEventListener('click', () => {
+        const u = new URL(iframe.src, location.href);
+        u.searchParams.set('autoplay', '1');
+        iframe.src = u.href;
+        voile.remove(); v.classList.add('en-lecture');
+        changerMode('', null); dire(''); m.classList.add('cache');
+      });
+      v.addEventListener('mouseleave', () => { if (v.classList.contains('en-lecture')) m.classList.remove('cache'); });
+      v.addEventListener('mouseenter', () => { if (v.classList.contains('en-lecture')) m.classList.add('cache'); });
+    });
     reveil();
   } else {
     // ── Téléphone : compagnon en bas à droite, qui vient s'épingler au coin du projet à l'écran ──
