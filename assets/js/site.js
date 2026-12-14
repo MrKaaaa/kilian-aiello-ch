@@ -72,7 +72,7 @@ if (donneesEl) {
       c.classList.toggle('grande', dedans && n % 5 === 0);
       if (dedans) {
         n++;
-        c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; // rejoue l'apparition
+        c.classList.remove('apparait'); void c.offsetWidth; c.classList.add('apparait'); // rejoue l'apparition
       }
     });
     liens.forEach(l => l.classList.toggle('actif', l.classList.contains('filtre') && l.dataset.rubrique === slug));
@@ -82,6 +82,7 @@ if (donneesEl) {
     if (entete) {
       const titre = r ? r.titre : 'Tous les travaux';
       entete.querySelectorAll('.rub-titre').forEach(e => { e.textContent = titre; });
+      entete.querySelector('h1')?.setAttribute('aria-label', titre + '.');
       const acc = entete.querySelector('.rubrique-accroche');
       acc.hidden = !(r && r.accroche); acc.querySelector('em').textContent = r ? r.accroche : '';
       const txt = entete.querySelector('.rubrique-texte');
@@ -107,4 +108,92 @@ if (donneesEl) {
   }));
 
   window.addEventListener('popstate', () => appliquer(slugDepuisAdresse()));
+}
+
+// ═════════ Effets (seulement si les animations sont autorisées) ═════════
+const animOK = document.documentElement.classList.contains('anim');
+
+// Gros titres : chaque lettre monte à son tour
+if (animOK) {
+  document.querySelectorAll('.hero-texte h1, .page h1, .rubrique-entete h1').forEach(h => {
+    h.setAttribute('aria-label', h.textContent.trim());
+    let i = 0;
+    const marcher = noeud => {
+      [...noeud.childNodes].forEach(n => {
+        if (n.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach(mot => {
+            if (!mot) return;
+            if (/^\s+$/.test(mot)) { frag.append(' '); return; }
+            const ligne = document.createElement('span');
+            ligne.className = 'ligne-titre'; ligne.setAttribute('aria-hidden', 'true');
+            [...mot].forEach(ch => {
+              const l = document.createElement('span');
+              l.className = 'lettre'; l.textContent = ch; l.style.setProperty('--i', i++);
+              ligne.append(l);
+            });
+            frag.append(ligne);
+          });
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1 && n.tagName !== 'BR') {
+          marcher(n);
+        }
+      });
+    };
+    marcher(h);
+  });
+}
+
+// Apparition au défilement
+if (animOK && 'IntersectionObserver' in window) {
+  const cibles = document.querySelectorAll('.intro > *, .travaux-entete, .carte, .projet-infos > *, .video, .galerie-item, .services li, .rubrique-entete > :not(h1), .page > :not(h1), .pied-appel, .pied-mail, .contact-liste, .bouton');
+  const obs = new IntersectionObserver(entrees => {
+    entrees.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  cibles.forEach(el => {
+    el.classList.add('reveal');
+    if (el.classList.contains('carte')) {
+      el.querySelector('.carte-image')?.classList.add('reveal-image');
+      const rang = [...el.parentNode.children].filter(c => !c.hidden).indexOf(el);
+      el.style.setProperty('--d', (Math.max(rang, 0) % 3) * 0.08 + 's');
+    }
+    obs.observe(el);
+  });
+  // Les projets affichés par un filtre apparaissent tout de suite
+  document.querySelectorAll('[data-rubrique]').forEach(l => l.addEventListener('click', () => {
+    document.querySelectorAll('.carte').forEach(c => c.classList.add('visible'));
+  }));
+}
+
+// Profondeur : la grande image défile plus lentement que la page
+const medias = document.querySelectorAll('.hero .hero-media, .projet-hero .hero-media');
+if (animOK && medias.length) {
+  let attente = false;
+  const maj = () => {
+    const y = Math.min(window.scrollY, window.innerHeight * 1.2);
+    medias.forEach(m => m.style.setProperty('--decalage', (y * 0.3).toFixed(1) + 'px'));
+    attente = false;
+  };
+  window.addEventListener('scroll', () => { if (!attente) { attente = true; requestAnimationFrame(maj); } }, { passive: true });
+  maj();
+}
+
+// Curseur « Voir » / « Lire » au survol des projets
+const curseur = document.querySelector('.curseur');
+if (curseur && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const texte = curseur.querySelector('span');
+  window.addEventListener('pointermove', e => {
+    curseur.style.setProperty('--x', e.clientX + 'px');
+    curseur.style.setProperty('--y', e.clientY + 'px');
+  }, { passive: true });
+  document.addEventListener('pointerover', e => {
+    const cible = e.target.closest('.carte a, .projet-suivant, .galerie-item');
+    if (cible) {
+      texte.textContent = cible.closest('.galerie-item') ? 'Agrandir' : (cible.querySelector('.badge-lecture') ? 'Lire' : 'Voir');
+      curseur.classList.add('actif');
+    } else {
+      curseur.classList.remove('actif');
+    }
+  });
+  document.addEventListener('pointerleave', () => curseur.classList.remove('actif'));
 }
