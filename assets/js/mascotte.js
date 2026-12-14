@@ -247,10 +247,8 @@
       if (scrollY > innerHeight) { dire('Hop, en haut !', 1200); setTimeout(() => scrollTo({ top: 0, behavior: 'smooth' }), 250); }
       else dire(hasard(['Salut !', 'Hé !', 'Bonne visite', 'Ça chatouille']), 1100);
     });
-    document.querySelector('.menu-bouton')?.addEventListener('click', () => {
-      const ouvert = document.body.classList.contains('menu-ouvert');
-      m.classList.toggle('cache', ouvert);
-    });
+    // Menu ouvert : il s'éclipse en douceur, et revient quand le menu se ferme (croix ou tap dans le vide)
+    new MutationObserver(() => m.classList.toggle('cache', document.body.classList.contains('menu-ouvert'))).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     reveil();
   }
 })();

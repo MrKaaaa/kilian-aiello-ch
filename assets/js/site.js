@@ -1,8 +1,18 @@
 // Menu téléphone
-document.querySelector('.menu-bouton')?.addEventListener('click', function () {
-  const ouvert = document.body.classList.toggle('menu-ouvert');
-  this.setAttribute('aria-expanded', ouvert);
-});
+// Ouvert, il prend tout l'écran et bloque le défilement : on le ferme avec la croix ou en touchant le vide
+{
+  const bouton = document.querySelector('.menu-bouton');
+  const nav = document.querySelector('.nav');
+  const basculer = ouvert => {
+    document.body.classList.toggle('menu-ouvert', ouvert);
+    document.documentElement.classList.toggle('menu-bloque', ouvert);
+    bouton?.setAttribute('aria-expanded', ouvert);
+  };
+  bouton?.addEventListener('click', () => basculer(!document.body.classList.contains('menu-ouvert')));
+  nav?.addEventListener('click', e => { if (e.target === nav && document.body.classList.contains('menu-ouvert')) basculer(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('menu-ouvert')) basculer(false); });
+  addEventListener('pageshow', e => { if (e.persisted) basculer(false); });
+}
 
 // Visionneuse plein écran des photos
 const v = document.querySelector('.visionneuse');
