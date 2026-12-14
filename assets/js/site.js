@@ -25,9 +25,11 @@ if (v) {
   const img = v.querySelector('img');
   let i = 0;
   const montrer = n => { i = (n + liens.length) % liens.length; img.src = liens[i].href; };
-  const fermer = () => { v.hidden = true; document.body.style.overflow = ''; };
+  // Pendant le zoom, le bonhomme laisse la place à un petit point (classe visionneuse-ouverte)
+  const fermer = () => { v.hidden = true; document.body.style.overflow = ''; document.documentElement.classList.remove('visionneuse-ouverte'); };
   liens.forEach((a, n) => a.addEventListener('click', e => {
     e.preventDefault(); montrer(n); v.hidden = false; document.body.style.overflow = 'hidden';
+    document.documentElement.classList.add('visionneuse-ouverte');
   }));
   v.querySelector('.v-fermer').onclick = fermer;
   v.querySelector('.v-prec').onclick = () => montrer(i - 1);

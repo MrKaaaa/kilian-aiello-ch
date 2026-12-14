@@ -194,6 +194,7 @@
     const GROUPES = '.nav, .filtres, .pied-liens, .entete-droite, .chantier-liens';
     document.addEventListener('pointerover', e => {
       const el = e.target;
+      if (html.classList.contains('visionneuse-ouverte')) { changerMode('fond', null); return; }
       if (mode === 'fond' && cible && el.closest && !el.closest(SEL.fond)) {
         const g = el.closest(GROUPES);
         if (g && g === cible.closest(GROUPES)) return;
@@ -206,6 +207,11 @@
       }
       changerMode('', null);
     });
+    let zoomOuvert = false;
+    new MutationObserver(() => {
+      const z = html.classList.contains('visionneuse-ouverte');
+      if (z !== zoomOuvert) { zoomOuvert = z; changerMode(z ? 'fond' : '', null); }
+    }).observe(html, { attributes: true, attributeFilter: ['class'] });
     addEventListener('pointerdown', () => {
       // Un clic le réveille en sursaut, comme un tap sur téléphone
       if (mode === 'dort') { changerMode('', null); dire(phrase('reveil_tap', 'Quoi ? Où ?'), 1400); }
