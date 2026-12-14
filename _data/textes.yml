@@ -1,52 +1,21 @@
-# Textes du site (modifiables depuis le CMS, rubrique « Textes du site »).
+# Textes présents sur plusieurs pages (modifiable depuis le CMS, « 🧩 Textes communs »).
 # Dans les phrases : *une étoile* = italique, **deux étoiles** = gras.
-sous_titre: "Photo, réalisation & montage"
-
-accueil:
-  a_la_une: "À la une"
-  apropos_etiquette: "À propos"
-  apropos: "Je raconte des histoires *en images*, fixes ou en mouvement. Photographe et réalisateur basé près de Lausanne, en Suisse romande : prise de vue, retouche, cadrage, *montage* et étalonnage."
-  titre_travaux: "Travaux"
-  defiler: "Défiler"
-  # Mots qui défilent dans le bandeau coloré. Vide = les titres de tes services.
-  bandeau:
-    - Photographie
-    - Réalisation
-    - Cadrage
-    - Montage
-    - Étalonnage
-
-services:
-  titre: "Ce que je fais"
-  titre_italique: ", pour vous."
-  chapeau: "Besoin d'images pour un projet ? J'interviens sur tout ou partie de la chaîne, *du tournage au montage final.*"
-  bouton: "Parler de votre projet →"
-
-contact:
-  titre: "Parlons"
-  titre_italique: " de votre projet."
-  chapeau: "Un projet, une question, un devis ? Écrivez-moi, *je réponds rapidement.*"
-  base_en: "Basé en"
-
-categories:
-  titre_projets: "Projets"
-  bouton: "Me contacter pour votre projet →"
-  objet_mail: "Demande : "
-  aucun_projet: "Les projets arrivent bientôt. En attendant,"
-  voir_tout: "voir tous mes travaux"
-
-projet:
-  suivant: "Projet suivant"
-
+sous_titre: Photo, réalisation & montage
+defiler: Défiler
 pied:
-  appel: "Un projet"
-  appel_italique: " en tête ?"
-
-construction:
-  pastille: "Nouveau site en préparation"
-  phrase: "Mon portfolio arrive très bientôt."
-
+  appel: 'Un projet *en tête ?*'
+categories:
+  titre_projets: Projets
+  bouton: Me contacter pour votre projet →
+  objet_mail: 'Demande : '
+  aucun_projet: Les projets arrivent bientôt. En attendant,
+  voir_tout: voir tous mes travaux
+projet:
+  suivant: Projet suivant
 page_introuvable:
-  titre: "Page introuvable"
-  texte: "Cette page n'existe pas ou plus."
-  bouton: "Retour aux travaux"
+  titre: Page introuvable
+  texte: Cette page n'existe pas ou plus.
+  bouton: Retour aux travaux
+construction:
+  pastille: Nouveau site en préparation
+  phrase: Mon portfolio arrive très bientôt.

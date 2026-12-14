@@ -1,9 +1,13 @@
+# Page Contact et coordonnées (modifiable depuis le CMS, « ✉️ Page Contact »).
+titre: 'Parlons *de votre projet.*'
+chapeau: Un projet, une question, un devis ? Écrivez-moi, *je réponds rapidement.*
 email: contact@kilian-aiello.ch
-telephone: ""
-instagram: ""
-vimeo: ""
-youtube: ""
+telephone: ''
+instagram: ''
+vimeo: ''
+youtube: ''
+base_en: Basé en
 lieu: Suisse romande
 ville_google: Lausanne
 ville: Penthaz
-code_postal: "1303"
+code_postal: '1303'

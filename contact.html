@@ -6,8 +6,8 @@ classe_body: page-contact
 ---
 <section class="page contact">
   <span class="etiquette">(Contact)</span>
-  {% assign tx = site.data.textes.contact %}
-  <h1>{{ tx.titre }}<em>{{ tx.titre_italique }}</em></h1>
+  {% assign tx = site.data.contact %}
+  <h1>{% include texte.html t=tx.titre %}</h1>
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
   <a class="contact-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
   <dl class="contact-liste">

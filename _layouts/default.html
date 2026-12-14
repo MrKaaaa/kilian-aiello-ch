@@ -32,7 +32,7 @@
   </main>
 
   <footer class="pied">
-    <p class="pied-appel">{{ site.data.textes.pied.appel }}<em>{{ site.data.textes.pied.appel_italique | replace: " ", "&nbsp;" }}</em></p>
+    <p class="pied-appel">{% include texte.html t=site.data.textes.pied.appel %}</p>
     <a class="pied-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
     <div class="pied-bas">
       <span>© {{ site.time | date: "%Y" }} {{ site.title }}</span>

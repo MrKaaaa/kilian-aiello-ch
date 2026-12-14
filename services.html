@@ -5,8 +5,8 @@ permalink: /services/
 ---
 <section class="page">
   <span class="etiquette">(Services)</span>
-  {% assign tx = site.data.textes.services %}
-  <h1>{{ tx.titre }}<em>{{ tx.titre_italique }}</em></h1>
+  {% assign tx = site.data.services %}
+  <h1>{% include texte.html t=tx.titre %}</h1>
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
   <ol class="services">
     {% for s in site.data.services.liste %}

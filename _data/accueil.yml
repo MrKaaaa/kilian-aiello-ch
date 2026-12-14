@@ -1,5 +1,10 @@
-# Grande vidéo en fond de l'accueil (modifiable depuis le CMS, rubrique « Accueil »).
-# Vide = on affiche la couverture du projet à la une.
+# Page d'accueil, dans l'ordre de la page (modifiable depuis le CMS, « 🏠 Page Accueil »).
+# Dans les phrases : *une étoile* = italique, **deux étoiles** = gras.
 video: /assets/videos/exemple-accueil.mp4
 image_repli: /assets/videos/exemple-accueil.jpg
 video_sur_telephone: false
+a_la_une: À la une
+apropos_etiquette: À propos
+apropos: 'Je raconte des histoires *en images*, fixes ou en mouvement. Photographe et réalisateur basé près de Lausanne, en Suisse romande : prise de vue, retouche, cadrage, *montage* et étalonnage.'
+bandeau: [Photographie, Réalisation, Cadrage, Montage, Étalonnage]
+titre_travaux: Travaux
