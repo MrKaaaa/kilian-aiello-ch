@@ -116,7 +116,7 @@ const animOK = document.documentElement.classList.contains('anim');
 
 // Gros titres : chaque lettre monte à son tour
 if (animOK) {
-  document.querySelectorAll('.hero-texte h1, .page h1, .rubrique-entete h1').forEach(h => {
+  document.querySelectorAll('.hero-texte h1, .page h1, .rubrique-entete h1, .hero-texte-chantier').forEach(h => {
     h.setAttribute('aria-label', h.textContent.trim());
     let i = 0;
     const marcher = noeud => {
