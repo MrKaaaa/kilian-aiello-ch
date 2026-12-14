@@ -16,6 +16,7 @@ classe_body: sur-image
       <p class="projet-cat"><em>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</em></p>
       <h1>{{ page.title }}<em>.</em></h1>
     </div>
+  <button class="indice-scroll" type="button" aria-label="Défiler vers le contenu"><span class="indice-texte">Défiler</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </header>
 
   <section class="projet-infos">

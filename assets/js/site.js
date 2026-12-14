@@ -249,3 +249,23 @@ if (corps.hasAttribute('data-teintes')) {
     if (grilleT) new IntersectionObserver(es => { es.forEach(e => { if (!e.isIntersecting) poserTeinte(teinteBase); }); }).observe(grilleT);
   }
 }
+
+// Flèche « Défiler » : apparaît après quelques secondes si le visiteur n'a pas encore bougé
+document.querySelectorAll('.indice-scroll').forEach(fleche => {
+  const section = fleche.closest('.hero, .projet-hero');
+  let minuteur = null;
+  const cacher = () => fleche.classList.remove('visible');
+  const programmer = () => {
+    clearTimeout(minuteur);
+    minuteur = setTimeout(() => { if (window.scrollY < 40) fleche.classList.add('visible'); }, 3500);
+  };
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 40) { cacher(); clearTimeout(minuteur); }
+    else programmer();
+  }, { passive: true });
+  programmer();
+  fleche.addEventListener('click', () => {
+    window.scrollTo({ top: section.offsetTop + section.offsetHeight, behavior: 'smooth' });
+    cacher();
+  });
+});
