@@ -1,5 +1,6 @@
 ---
 title: Clip n°2
+video_banniere: /assets/videos/clip-2-banniere.mp4
 categorie: video
 rubriques:
   - _rubriques/musique.md

@@ -1,5 +1,6 @@
 ---
 title: Portraits en studio
+video_banniere: /assets/videos/portraits-studio-banniere.mp4
 categorie: photo
 rubriques:
   - _rubriques/portrait.md

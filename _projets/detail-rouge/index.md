@@ -1,5 +1,6 @@
 ---
 title: Le détail rouge
+video_banniere: /assets/videos/detail-rouge-banniere.mp4
 categorie: photo
 rubriques:
   - _rubriques/editorial.md

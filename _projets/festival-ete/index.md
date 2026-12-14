@@ -1,5 +1,6 @@
 ---
 title: Festival d'été
+video_banniere: /assets/videos/festival-ete-banniere.mp4
 categorie: video
 rubriques:
   - _rubriques/musique.md

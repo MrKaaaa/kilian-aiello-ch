@@ -1,5 +1,6 @@
 ---
 title: Montagne en hiver
+video_banniere: /assets/videos/montagne-hiver-banniere.mp4
 categorie: photo
 rubriques:
   - _rubriques/voyage.md
