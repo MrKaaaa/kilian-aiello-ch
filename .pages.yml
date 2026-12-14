@@ -308,7 +308,7 @@ content:
         description: "Ce qu'il dit dans sa bulle. Plusieurs phrases sur une ligne = il en choisit une au hasard."
         fields:
           - { name: contact, label: "Sur ton email et les boutons de contact", type: string, list: true }
-          - { name: contact_tap, label: "Quand on touche ton email (téléphone)", type: string, list: true }
+          - { name: contact_tap, label: "Quand on touche ton email ou le bonhomme qui en parle (téléphone)", type: string, list: true }
           - { name: photo, label: "Sur une photo d'un projet (zoom)", type: string, list: true }
           - { name: video, label: "Sur une vidéo", type: string, list: true }
           - { name: fleche, label: "Sur la flèche pour défiler", type: string, list: true }
@@ -316,8 +316,8 @@ content:
           - { name: reveil, label: "Quand il se réveille", type: string, list: true }
           - { name: reveil_tap, label: "Quand on le réveille en le touchant (téléphone)", type: string, list: true }
           - { name: depart, label: "Quand la souris quitte la page (ordinateur)", type: string, list: true }
-          - { name: tap, label: "Quand on le touche (téléphone)", type: string, list: true }
-          - { name: en_haut, label: "Quand on le touche loin en bas : il remonte en haut", type: string, list: true }
+          - { name: tap, label: "Quand on le touche sans rien à faire : il se fait chatouiller (téléphone)", type: string, list: true }
+          - { name: ouvre, label: "Quand on le touche sur un projet : il ouvre le projet", type: string, list: true }
       - name: construction
         label: "Page « en construction »"
         type: object

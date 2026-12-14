@@ -27,7 +27,7 @@ bonhomme:
   reveil_tap: ['Hein ?! Je dormais pas', 'Quoi ? Où ?', 'Oups, réveillé !']
   depart: ['À plus !']
   tap: ['Salut !', 'Hé !', 'Bonne visite', 'Ça chatouille']
-  en_haut: ['Hop, en haut !']
+  ouvre: ['On y va !', 'Viens voir !']
 construction:
   pastille: Nouveau site en préparation
   phrase: Mon portfolio arrive très bientôt.

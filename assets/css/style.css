@@ -507,6 +507,10 @@ html.a-mascotte.souris .video iframe { cursor: auto !important; }
 .mascotte.cache .m-tete { opacity: 0; transform: scale(.2) rotate(-25deg); transition: opacity .3s .12s, transform .45s cubic-bezier(.55,0,.8,.2); }
 html.a-mascotte.tactile .mascotte.cache .m-tete { transform: translateY(40px) scale(.3) rotate(20deg); }
 html.a-mascotte.tactile .mascotte.cache { pointer-events: none; }
+html.a-mascotte.tactile .m-bulle { pointer-events: none; }
+html.a-mascotte.tactile .mascotte.parle .m-bulle { pointer-events: auto; }
+/* Sur téléphone, de la place en bas de page pour le bonhomme et sa bulle */
+html.a-mascotte.tactile .pied { padding-bottom: 9rem; }
 
 /* Téléphone : compagnon posé en bas à droite, qu'on peut toucher */
 html.a-mascotte.tactile .mascotte { transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0); left: auto; top: auto; right: calc(var(--marge) + 6px); bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px) + 26px); pointer-events: auto; }

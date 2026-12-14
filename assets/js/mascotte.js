@@ -291,7 +291,8 @@
       reveil();
     }, { passive: true });
 
-    // On peut le toucher : il fait un salto, et remonte en haut si on est loin
+    // Le toucher fait ce que dit sa bulle :
+    // accroché à un projet → ouvre le projet ; « écris-moi » → ouvre l'email ; sinon → il se fait chatouiller
     m.addEventListener('click', () => {
       // Endormi : un tap le réveille en sursaut
       if (mode === 'dort') {
@@ -301,9 +302,16 @@
         return;
       }
       reveil();
+      if (mode === 'regarde' && cible) {
+        const lien = cible.matches('a') ? cible : cible.querySelector('a');
+        if (lien) { dire(phrase('ouvre', 'On y va !'), 900); setTimeout(() => lien.click(), 180); return; }
+      }
+      if (mode === 'contact') {
+        const mail = (cible && cible.closest && cible.closest('a[href^="mailto:"]')) || (cible && cible.querySelector && cible.querySelector('a[href^="mailto:"]')) || document.querySelector('a[href^="mailto:"]');
+        if (mail) { dire(phrase('contact_tap', 'Yes !'), 900); clin(); setTimeout(() => { location.href = mail.href; }, 180); return; }
+      }
       m.classList.remove('saute'); void m.offsetWidth; m.classList.add('saute');
-      if (scrollY > innerHeight) { dire(phrase('en_haut', 'Hop, en haut !'), 1200); setTimeout(() => scrollTo({ top: 0, behavior: 'smooth' }), 250); }
-      else dire(phrase('tap', 'Salut !'), 1100);
+      dire(phrase('tap', 'Salut !'), 1100);
     });
     // Menu ouvert : il s'éclipse en douceur, et revient quand le menu se ferme (croix ou tap dans le vide)
     new MutationObserver(() => m.classList.toggle('cache', document.body.classList.contains('menu-ouvert'))).observe(document.body, { attributes: true, attributeFilter: ['class'] });
