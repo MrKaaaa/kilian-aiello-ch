@@ -350,8 +350,8 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
       a.addEventListener('pointermove', e => {
         const r = img.getBoundingClientRect();
         const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-        img.style.setProperty('--rx', (-y * 8) + 'deg');
-        img.style.setProperty('--ry', (x * 10) + 'deg');
+        img.style.setProperty('--rx', (-y * 5) + 'deg');
+        img.style.setProperty('--ry', (x * 6) + 'deg');
       });
       a.addEventListener('pointerleave', () => { img.style.setProperty('--rx', '0deg'); img.style.setProperty('--ry', '0deg'); });
     });
@@ -406,7 +406,7 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
     const avecCapteur = e => {
       if (e.beta == null) return;
       capteur = true;
-      const rx = borne((e.beta - 45) * -0.25, 8), ry = borne(e.gamma * 0.3, 10);
+      const rx = borne((e.beta - 45) * -0.15, 5), ry = borne(e.gamma * 0.18, 6);
       images.forEach(im => { im.style.setProperty('--rx', rx + 'deg'); im.style.setProperty('--ry', ry + 'deg'); });
     };
     if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
@@ -421,7 +421,7 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
         const r = im.getBoundingClientRect();
         if (r.bottom < 0 || r.top > h) return;
         const pos = ((r.top + r.height / 2) / h - 0.5) * 2; // -1 en haut, 1 en bas
-        im.style.setProperty('--rx', (pos * 7).toFixed(2) + 'deg');
+        im.style.setProperty('--rx', (pos * 4).toFixed(2) + 'deg');
       });
     };
     addEventListener('scroll', () => { if (!attente) { attente = true; requestAnimationFrame(parDefilement); } }, { passive: true });
