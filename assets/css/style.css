@@ -319,3 +319,12 @@ a.filtre { display: inline-block; }
 .v-fermer:hover, .v-prec:hover, .v-suiv:hover { color: var(--accent); }
 .projet-suivant:hover .ps-titre { color: var(--accent); }
 .ps-titre { transition: color .4s; }
+
+/* Téléphone : certains navigateurs (Arc, Safari…) posent leur barre par-dessus le bas de la page.
+   On réduit un peu la grande image et on remonte le texte pour qu'il reste visible. */
+@media (max-width: 700px) {
+  .hero { height: 86vh; height: 86svh; min-height: 460px; }
+  .projet-hero { height: 78vh; height: 78svh; min-height: 420px; }
+  .hero-texte { bottom: calc(var(--marge) + env(safe-area-inset-bottom, 0px) + 1.5rem); }
+  .hero-texte h1 { font-size: clamp(3.6rem, 21vw, 6rem); }
+}

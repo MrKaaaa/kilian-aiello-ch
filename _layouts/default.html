@@ -2,7 +2,7 @@
 <html lang="{{ site.lang }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   {% if page.title and page.url != "/" %}{% assign titre_page = page.title | append: " · " | append: site.title %}{% else %}{% assign titre_page = site.title | append: " · " | append: site.description %}{% endif %}
   <title>{{ titre_page }}</title>
   {% assign desc = page.description | default: page.accroche | default: page.excerpt | default: site.description | strip_html | strip_newlines | truncate: 160 %}
