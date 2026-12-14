@@ -199,8 +199,35 @@
     document.querySelectorAll('.video').forEach(v => v.addEventListener('mouseleave', () => { if (mode === 'tele') changerMode('', null); }));
     reveil();
   } else {
-    // ── Téléphone : compagnon en bas à droite ──
+    // ── Téléphone : compagnon en bas à droite, qui vient s'épingler au coin du projet à l'écran ──
     let dernierY = scrollY, attente = false, minuterieBond;
+    let epingle = null, ox = 0, oy = 0, vx = 0, vy = 0, arrive = false;
+    const boucleEpingle = () => {
+      let tx = 0, ty = 0;
+      if (epingle && !m.classList.contains('cache')) {
+        const zone = (epingle.querySelector('.carte-image') || epingle).getBoundingClientRect();
+        const r = m.getBoundingClientRect(), demi = r.width / 2;
+        const maisonX = r.left + demi - ox, maisonY = r.top + demi - oy;
+        // Coin haut droit du projet, et il glisse le long du bord si le haut est sorti de l'écran
+        const cx = zone.right - demi - 8;
+        const cy = Math.min(Math.max(zone.top + demi + 8, 76 + demi), zone.bottom - demi - 8);
+        tx = cx - maisonX; ty = cy - maisonY;
+      }
+      // Ressort : bien collé quand il est arrivé, plus souple pendant un saut
+      const k = arrive ? 0.55 : 0.14, amorti = arrive ? 0.2 : 0.62;
+      vx = vx * amorti + (tx - ox) * k; vy = vy * amorti + (ty - oy) * k;
+      ox += vx; oy += vy;
+      if (Math.hypot(tx - ox, ty - oy) < 3) arrive = true;
+      m.style.setProperty('--dx', ox.toFixed(1) + 'px');
+      m.style.setProperty('--dy', oy.toFixed(1) + 'px');
+      requestAnimationFrame(boucleEpingle);
+    };
+    requestAnimationFrame(boucleEpingle);
+    const sauterVers = el => {
+      if (el === epingle) return;
+      epingle = el; arrive = false;
+      corps.classList.remove('bondit'); void corps.offsetWidth; corps.classList.add('bondit');
+    };
     const centre = () => { const r = corps.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
     const auDefilement = () => {
       attente = false;
@@ -216,6 +243,7 @@
         const r = el.getBoundingClientRect();
         if (r.top < milieu + 60 && r.bottom > milieu - 60) trouve = el;
       });
+      sauterVers(trouve && trouve.matches('.carte, .projet-suivant') ? trouve : null);
       if (trouve && (trouve.matches('.carte, .projet-suivant'))) {
         if (cible !== trouve) { changerMode('regarde', trouve); const info = infoProjet(trouve); if (info) dire(info, 1600); }
         const r = trouve.getBoundingClientRect(), c = centre();
@@ -226,6 +254,7 @@
       reveil();
     };
     addEventListener('scroll', () => { if (!attente) { attente = true; requestAnimationFrame(auDefilement); } }, { passive: true });
+    setTimeout(auDefilement, 400);
 
     // Il regarde là où on touche, avec une petite onde
     addEventListener('pointerdown', e => {

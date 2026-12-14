@@ -442,9 +442,17 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
 document.querySelector('.bascule-mode')?.addEventListener('click', () => {
   const html = document.documentElement;
   const m = html.dataset.mode === 'jour' ? 'nuit' : 'jour';
-  html.classList.add('change-mode');
   const appliquer = () => { html.dataset.mode = m; try { localStorage.setItem('mode', m); } catch (e) {} };
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(appliquer);
-  else appliquer();
-  setTimeout(() => html.classList.remove('change-mode'), 700);
+  // Le bonhomme descend en tirant un store : la nouvelle ambiance se déroule du haut vers le bas
+  const store = document.querySelector('.store-perso');
+  if (document.startViewTransition && store && html.classList.contains('anim') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    store.classList.toggle('nuit', m === 'nuit'); store.classList.toggle('jour', m === 'jour');
+    html.classList.add('store');
+    const vt = document.startViewTransition(appliquer);
+    vt.finished.finally(() => html.classList.remove('store'));
+  } else {
+    html.classList.add('change-mode');
+    appliquer();
+    setTimeout(() => html.classList.remove('change-mode'), 700);
+  }
 });

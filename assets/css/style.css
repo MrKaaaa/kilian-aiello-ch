@@ -466,7 +466,10 @@ html.change-mode body, html.change-mode body * { transition: background-color .5
 .mascotte[data-mode] .m-moust-d, .mascotte.parle .m-moust-d { animation-duration: .5s; }
 .mascotte[data-mode="dort"] .m-moust-g, .mascotte[data-mode="dort"] .m-moust-d { animation: souffle 3s ease-in-out infinite; }
 @keyframes souffle { 50% { transform: scale(1.08, .9) translateY(1px); } }
-.m-zz { display: none; font: 700 13px var(--sans); fill: var(--texte); }
+.m-zz { display: none; font: 800 26px var(--sans); fill: var(--accent); stroke: #141414; stroke-width: 2.4px; paint-order: stroke; stroke-linejoin: round; }
+.m-zz text { transform-box: fill-box; transform-origin: center; opacity: 0; animation: zz 2.4s ease-in-out infinite; }
+.m-zz .z2 { font-size: 32px; animation-delay: .5s; }
+.m-zz .z3 { font-size: 40px; animation-delay: 1s; }
 .m-oeil { transform-box: fill-box; transform-origin: center; transition: transform .12s; }
 .m-pupille { transition: transform .18s ease-out; }
 .mascotte { position: fixed; left: 0; top: 0; z-index: 95; pointer-events: none; display: none; will-change: transform; transform: translate3d(var(--px, -200px), var(--py, -200px), 0); }
@@ -483,8 +486,11 @@ html.a-mascotte.souris .video iframe { cursor: auto !important; }
 .mascotte[data-humeur="oh"] .b-neutre, .mascotte[data-humeur="bisou"] .b-neutre, .mascotte[data-humeur="sourire"] .b-neutre { display: none; }
 .mascotte[data-humeur="oh"] .b-oh, .mascotte[data-humeur="bisou"] .b-bisou, .mascotte[data-humeur="sourire"] .b-sourire { display: inline; }
 .mascotte.cligne .m-oeil, .mascotte[data-mode="dort"] .m-oeil { transform: scaleY(.1); }
-.mascotte[data-mode="dort"] .m-zz { display: inline; animation: zz 2s ease-in-out infinite; }
-@keyframes zz { 50% { transform: translate(2px, -3px); opacity: .5; } }
+.mascotte[data-mode="dort"] .m-zz { display: inline; }
+@keyframes zz { 0% { opacity: 0; transform: translate(-6px, 8px) scale(.5) rotate(-10deg); } 25%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(8px, -10px) scale(1.1) rotate(8deg); } }
+/* Endormi : grands yeux fermés */
+.mascotte[data-mode="dort"] .m-oeil { transform: scale(1.6, .3); }
+.mascotte[data-mode="dort"] .m-eclat { display: none; }
 
 /* Modes */
 .mascotte[data-mode="regarde"] .m-corps { --t: 84px; }
@@ -503,9 +509,12 @@ html.a-mascotte.tactile .mascotte.cache .m-tete { transform: translateY(40px) sc
 html.a-mascotte.tactile .mascotte.cache { pointer-events: none; }
 
 /* Téléphone : compagnon posé en bas à droite, qu'on peut toucher */
-html.a-mascotte.tactile .mascotte { transform: none; left: auto; top: auto; right: calc(var(--marge) + 6px); bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px) + 26px); pointer-events: auto; }
+html.a-mascotte.tactile .mascotte { transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0); left: auto; top: auto; right: calc(var(--marge) + 6px); bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px) + 26px); pointer-events: auto; }
 html.a-mascotte.tactile .m-corps { --t: 54px; translate: 0 var(--bond, 0px); transition: translate .5s cubic-bezier(.3,1.6,.5,1), width .4s cubic-bezier(.3,1.5,.5,1), height .4s cubic-bezier(.3,1.5,.5,1), margin .4s cubic-bezier(.3,1.5,.5,1); }
-html.a-mascotte.tactile .mascotte[data-mode="regarde"] .m-corps { --t: 68px; }
+html.a-mascotte.tactile .mascotte[data-mode="regarde"] .m-corps { --t: 58px; }
+/* Saut en arc d'un projet à l'autre */
+html.a-mascotte.tactile .m-corps.bondit .m-tete { animation: bondit .6s cubic-bezier(.3,.9,.4,1); }
+@keyframes bondit { 0% { transform: none; } 20% { transform: scale(1.15, .85); } 50% { transform: translateY(-38px) rotate(-14deg) scale(.95, 1.08); } 82% { transform: scale(1.12, .88); } 100% { transform: none; } }
 html.a-mascotte.tactile .m-bulle { left: auto; right: calc(var(--t-bulle, 27px) + 2px); border-radius: 999px 999px 4px 999px; transform-origin: 100% 100%; }
 html.a-mascotte.tactile .mascotte.saute .m-corps { animation: saute-perso .7s cubic-bezier(.3,1.4,.5,1); }
 @keyframes saute-perso { 30% { translate: 0 -46px; rotate: -180deg; } 60% { translate: 0 -46px; rotate: -360deg; } }
@@ -554,3 +563,28 @@ html.rideau-entree.rideau-ouvre .rideau-perso { animation: perso-ouvre .55s cubi
 html.a-mascotte.tactile .mascotte { width: 54px; height: 54px; }
 html.a-mascotte.tactile .m-corps { left: auto; right: 0; top: auto; bottom: 0; margin: 0; }
 html.a-mascotte.tactile .m-bulle { top: -14px; right: calc(100% + 4px); left: auto; }
+
+/* ───────── Jour / nuit : le bonhomme tire un store du haut vers le bas ───────── */
+.store-perso { display: none; position: fixed; left: 50%; top: 0; z-index: 200; width: 96px; height: 96px; margin: -48px 0 0 -48px; pointer-events: none; }
+.store-perso .m-tete { position: static; }
+html.store .store-perso { display: block; view-transition-name: perso-store; }
+html.store body, html.store body * { transition: none !important; }
+html.store::view-transition-old(root) { animation: none; }
+html.store::view-transition-new(root) { animation: store-descend 1.05s cubic-bezier(.65,0,.35,1) both; }
+@keyframes store-descend { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+html.store::view-transition-group(perso-store) { z-index: 20; animation: perso-descend 1.05s cubic-bezier(.65,0,.35,1) both; }
+html.store::view-transition-old(perso-store) { animation: none; opacity: 0; }
+html.store::view-transition-new(perso-store) { animation: none; }
+@keyframes perso-descend {
+  from { transform: translate(calc(50vw - 48px), -48px); }
+  to { transform: translate(calc(50vw - 48px), calc(100vh - 48px)); }
+}
+/* Il se balance en tirant */
+html.store .store-perso .m-tete { animation: balance 1.05s ease-in-out both; }
+@keyframes balance { 0% { transform: rotate(0); } 25% { transform: rotate(-12deg) scale(1.05, .95); } 60% { transform: rotate(9deg); } 100% { transform: rotate(-3deg); } }
+
+/* Il s'endort en tirant la nuit, il ouvre grand les yeux en tirant le jour */
+.store-perso.nuit .m-oeil { transform: scale(1.6, .3); }
+.store-perso.nuit .m-eclat { display: none; }
+.store-perso.nuit .m-zz { display: inline; }
+.store-perso.jour .m-oeil { transform: scale(1.35); }
