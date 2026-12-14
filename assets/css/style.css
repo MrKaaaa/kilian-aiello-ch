@@ -453,7 +453,7 @@ html.change-mode body, html.change-mode body * { transition: background-color .5
 
 /* ═════════ Le bonhomme (curseur et compagnon) ═════════ */
 .m-peau { fill: var(--accent); }
-.m-cheveux { fill: #141414; }
+.m-meche { fill: none; stroke: #141414; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .m-contour { fill: none; stroke: #141414; stroke-width: 2.6; stroke-linejoin: round; }
 .m-iris { fill: #141414; }
 .m-eclat { fill: #fff; }
@@ -533,9 +533,11 @@ html.a-mascotte.tactile .mascotte.saute .m-corps { animation: saute-perso .7s cu
 .mascotte[data-mode="point"] .m-tete { filter: none; }
 .m-hote-point em { visibility: hidden; }
 /* Contact : clin d'œil et moustache qui se tortille */
-.mascotte[data-mode="contact"] .m-oeil-d, .mascotte.clin .m-oeil-d { animation: clin-oeil 1.8s ease-in-out infinite; }
-.mascotte.clin .m-oeil-d { animation-iteration-count: 1; animation-duration: .8s; }
-@keyframes clin-oeil { 0%, 45%, 75%, 100% { transform: none; } 52%, 66% { transform: scaleY(.1); } }
+.mascotte[data-mode="contact"] .m-oeil-d { animation: clin-oeil 2s linear infinite; }
+.mascotte.clin .m-oeil-d { animation: clin-vif .3s linear; }
+/* Clin d'œil vif : l'œil se ferme et se rouvre en un éclair */
+@keyframes clin-oeil { 0%, 10%, 19%, 100% { transform: none; } 13%, 15% { transform: scaleY(.1); } }
+@keyframes clin-vif { 0%, 100% { transform: none; } 35%, 55% { transform: scaleY(.1); } }
 .mascotte[data-mode="contact"] .m-moust-g, .mascotte.clin .m-moust-g { animation: tortille-g .9s ease-in-out infinite; }
 .mascotte[data-mode="contact"] .m-moust-d, .mascotte.clin .m-moust-d { animation: tortille-d .9s ease-in-out infinite; }
 @keyframes tortille-g { 0%, 100% { transform: none; } 30% { transform: rotate(14deg) translateY(-1px); } 60% { transform: rotate(-4deg); } }
@@ -559,7 +561,7 @@ html.rideau-entree.rideau-ouvre .rideau-perso { animation: perso-ouvre .55s cubi
 @keyframes perso-ouvre { from { transform: translateX(-60px) rotate(-10deg); } to { transform: translateX(calc(100vw + 60px)) rotate(-10deg); } }
 @media (prefers-reduced-motion: reduce) { .rideau { display: none; } }
 .rideau-perso { width: 120px; height: 120px; margin: -60px 0 0 -60px; }
-.rideau-perso .m-contour { stroke: #fff; stroke-width: 3.2; }
+.rideau-perso .m-contour, .rideau-perso .m-meche { stroke: #fff; stroke-width: 3.2; }
 html.a-mascotte.tactile .mascotte { width: 54px; height: 54px; }
 html.a-mascotte.tactile .m-corps { left: auto; right: 0; top: auto; bottom: 0; margin: 0; }
 html.a-mascotte.tactile .m-bulle { top: -14px; right: calc(100% + 4px); left: auto; }
