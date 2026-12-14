@@ -251,6 +251,10 @@
         const r = el.getBoundingClientRect();
         if (r.top < milieu + 60 && r.bottom > milieu - 60) trouve = el;
       });
+      // En bas de page, le contact passe avant le dernier projet : il se décroche pour parler du mail
+      const pied = document.querySelector('.pied');
+      const enBas = innerHeight + scrollY > document.documentElement.scrollHeight - 160;
+      if (pied && (enBas || pied.getBoundingClientRect().top < innerHeight * 0.6)) trouve = pied;
       sauterVers(trouve && trouve.matches('.carte, .projet-suivant') ? trouve : null);
       if (trouve && (trouve.matches('.carte, .projet-suivant'))) {
         if (cible !== trouve) { changerMode('regarde', trouve); const info = infoProjet(trouve); if (info) dire(info, 1600); }
