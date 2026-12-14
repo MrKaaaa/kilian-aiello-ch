@@ -585,3 +585,6 @@ img, video, .carte-image, .galerie-item, .visionneuse { -webkit-touch-callout: n
 @keyframes tournis { 0% { transform: rotate(0); } 25% { transform: rotate(-22deg) scale(1.08, .92); } 50% { transform: rotate(16deg); } 75% { transform: rotate(-8deg); } 100% { transform: none; } }
 @keyframes roule-g { 0% { transform: translate(0, -2px); } 25% { transform: translate(2px, 0); } 50% { transform: translate(0, 2px); } 75% { transform: translate(-2px, 0); } 100% { transform: translate(0, -2px); } }
 @keyframes roule-d { 0% { transform: translate(0, 2px); } 25% { transform: translate(-2px, 0); } 50% { transform: translate(0, -2px); } 75% { transform: translate(2px, 0); } 100% { transform: translate(0, 2px); } }
+
+/* En entrant dans une vidéo lancée : le point rétrécit et s'efface */
+.mascotte.cache[data-mode="fond"] .m-corps { transform: scale(0); opacity: 0; transition: transform .25s ease-in, opacity .25s; }

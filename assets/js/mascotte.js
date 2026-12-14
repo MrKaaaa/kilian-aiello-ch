@@ -198,7 +198,15 @@
       if (m.classList.contains('cache')) { m.classList.remove('cache'); if (!vu) { x = px; y = py; vu = true; } }
       reveil();
     }, { passive: true });
-    document.documentElement.addEventListener('mouseleave', () => { m.classList.add('cache'); dire(phrase('depart', 'À plus !'), 800); });
+    // Une vidéo lancée est un cadre à part (YouTube / Vimeo) : la page ne voit plus la souris dedans.
+    // En y entrant, il devient le petit point puis s'efface, la souris normale prend le relais ; il revient en sortant.
+    const dansVideo = () => [...document.querySelectorAll('.video.en-lecture')].some(v => { const r = v.getBoundingClientRect(); return px >= r.left - 2 && px <= r.right + 2 && py >= r.top - 2 && py <= r.bottom + 2; });
+    document.documentElement.addEventListener('mouseleave', e => {
+      // Chrome envoie aussi ce signal en sortant d'une vidéo : on ne l'écoute que si la souris quitte vraiment la fenêtre
+      if (e.relatedTarget || dansVideo()) return;
+      m.classList.add('cache');
+      dire(phrase('depart', 'À plus !'), 800);
+    });
     document.documentElement.addEventListener('mouseenter', () => m.classList.remove('cache'));
 
     // Les liens côte à côte (menu, catégories, bas de page) forment un groupe : dans les espaces entre eux,
@@ -207,7 +215,7 @@
     document.addEventListener('pointerover', e => {
       const el = e.target;
       if (html.classList.contains('visionneuse-ouverte')) { changerMode('fond', null); return; }
-      if (el.closest && el.closest('.video.en-lecture')) { changerMode('', null); return; }
+      if (el.closest && el.closest('.video.en-lecture')) { changerMode('fond', null); m.classList.add('cache'); return; }
       if (mode === 'fond' && cible && el.closest && !el.closest(SEL.fond)) {
         const g = el.closest(GROUPES);
         if (g && g === cible.closest(GROUPES)) return;
@@ -247,8 +255,8 @@
         voile.remove(); v.classList.add('en-lecture');
         changerMode('', null); dire(''); m.classList.add('cache');
       });
-      v.addEventListener('mouseleave', () => { if (v.classList.contains('en-lecture')) m.classList.remove('cache'); });
-      v.addEventListener('mouseenter', () => { if (v.classList.contains('en-lecture')) m.classList.add('cache'); });
+      v.addEventListener('mouseleave', () => { if (v.classList.contains('en-lecture')) { m.classList.remove('cache'); changerMode('', null); } });
+      v.addEventListener('mouseenter', () => { if (v.classList.contains('en-lecture')) { changerMode('fond', null); dire(''); m.classList.add('cache'); } });
     });
     reveil();
   } else {
