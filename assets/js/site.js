@@ -51,6 +51,38 @@ if (hv) {
   }
 }
 
+// Vidéo de bannière des projets : se lance en boucle au survol de la vignette
+// (sur téléphone : quand la vignette est bien visible à l'écran).
+{
+  const vids = [...document.querySelectorAll('.carte-video')];
+  const c = navigator.connection || {};
+  const lente = c.saveData || /(^|-)2g|3g/.test(c.effectiveType || '');
+  const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lancer = v => {
+    if (!v.src) {
+      v.src = v.dataset.src;
+      v.addEventListener('playing', () => v.classList.add('joue'));
+      v.addEventListener('pause', () => v.classList.remove('joue'));
+    }
+    v.play().catch(() => {});
+  };
+  const arreter = v => { v.pause(); };
+  if (vids.length && !lente && !calme) {
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      vids.forEach(v => {
+        const a = v.closest('a');
+        a.addEventListener('pointerenter', () => lancer(v));
+        a.addEventListener('pointerleave', () => arreter(v));
+      });
+    } else if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        e.isIntersecting ? lancer(e.target) : arreter(e.target);
+      }), { threshold: 0.75 });
+      vids.forEach(v => io.observe(v));
+    }
+  }
+}
+
 // Filtrage des catégories sur place : pas de rechargement, pas de retour en haut,
 // mais l'adresse change (kilian-aiello.ch/musique…) pour rester partageable.
 const donneesEl = document.getElementById('donnees-rubriques');
@@ -87,7 +119,7 @@ if (donneesEl) {
       acc.hidden = !(r && r.accroche); acc.querySelector('em').textContent = r ? r.accroche : '';
       const txt = entete.querySelector('.rubrique-texte');
       txt.hidden = !(r && r.texte.trim()); txt.innerHTML = r ? r.texte : '';
-      entete.querySelector('.rub-mail').href = 'mailto:' + entete.dataset.email + '?subject=' + encodeURIComponent('Demande : ' + titre);
+      entete.querySelector('.rub-mail').href = 'mailto:' + entete.dataset.email + '?subject=' + encodeURIComponent((entete.dataset.objet || 'Demande : ') + titre);
     }
     if (window.__teinteRubrique) window.__teinteRubrique(r ? r.couleur : '');
     document.title = r ? r.titre + ' · ' + titreSite : (entete ? 'Travaux · ' + titreSite : document.title);
@@ -190,7 +222,7 @@ if (curseur && matchMedia('(hover: hover) and (pointer: fine)').matches) {
   document.addEventListener('pointerover', e => {
     const cible = e.target.closest('.carte a, .projet-suivant, .galerie-item');
     if (cible) {
-      texte.textContent = cible.closest('.galerie-item') ? 'Agrandir' : (cible.querySelector('.badge-lecture') ? 'Lire' : 'Voir');
+      texte.textContent = cible.closest('.galerie-item') ? 'Agrandir' : 'Voir';
       curseur.classList.add('actif');
     } else {
       curseur.classList.remove('actif');

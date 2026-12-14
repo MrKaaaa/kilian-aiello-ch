@@ -1,4 +1,5 @@
-{%- if site.en_construction and jekyll.environment != "beta" -%}{% include construction.html %}{%- else -%}
+{%- assign chantier = site.data.publication.en_construction -%}{%- if chantier == nil -%}{%- assign chantier = site.en_construction -%}{%- endif -%}
+{%- if chantier and jekyll.environment != "beta" -%}{% include construction.html %}{%- else -%}
 <!DOCTYPE html>
 <html lang="{{ site.lang }}">
 <head>
@@ -15,7 +16,7 @@
 <body class="{{ page.classe_body | default: layout.classe_body }}" style="--accent: {{ site.data.style.couleur_signature | default: '#EB3F1C' }};{% if page.couleur %} --teinte: {{ page.couleur }};{% endif %}"{% if site.data.style.teinte_projets != false %} data-teintes{% endif %}>
   <header class="entete">
     <a class="logo" href="{{ '/' | relative_url }}" aria-label="Accueil, {{ site.title }}">{{ site.title }}<em>.</em></a>
-    <span class="entete-sous"><em>{{ site.sous_titre }}</em></span>
+    <span class="entete-sous"><em>{{ site.data.textes.sous_titre | default: site.sous_titre }}</em></span>
     <nav class="nav">
       <a href="{{ '/' | relative_url }}"{% if page.url == "/" %} class="actif"{% endif %}>Accueil</a>
       <a href="{{ '/' | relative_url }}#travaux"{% if page.collection == "projets" %} class="actif"{% endif %}>Travaux</a>
@@ -31,7 +32,7 @@
   </main>
 
   <footer class="pied">
-    <p class="pied-appel">Un projet<em>&nbsp;en tête&nbsp;?</em></p>
+    <p class="pied-appel">{{ site.data.textes.pied.appel }}<em>{{ site.data.textes.pied.appel_italique | replace: " ", "&nbsp;" }}</em></p>
     <a class="pied-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
     <div class="pied-bas">
       <span>© {{ site.time | date: "%Y" }} {{ site.title }}</span>

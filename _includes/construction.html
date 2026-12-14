@@ -39,13 +39,13 @@
     {% if acc.video and acc.video != "" %}<video class="hero-media hero-video" data-src="{{ acc.video | relative_url }}"{% if acc.video_sur_telephone %} data-telephone{% endif %} muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
 
     <div class="chantier-haut">
-      <span class="chantier-pastille">Nouveau site en préparation</span>
+      <span class="chantier-pastille">{{ site.data.textes.construction.pastille }}</span>
       <span>{{ site.data.contact.lieu }}</span>
     </div>
 
     <div>
       <h1 class="hero-texte-chantier">Kilian<br>Aiello<em>.</em></h1>
-      <p class="chantier-sous"><em>{{ site.sous_titre }}.</em> Mon portfolio arrive très bientôt.</p>
+      <p class="chantier-sous"><em>{{ site.data.textes.sous_titre | default: site.sous_titre }}.</em> {{ site.data.textes.construction.phrase }}</p>
     </div>
 
     <div class="chantier-bas">

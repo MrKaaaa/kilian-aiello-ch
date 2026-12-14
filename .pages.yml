@@ -57,10 +57,19 @@ content:
       - name: couverture
         label: Image de couverture
         type: image
-        description: Vignette sur l'accueil et grande image en haut du projet. Réduite automatiquement si elle est trop grande.
+        required: true
+        description: Vignette sur l'accueil et grande image en haut du projet (obligatoire, même avec une vidéo de bannière). Réduite automatiquement si elle est trop grande.
         options:
           media: photos
           maxsize: 20MB
+      - name: video_banniere
+        label: Vidéo de bannière (facultatif)
+        type: file
+        description: "Extrait muet de 5 à 15 secondes en .mp4. Il tourne en boucle en haut du projet, et dans la liste des travaux quand on passe la souris sur la vignette. L'image de couverture reste obligatoire : elle s'affiche avant la vidéo. Compressée automatiquement après l'envoi."
+        options:
+          media: videos
+          extensions: [mp4]
+          maxsize: 90MB
       - name: photos
         label: Photos de la galerie
         type: image
@@ -154,6 +163,16 @@ content:
         type: text
         description: "1 à 2 phrases (160 caractères max). Vide = accroche + texte de présentation."
 
+  - name: publication
+    label: Publication
+    type: file
+    path: _data/publication.yml
+    fields:
+      - name: en_construction
+        label: Site en construction
+        type: boolean
+        description: "Coché = le public voit la page « Nouveau site en préparation ». Décoche et enregistre pour mettre le vrai site en ligne (1 à 2 minutes)."
+
   - name: accueil
     label: Accueil
     type: file
@@ -177,6 +196,73 @@ content:
         label: Lire aussi la vidéo sur téléphone
         type: boolean
         description: Désactivé = l'image de repli s'affiche sur téléphone (plus rapide, moins de données).
+
+  - name: textes
+    label: Textes du site
+    type: file
+    path: _data/textes.yml
+    fields:
+      - name: sous_titre
+        label: Sous-titre (sous ton nom, en haut des pages)
+        type: string
+      - name: accueil
+        label: Accueil
+        type: object
+        fields:
+          - { name: a_la_une, label: "Mention du projet à la une", type: string }
+          - { name: apropos_etiquette, label: "Étiquette du paragraphe de présentation", type: string }
+          - { name: apropos, label: "Paragraphe de présentation", type: text, description: "Mets des *étoiles* autour des mots à écrire en italique." }
+          - { name: titre_travaux, label: "Titre de la liste des travaux", type: string }
+          - { name: defiler, label: "Texte de la flèche pour défiler", type: string }
+      - name: services
+        label: Page Services
+        type: object
+        fields:
+          - { name: titre, label: "Titre", type: string }
+          - { name: titre_italique, label: "Suite du titre, en italique", type: string }
+          - { name: chapeau, label: "Phrase d’introduction", type: text, description: "Mets des *étoiles* autour des mots à écrire en italique." }
+          - { name: bouton, label: "Bouton en bas de page", type: string }
+      - name: contact
+        label: Page Contact
+        type: object
+        fields:
+          - { name: titre, label: "Titre", type: string }
+          - { name: titre_italique, label: "Suite du titre, en italique", type: string }
+          - { name: chapeau, label: "Phrase d’introduction", type: text, description: "Mets des *étoiles* autour des mots à écrire en italique." }
+          - { name: base_en, label: "Libellé devant ta région", type: string }
+      - name: categories
+        label: Pages des catégories
+        type: object
+        fields:
+          - { name: titre_projets, label: "Titre de la liste des projets", type: string }
+          - { name: bouton, label: "Bouton de contact", type: string }
+          - { name: objet_mail, label: "Début de l’objet du mail", type: string, description: "Suivi du nom de la catégorie, ex. « Demande : Mariage »." }
+          - { name: aucun_projet, label: "Message quand une catégorie est vide", type: string }
+          - { name: voir_tout, label: "Lien vers tous les travaux", type: string }
+      - name: projet
+        label: Pages des projets
+        type: object
+        fields:
+          - { name: suivant, label: "Lien vers le projet suivant", type: string }
+      - name: pied
+        label: Bas de page
+        type: object
+        fields:
+          - { name: appel, label: "Phrase au-dessus de ton email", type: string }
+          - { name: appel_italique, label: "Suite, en italique", type: string }
+      - name: construction
+        label: Page « en construction »
+        type: object
+        fields:
+          - { name: pastille, label: "Pastille en haut", type: string }
+          - { name: phrase, label: "Phrase sous le sous-titre", type: string }
+      - name: page_introuvable
+        label: Page introuvable (erreur 404)
+        type: object
+        fields:
+          - { name: titre, label: "Titre", type: string }
+          - { name: texte, label: "Texte", type: text, description: "Mets des *étoiles* autour des mots à écrire en italique." }
+          - { name: bouton, label: "Bouton", type: string }
 
   - name: style
     label: Style

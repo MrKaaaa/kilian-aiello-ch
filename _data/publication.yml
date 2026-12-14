@@ -1,0 +1,3 @@
+# Modifiable depuis le CMS, rubrique « Publication ».
+# true = le public voit la page « en construction » ; false = le vrai site est en ligne.
+en_construction: true

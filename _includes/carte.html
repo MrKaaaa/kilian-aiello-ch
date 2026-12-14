@@ -6,7 +6,7 @@
   <a href="{{ include.projet.url | replace: 'index.html', '' | relative_url }}">
     <div class="carte-image">
       {% if couv %}<img src="{{ couv | relative_url }}" alt="{{ include.projet.title | escape }}" loading="lazy">{% endif %}
-      {% if cat == "video" %}<span class="badge-lecture" aria-hidden="true"></span>{% endif %}
+      {% if include.projet.video_banniere and include.projet.video_banniere != "" %}<video class="carte-video" data-src="{{ include.projet.video_banniere | relative_url }}" muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
     </div>
     <div class="carte-texte">
       <h3>{{ include.projet.title }}</h3>

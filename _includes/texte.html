@@ -1,0 +1,2 @@
+{%- comment -%} Texte court du CMS : *italique* autorisé, sans paragraphe autour. {%- endcomment -%}
+{{- include.t | markdownify | remove: "<p>" | remove: "</p>" | strip -}}

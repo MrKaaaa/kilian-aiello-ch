@@ -5,4 +5,4 @@ noindex: true
 sitemap: false
 permalink: /404.html
 ---
-<section class="page"><h1>Page introuvable</h1><p class="chapeau">Cette page n'existe pas ou plus.</p><a class="bouton" href="{{ '/' | relative_url }}">Retour aux travaux</a></section>
+{% assign tx = site.data.textes.page_introuvable %}<section class="page"><h1>{{ tx.titre }}</h1><p class="chapeau">{% include texte.html t=tx.texte %}</p><a class="bouton" href="{{ '/' | relative_url }}">{{ tx.bouton }}</a></section>

@@ -5,8 +5,9 @@ permalink: /services/
 ---
 <section class="page">
   <span class="etiquette">(Services)</span>
-  <h1>Ce que je fais<em>, pour vous.</em></h1>
-  <p class="chapeau">Besoin d'images pour un projet ? J'interviens sur tout ou partie de la chaîne, <em>du tournage au montage final.</em></p>
+  {% assign tx = site.data.textes.services %}
+  <h1>{{ tx.titre }}<em>{{ tx.titre_italique }}</em></h1>
+  <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
   <ol class="services">
     {% for s in site.data.services.liste %}
     <li>
@@ -16,5 +17,5 @@ permalink: /services/
     </li>
     {% endfor %}
   </ol>
-  <a class="bouton" href="{{ '/contact/' | relative_url }}">Parler de votre projet →</a>
+  <a class="bouton" href="{{ '/contact/' | relative_url }}">{{ tx.bouton }}</a>
 </section>

@@ -19,4 +19,4 @@
     {%- if dedans -%}{% include carte.html projet=p grande=grande %}{%- else -%}{% include carte.html projet=p cachee=true %}{%- endif -%}
   {%- endfor -%}
 </ul>
-<p class="vide"{% if n_visibles > 0 %} hidden{% endif %}>Les projets arrivent bientôt. En attendant, <a href="{{ '/' | relative_url }}" data-rubrique="">voir tous mes travaux</a>.</p>
+<p class="vide"{% if n_visibles > 0 %} hidden{% endif %}>{{ site.data.textes.categories.aucun_projet }} <a href="{{ '/' | relative_url }}" data-rubrique="">{{ site.data.textes.categories.voir_tout }}</a>.</p>
