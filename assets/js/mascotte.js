@@ -55,8 +55,10 @@
     fond: '.lien-insta, .lien-insta-contact, a[href*="instagram.com"], .bascule-mode, .menu-bouton, .nav a, .filtre, .pied-liens a, .lien-rubrique, .chantier-liens a, .hero-une, .vide a, .projet-texte a, .rubrique-texte a, .badge-beta',
   };
   const TAILLES = { regarde: 84, zoom: 70, contact: 64, tele: 58 };
-  const PHRASES_CONTACT = ['Écris-moi !', 'On en parle ?', 'Promis je réponds vite', 'Un café ?'];
   const hasard = l => l[Math.floor(Math.random() * l.length)];
+  // Ses phrases viennent du CMS (🧩 Textes communs → 🧡 Phrases du bonhomme) ; une au hasard s'il y en a plusieurs
+  const PHRASES = window.BONHOMME || {};
+  const phrase = (cle, defaut) => { const v = PHRASES[cle]; const l = (Array.isArray(v) ? v : [v]).filter(x => x && String(x).trim()); return l.length ? String(hasard(l)) : defaut; };
   // Une info sur le projet (rôle, client ou année), écrite sur la vignette
   const infoProjet = el => { const a = el && (el.matches('a') ? el : el.querySelector('a')); return (a && a.dataset.info) || ''; };
   // Clin d'œil
@@ -81,10 +83,10 @@
     m.style.setProperty('--t-bulle', (t / 2) + 'px');
     humeur(nouveau === 'regarde' || nouveau === 'zoom' || nouveau === 'tele' ? 'oh' : nouveau === 'contact' ? 'bisou' : '');
     if (nouveau === 'regarde') dire(infoProjet(el));
-    else if (nouveau === 'zoom') dire('Zoom');
-    else if (nouveau === 'contact') dire(hasard(PHRASES_CONTACT));
-    else if (nouveau === 'tele') dire('Popcorn ?');
-    else if (nouveau === 'fleche') dire('Par là ↓');
+    else if (nouveau === 'zoom') dire(phrase('photo', 'Zoom'));
+    else if (nouveau === 'contact') dire(phrase('contact', 'Écris-moi !'));
+    else if (nouveau === 'tele') dire(phrase('video', 'Popcorn ?'));
+    else if (nouveau === 'fleche') dire(phrase('fleche', 'Par là ↓'));
     else dire('');
   };
 
@@ -104,7 +106,7 @@
   // S'endort si rien ne bouge
   let minuterieDodo;
   const reveil = () => {
-    if (mode === 'dort') { changerMode(''); dire('Hein ?', 900); }
+    if (mode === 'dort') { changerMode(''); dire(phrase('reveil', 'Hein ?'), 900); }
     clearTimeout(minuterieDodo);
     minuterieDodo = setTimeout(() => { if (!mode) changerMode('dort'); }, souris ? 9000 : 12000);
   };
@@ -180,7 +182,7 @@
       if (m.classList.contains('cache')) { m.classList.remove('cache'); if (!vu) { x = px; y = py; vu = true; } }
       reveil();
     }, { passive: true });
-    document.documentElement.addEventListener('mouseleave', () => { m.classList.add('cache'); dire('À plus !', 800); });
+    document.documentElement.addEventListener('mouseleave', () => { m.classList.add('cache'); dire(phrase('depart', 'À plus !'), 800); });
     document.documentElement.addEventListener('mouseenter', () => m.classList.remove('cache'));
 
     document.addEventListener('pointerover', e => {
@@ -249,7 +251,7 @@
         const r = trouve.getBoundingClientRect(), c = centre();
         regarder(r.left + r.width / 2 - c.x, r.top + r.height / 2 - c.y, 3.6);
       } else if (trouve && trouve.matches('.pied, .contact-mail')) {
-        if (mode !== 'contact') { changerMode('contact', trouve); dire(hasard(PHRASES_CONTACT), 1800); clin(); }
+        if (mode !== 'contact') { changerMode('contact', trouve); dire(phrase('contact', 'Écris-moi !'), 1800); clin(); }
       } else if (mode === 'regarde' || mode === 'contact') changerMode('', null);
       reveil();
     };
@@ -265,8 +267,8 @@
       o.style.left = e.clientX + 'px'; o.style.top = e.clientY + 'px';
       document.body.appendChild(o); setTimeout(() => o.remove(), 560);
       const lien = e.target.closest('a, button');
-      if (lien && lien.matches('a[href*="instagram.com"]')) dire('Insta !', 900);
-      else if (lien && lien.matches(SEL.contact)) { dire('Yes !', 900); humeur('bisou'); clin(); }
+      if (lien && lien.matches('a[href*="instagram.com"]')) dire(phrase('insta', 'Insta !'), 900);
+      else if (lien && lien.matches(SEL.contact)) { dire(phrase('contact_tap', 'Yes !'), 900); humeur('bisou'); clin(); }
       reveil();
     }, { passive: true });
 
@@ -276,13 +278,13 @@
       if (mode === 'dort') {
         changerMode('', null); reveil();
         corps.classList.remove('bondit'); void corps.offsetWidth; corps.classList.add('bondit');
-        dire(hasard(['Hein ?! Je dormais pas', 'Quoi ? Où ?', 'Oups, réveillé !']), 1400);
+        dire(phrase('reveil_tap', 'Quoi ? Où ?'), 1400);
         return;
       }
       reveil();
       m.classList.remove('saute'); void m.offsetWidth; m.classList.add('saute');
-      if (scrollY > innerHeight) { dire('Hop, en haut !', 1200); setTimeout(() => scrollTo({ top: 0, behavior: 'smooth' }), 250); }
-      else dire(hasard(['Salut !', 'Hé !', 'Bonne visite', 'Ça chatouille']), 1100);
+      if (scrollY > innerHeight) { dire(phrase('en_haut', 'Hop, en haut !'), 1200); setTimeout(() => scrollTo({ top: 0, behavior: 'smooth' }), 250); }
+      else dire(phrase('tap', 'Salut !'), 1100);
     });
     // Menu ouvert : il s'éclipse en douceur, et revient quand le menu se ferme (croix ou tap dans le vide)
     new MutationObserver(() => m.classList.toggle('cache', document.body.classList.contains('menu-ouvert'))).observe(document.body, { attributes: true, attributeFilter: ['class'] });

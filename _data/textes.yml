@@ -16,6 +16,18 @@ page_introuvable:
   titre: Page introuvable
   texte: Cette page n'existe pas ou plus.
   bouton: Retour aux travaux
+bonhomme:
+  contact: ['Écris-moi !', 'On en parle ?', 'Promis je réponds vite', 'Un café ?']
+  contact_tap: ['Yes !']
+  photo: ['Zoom']
+  video: ['Popcorn ?']
+  fleche: ['Par là ↓']
+  insta: ['Insta !']
+  reveil: ['Hein ?']
+  reveil_tap: ['Hein ?! Je dormais pas', 'Quoi ? Où ?', 'Oups, réveillé !']
+  depart: ['À plus !']
+  tap: ['Salut !', 'Hé !', 'Bonne visite', 'Ça chatouille']
+  en_haut: ['Hop, en haut !']
 construction:
   pastille: Nouveau site en préparation
   phrase: Mon portfolio arrive très bientôt.

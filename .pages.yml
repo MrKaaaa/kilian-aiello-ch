@@ -95,6 +95,10 @@ content:
         label: Mon rôle
         type: string
         description: "Ex. : Réalisation, cadrage, montage"
+      - name: bulle
+        label: "Ce que dit le bonhomme sur ce projet (facultatif)"
+        type: string
+        description: "Sa bulle quand on survole la vignette. Laisse vide pour « premier rôle + pour + client » (ex. : Réalisation pour Artiste)."
       - name: fond
         label: Couleur de fond de la page (facultatif)
         type: string
@@ -298,6 +302,22 @@ content:
           - { name: titre, label: Titre, type: string }
           - { name: texte, label: Texte, type: text, description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras." }
           - { name: bouton, label: Bouton, type: string }
+      - name: bonhomme
+        label: "🧡 Phrases du bonhomme"
+        type: object
+        description: "Ce qu'il dit dans sa bulle. Plusieurs phrases sur une ligne = il en choisit une au hasard."
+        fields:
+          - { name: contact, label: "Sur ton email et les boutons de contact", type: string, list: true }
+          - { name: contact_tap, label: "Quand on touche ton email (téléphone)", type: string, list: true }
+          - { name: photo, label: "Sur une photo d'un projet (zoom)", type: string, list: true }
+          - { name: video, label: "Sur une vidéo", type: string, list: true }
+          - { name: fleche, label: "Sur la flèche pour défiler", type: string, list: true }
+          - { name: insta, label: "Quand on touche Instagram (téléphone)", type: string, list: true }
+          - { name: reveil, label: "Quand il se réveille", type: string, list: true }
+          - { name: reveil_tap, label: "Quand on le réveille en le touchant (téléphone)", type: string, list: true }
+          - { name: depart, label: "Quand la souris quitte la page (ordinateur)", type: string, list: true }
+          - { name: tap, label: "Quand on le touche (téléphone)", type: string, list: true }
+          - { name: en_haut, label: "Quand on le touche loin en bas : il remonte en haut", type: string, list: true }
       - name: construction
         label: "Page « en construction »"
         type: object

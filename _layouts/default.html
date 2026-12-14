@@ -62,6 +62,7 @@
   <div class="rideau" aria-hidden="true"><div class="rideau-perso">{% include mascotte-svg.html id="r" %}</div></div>
   <script type="speculationrules">{"prerender": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/assets/*"}}]}, "eagerness": "moderate"}]}</script>
   <script src="{{ '/assets/js/site.js' | relative_url }}" defer></script>
+  <script>window.BONHOMME = {{ site.data.textes.bonhomme | jsonify }};</script>
   <script src="{{ '/assets/js/mascotte.js' | relative_url }}" defer></script>
 </body>
 </html>
