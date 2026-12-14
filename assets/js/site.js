@@ -224,7 +224,14 @@ if (animOK && medias.length) {
 // ═════════ Couleur : le fond prend la teinte du projet survolé (ou visible sur téléphone) ═════════
 const corps = document.body;
 let teinteBase = corps.style.getPropertyValue('--teinte').trim();
+// Fond ↔ couleur : rapide ; couleur ↔ couleur : lent et doux
+let teinteActuelle = teinteBase;
 const poserTeinte = c => {
+  c = c || '';
+  if (c === teinteActuelle) return;
+  const versFond = !c || c === teinteBase, depuisFond = !teinteActuelle || teinteActuelle === teinteBase;
+  corps.style.transitionDuration = (versFond || depuisFond) ? '.55s' : '1.6s';
+  teinteActuelle = c;
   if (c) corps.style.setProperty('--teinte', c); else corps.style.removeProperty('--teinte');
 };
 window.__teinteRubrique = c => { teinteBase = c || ''; poserTeinte(teinteBase); };
