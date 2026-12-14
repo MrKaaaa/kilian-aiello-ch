@@ -1,26 +1,11 @@
 <svg class="m-tete" viewBox="0 0 100 100" aria-hidden="true">
-  <defs><clipPath id="m-rond{{ include.id }}"><circle cx="50" cy="50" r="47"/></clipPath></defs>
   <circle class="m-peau" cx="50" cy="50" r="47"/>
-  <g clip-path="url(#m-rond{{ include.id }})">
-    <ellipse class="m-joue" cx="22" cy="66" rx="8" ry="5"/>
-    <ellipse class="m-joue" cx="78" cy="66" rx="8" ry="5"/>
-    <path class="m-barbe" d="M14 66 C20 92 80 92 86 66 C80 84 20 84 14 66Z"/>
-    <path class="m-cheveux" d="M3 64 C-1 24 22 1 50 1 C80 1 102 22 97 64 C94 55 91 44 87 37 C81 43 74 44 68 35 C63 43 56 44 51 33 C46 43 38 43 33 35 C28 43 21 43 15 37 C11 45 7 55 3 64Z"/>
+  <g class="m-oeil m-oeil-g"><circle class="m-pupille" cx="33" cy="45" r="5"/></g>
+  <g class="m-oeil m-oeil-d"><circle class="m-pupille" cx="67" cy="45" r="5"/></g>
+  <g class="m-lunettes" fill="none" stroke-width="3.2" stroke-linejoin="round">
+    <rect x="17" y="31" width="31" height="27" rx="9"/><rect x="52" y="31" width="31" height="27" rx="9"/>
+    <path d="M48 41 Q50 38.5 52 41"/>
   </g>
-  <g class="m-oeil m-oeil-g"><circle class="m-pupille" cx="33" cy="53" r="4.3"/></g>
-  <g class="m-oeil m-oeil-d"><circle class="m-pupille" cx="67" cy="53" r="4.3"/></g>
-  <g class="m-lunettes" fill="none" stroke-width="1.7">
-    <rect x="18" y="41" width="29" height="23" rx="7"/><rect x="53" y="41" width="29" height="23" rx="7"/>
-    <path d="M47 47 Q50 44.5 53 47M18 47 L9 44M82 47 L91 44"/>
-    <path class="m-reflet" d="M23 45 L27 45" stroke-linecap="round"/><path class="m-reflet" d="M58 45 L62 45" stroke-linecap="round"/>
-  </g>
-  <path class="m-moustache" d="M37 71 C42 66 47 67 50 69 C53 67 58 66 63 71 C57 70 53 71 50 72 C47 71 43 70 37 71Z"/>
-  <g class="m-bouches" fill="none" stroke-width="2.6" stroke-linecap="round">
-    <path class="m-bouche b-neutre" d="M44 78 Q50 81 56 78"/>
-    <path class="m-bouche b-sourire" d="M40 76 Q50 86 60 76"/>
-    <ellipse class="m-bouche b-oh" cx="50" cy="79" rx="4" ry="5"/>
-    <path class="m-bouche b-bisou" d="M47 76 Q53 78 48 80 Q54 82 47 84"/>
-    <path class="m-bouche b-effort" d="M42 79 L46 76 L50 79 L54 76 L58 79"/>
-  </g>
+  <path class="m-moustache" d="M30 72 C36 63 45 63 50 67 C55 63 64 63 70 72 C62 69 56 70 50 72 C44 70 38 69 30 72Z"/>
   <g class="m-zz"><text x="92" y="16">z</text><text x="104" y="2">z</text></g>
 </svg>
