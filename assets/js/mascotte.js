@@ -179,7 +179,7 @@
     requestAnimationFrame(boucle);
 
     // Souris secouée très vite : il a le tournis (tête qui tourne, yeux qui roulent) et sort une phrase drôle
-    let traces = [], dernierVertige = -1e9, dernierePhraseV = '';
+    let traces = [], tours = [], capPrec = null, dernierVertige = -1e9, dernierePhraseV = '';
     const vertige = () => {
       if (document.body.classList.contains('page-perdu')) return;
       const t = performance.now();
@@ -197,7 +197,20 @@
       const t = e.timeStamp;
       if (traces.length) { const d = traces[traces.length - 1]; traces.push({ t, l: d.l + Math.hypot(e.clientX - px, e.clientY - py) }); } else traces.push({ t, l: 0 });
       while (traces.length && t - traces[0].t > 450) traces.shift();
-      if (traces.length > 4 && traces[traces.length - 1].l - traces[0].l > 2000) { traces = []; vertige(); }
+      if (traces.length > 4 && traces[traces.length - 1].l - traces[0].l > 2000) { traces = []; tours = []; vertige(); }
+      // Tourner en rond : on additionne les virages de la souris, environ deux tours complets en 1,6 s suffisent
+      const seg = Math.hypot(e.clientX - px, e.clientY - py);
+      if (seg > 3) {
+        const cap = Math.atan2(e.clientY - py, e.clientX - px);
+        if (capPrec !== null) {
+          let da = cap - capPrec;
+          if (da > Math.PI) da -= 2 * Math.PI; else if (da < -Math.PI) da += 2 * Math.PI;
+          tours.push({ t, da });
+        }
+        capPrec = cap;
+      }
+      while (tours.length && t - tours[0].t > 1600) tours.shift();
+      if (Math.abs(tours.reduce((a, b) => a + b.da, 0)) > Math.PI * 3.6) { tours = []; traces = []; vertige(); }
       px = e.clientX; py = e.clientY;
       if (m.classList.contains('cache')) { m.classList.remove('cache'); if (!vu) { x = px; y = py; vu = true; } }
       reveil();
