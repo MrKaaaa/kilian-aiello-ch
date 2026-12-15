@@ -209,7 +209,6 @@
       // Chrome envoie aussi ce signal en sortant d'une vidéo : on ne l'écoute que si la souris quitte vraiment la fenêtre
       if (e.relatedTarget || dansVideo()) return;
       m.classList.add('cache');
-      if (!document.body.classList.contains('page-perdu')) dire(phrase('depart', 'À plus !'), 800);
     });
     document.documentElement.addEventListener('mouseenter', () => m.classList.remove('cache'));
 
