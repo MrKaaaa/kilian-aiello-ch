@@ -261,6 +261,19 @@ content:
       - { name: youtube, label: "7. Lien YouTube", type: string, description: "Vide = pas affiché." }
       - { name: base_en, label: "8. Libellé devant ta région", type: string, description: "Ex. : Basé en" }
       - { name: lieu, label: "   Région où tu travailles", type: string, description: "Ex. : Suisse romande. Aussi affichée en haut à droite du site." }
+      - name: formulaire
+        label: "9. Formulaire de contact"
+        type: object
+        fields:
+          - { name: actif, label: "Afficher le formulaire", type: boolean, default: true }
+          - { name: titre, label: "Titre au-dessus du formulaire", type: string, description: "*Étoiles* = italique." }
+          - { name: nom, label: "Champ nom", type: string }
+          - { name: email, label: "Champ email", type: string }
+          - { name: message, label: "Champ message", type: string }
+          - { name: bouton, label: "Bouton d'envoi", type: string }
+          - { name: merci, label: "Message après l'envoi", type: string }
+          - { name: erreur, label: "Message si l'envoi échoue", type: string }
+          - { name: adresse_envoi, label: "Adresse secrète d'envoi (facultatif)", type: string, description: "Laisse vide au début : les messages arrivent sur ton email ci-dessus. Après la première activation, FormSubmit te donne un code (ex. a1b2c3...) à coller ici pour cacher ton email aux robots." }
       - { name: ville_google, label: "Google : ville mise en avant", type: string, description: "Apparaît dans les titres Google : « photographe et vidéaste à Lausanne »." }
       - { name: ville, label: "Google : ville de ton adresse (pas affichée)", type: string }
       - { name: code_postal, label: "Google : code postal (pas affiché)", type: string }

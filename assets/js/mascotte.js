@@ -36,7 +36,10 @@
 (() => {
   const html = document.documentElement;
   const m = document.querySelector('.mascotte');
-  if (!m || !html.classList.contains('anim')) return;
+  if (!m) return;
+  // « Réduire les animations » activé : il reste là, mais calme (pas de rebonds, saltos ni tournis)
+  const calme = !html.classList.contains('anim');
+  if (calme) html.classList.add('calme');
   const corps = m.querySelector('.m-corps');
   const bulle = m.querySelector('.m-bulle');
   const pupilles = [...m.querySelectorAll('.m-pupille')];
@@ -142,7 +145,7 @@
       m.style.setProperty('--py', y.toFixed(1) + 'px');
       // S'étire dans le sens de la vitesse
       const v = Math.min(Math.hypot(vx, vy), 40);
-      if (mode === 'point') {
+      if (mode === 'point' || calme) {
         m.style.setProperty('--sx', 1); m.style.setProperty('--sy', 1); m.style.setProperty('--rot', '0deg');
       } else {
         const etire = v / 160;
@@ -179,7 +182,7 @@
     let traces = [], dernierVertige = -1e9, dernierePhraseV = '';
     const vertige = () => {
       const t = performance.now();
-      if (t - dernierVertige < 3500 || (mode && mode !== 'dort')) return;
+      if (calme || t - dernierVertige < 3500 || (mode && mode !== 'dort')) return;
       dernierVertige = t;
       let p, essais = 0;
       do { p = phrase('vertige', 'Wouah, doucement !'); } while (p === dernierePhraseV && ++essais < 6);
@@ -273,7 +276,9 @@
         // Coin haut droit du projet, et il glisse le long du bord si le haut est sorti de l'écran
         const cx = zone.right - demi - 8;
         const cy = Math.min(Math.max(zone.top + demi + 8, 76 + demi), zone.bottom - demi - 8);
-        tx = cx - maisonX; ty = cy - maisonY;
+        // Il ne va qu'une partie du chemin vers le projet, sans quitter le bas de l'écran
+        const lim = (v, m) => Math.max(-m, Math.min(m, v));
+        tx = lim((cx - maisonX) * ELAN, 90); ty = lim((cy - maisonY) * ELAN, 150);
       }
       // Ressort : bien collé quand il est arrivé, plus souple pendant un saut
       const k = arrive ? 0.5 : 0.05, amorti = arrive ? 0.25 : 0.6;
@@ -285,14 +290,15 @@
       requestAnimationFrame(boucleEpingle);
     };
     requestAnimationFrame(boucleEpingle);
-    // Sur téléphone il reste en bas à droite, sans se déplacer vers les projets (plus lisible).
-    // Mettre EPINGLER à true pour qu'il recommence à s'accrocher au coin du projet visible.
-    const EPINGLER = false;
+    // Sur téléphone il reste en bas à droite. Pendant le défilement il ne bouge pas ;
+    // quand on s'arrête, il glisse un peu (ELAN = part du chemin) vers le projet visible.
+    const ELAN = 0.3;
+    let candidat = null, minuterieElan;
     const sauterVers = el => {
-      if (!EPINGLER) el = null;
-      if (el === epingle) return;
-      epingle = el; arrive = false;
-      corps.classList.remove('bondit'); void corps.offsetWidth; corps.classList.add('bondit');
+      candidat = el;
+      if (epingle) { epingle = null; arrive = false; }
+      clearTimeout(minuterieElan);
+      minuterieElan = setTimeout(() => { if (candidat && !candidat.hidden) { epingle = candidat; arrive = false; } }, 450);
     };
     const centre = () => { const r = corps.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
     const auDefilement = () => {

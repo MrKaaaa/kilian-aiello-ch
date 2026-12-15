@@ -27,7 +27,7 @@ html { color-scheme: dark; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
   margin: 0; background: var(--fond); color: var(--texte);
-  background-color: color-mix(in srgb, var(--teinte, var(--fond)) var(--force-teinte, 32%), var(--fond));
+  background-color: color-mix(in srgb, var(--teinte, var(--fond)) var(--force-teinte, 16%), var(--fond));
   font-family: var(--sans); font-size: 16px; line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   min-height: 100vh; display: flex; flex-direction: column;
@@ -588,3 +588,30 @@ img, video, .carte-image, .galerie-item, .visionneuse { -webkit-touch-callout: n
 
 /* En entrant dans une vidéo lancée : le point rétrécit et s'efface */
 .mascotte.cache[data-mode="fond"] .m-corps { transform: scale(0); opacity: 0; transition: transform .25s ease-in, opacity .25s; }
+
+/* ───────── Formulaire de contact ───────── */
+.formulaire { margin: 4rem 0 0; max-width: 46rem; }
+.formulaire-titre { font-size: clamp(1.4rem, 3vw, 2.2rem); font-weight: 600; letter-spacing: -0.03em; margin: 0 0 1.5rem; }
+.champs { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem 1.5rem; }
+.champ { display: flex; flex-direction: column; gap: .4rem; }
+.champ-large { grid-column: 1 / -1; }
+.champ span { color: var(--texte-doux); font-size: .95rem; }
+.champ input, .champ textarea { font: inherit; color: var(--texte); background: transparent; border: 0; border-bottom: 1.5px solid var(--ligne); padding: .55rem 0; border-radius: 0; resize: vertical; transition: border-color .3s; }
+.champ input:focus, .champ textarea:focus { outline: none; border-bottom-color: var(--accent); }
+.formulaire .bouton { margin-top: 2rem; }
+.formulaire.envoi .bouton { opacity: .5; pointer-events: none; }
+.formulaire-etat { min-height: 1.5em; margin: 1rem 0 0; font-family: var(--serif); font-style: italic; font-size: 1.2rem; }
+.formulaire-etat.ok { color: var(--accent); }
+.pot-de-miel { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+@media (max-width: 700px) { .champs { grid-template-columns: 1fr; } }
+
+/* « Réduire les animations » : le bonhomme reste, sans mouvements brusques */
+html.calme .mascotte *, html.calme .mascotte { animation: none !important; }
+html.calme .m-pupille, html.calme .m-tete, html.calme .m-corps { transition-duration: .01s !important; }
+
+/* Zoom photos : compteur discret */
+.v-compteur { position: absolute; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); margin: 0; color: rgba(255,255,255,.6); font-size: .9rem; letter-spacing: .08em; font-variant-numeric: tabular-nums; pointer-events: none; }
+
+/* Navigation au clavier : contour orange bien visible (seulement au clavier, pas à la souris ni au doigt) */
+a:focus-visible, button:focus-visible, [tabindex]:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.champ input:focus-visible, .champ textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 2px; }

@@ -1,0 +1,7 @@
+{%- comment -%}
+  Entrée : include.src (adresse d'une photo). Sortie : srcset_attr, à mettre dans la balise <img>.
+  Si une version légère existe dans assets/leger (créée automatiquement), les téléphones la chargent à la place.
+{%- endcomment -%}
+{%- assign srcset_attr = "" -%}
+{%- assign leger = include.src | prepend: "/assets/leger" -%}
+{%- for f in site.static_files -%}{%- if f.path == leger -%}{%- capture srcset_attr -%} srcset="{{ leger | relative_url }} 1200w, {{ include.src | relative_url }} 2400w" sizes="{{ include.sizes | default: '100vw' }}"{%- endcapture -%}{%- break -%}{%- endif -%}{%- endfor -%}

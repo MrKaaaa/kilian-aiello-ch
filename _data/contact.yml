@@ -7,3 +7,13 @@ lieu: Suisse romande
 ville_google: Lausanne
 ville: Penthaz
 code_postal: "1303"
+formulaire:
+  actif: true
+  titre: 'Ou laisse-moi *un message ici.*'
+  nom: Ton nom
+  email: Ton email
+  message: Ton projet en quelques mots
+  bouton: Envoyer →
+  merci: Merci ! Ton message est bien parti, je te réponds vite.
+  erreur: "Oups, l'envoi n'a pas marché. Écris-moi directement à l'adresse ci-dessus."
+  adresse_envoi: ""

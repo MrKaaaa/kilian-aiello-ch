@@ -14,6 +14,7 @@ on:
       - ".github/scripts/generer_icones.py"
       - ".github/scripts/optimiser_videos.sh"
       - ".github/scripts/optimiser_photos.py"
+      - ".github/scripts/versions_legeres.py"
       - ".github/workflows/optimiser-photos.yml"
   workflow_dispatch:
 
@@ -35,16 +36,18 @@ jobs:
       - run: pip install --quiet pillow pyyaml
       - id: opti
         run: python .github/scripts/optimiser_photos.py
+      - id: legeres
+        run: python .github/scripts/versions_legeres.py
       - name: Installer ffmpeg si besoin
         run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
       - id: videos
         run: bash .github/scripts/optimiser_videos.sh
       - id: icones
         run: python .github/scripts/generer_icones.py
-      - if: steps.opti.outputs.modifies != '0' || steps.videos.outputs.videos != '0' || steps.icones.outputs.icones == '1'
+      - if: steps.opti.outputs.modifies != '0' || steps.legeres.outputs.legeres != '0' || steps.videos.outputs.videos != '0' || steps.icones.outputs.icones == '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A assets/projets assets/videos assets/logo assets/*.png _projets
+          git add -A assets/projets assets/leger assets/videos assets/logo assets/*.png _projets
           git commit -m "Photos, vidéos et icônes mises à jour automatiquement"
           for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done

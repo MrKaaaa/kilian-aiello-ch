@@ -30,7 +30,11 @@ if (v) {
   const liens = [...document.querySelectorAll('.galerie-item')];
   const img = v.querySelector('img');
   let i = 0;
-  const montrer = n => { i = (n + liens.length) % liens.length; img.src = liens[i].href; };
+  const compteur = v.querySelector('.v-compteur');
+  const montrer = n => {
+    i = (n + liens.length) % liens.length; img.src = liens[i].href;
+    if (compteur) compteur.textContent = liens.length > 1 ? (i + 1) + ' / ' + liens.length : '';
+  };
   // Pendant le zoom, le bonhomme laisse la place à un petit point (classe visionneuse-ouverte)
   const fermer = () => { v.hidden = true; document.body.style.overflow = ''; document.documentElement.classList.remove('visionneuse-ouverte'); };
   liens.forEach((a, n) => a.addEventListener('click', e => {
@@ -47,14 +51,28 @@ if (v) {
     if (e.key === 'ArrowLeft') montrer(i - 1);
     if (e.key === 'ArrowRight') montrer(i + 1);
   });
-  // Glisser du doigt sur téléphone
-  let x0 = null;
-  v.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  // Glisser du doigt sur téléphone : gauche/droite pour changer de photo, vers le bas pour fermer (comme l'app Photos)
+  let x0 = null, y0 = null, vertical = false;
+  v.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; vertical = false; img.style.transition = 'none'; }, { passive: true });
+  v.addEventListener('touchmove', e => {
+    if (x0 === null) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (!vertical && dy > 12 && dy > Math.abs(dx) * 1.2) vertical = true;
+    if (vertical) {
+      const d = Math.max(0, dy);
+      img.style.transform = `translateY(${d}px) scale(${1 - Math.min(d, 400) / 1600})`;
+      v.style.backgroundColor = `rgba(0,0,0,${(.96 * (1 - Math.min(d, 300) / 400)).toFixed(2)})`;
+    }
+  }, { passive: true });
   v.addEventListener('touchend', e => {
     if (x0 === null) return;
-    const dx = e.changedTouches[0].clientX - x0;
-    if (Math.abs(dx) > 50) montrer(i + (dx < 0 ? 1 : -1));
-    x0 = null;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    img.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)';
+    if (vertical) {
+      if (dy > 110) fermer();
+      img.style.transform = ''; v.style.backgroundColor = '';
+    } else if (Math.abs(dx) > 50) montrer(i + (dx < 0 ? 1 : -1));
+    x0 = y0 = null;
   });
 }
 
@@ -466,3 +484,22 @@ document.querySelectorAll('.indice-scroll').forEach(fleche => {
   document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest(media)) e.preventDefault(); });
   document.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest(media)) e.preventDefault(); });
 }
+
+// Formulaire de contact : envoi sans quitter la page (FormSubmit), message de remerciement
+document.querySelectorAll('.formulaire').forEach(f => {
+  const etat = f.querySelector('.formulaire-etat');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (f.classList.contains('envoi')) return;
+    f.classList.add('envoi'); etat.className = 'formulaire-etat'; etat.textContent = '…';
+    try {
+      const donnees = Object.fromEntries(new FormData(f));
+      const r = await fetch(f.action, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(donnees) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || String(j.success) === 'false') throw new Error(j.message || r.status);
+      f.reset(); etat.classList.add('ok'); etat.textContent = f.dataset.ok;
+    } catch (er) {
+      etat.textContent = f.dataset.erreur;
+    } finally { f.classList.remove('envoi'); }
+  });
+});

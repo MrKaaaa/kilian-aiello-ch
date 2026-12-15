@@ -11,7 +11,7 @@ classe_body: sur-image
 {% endif %}
 <article class="projet">
   <header class="projet-hero" id="hero-projet">
-    {% if couv %}<img class="hero-media" src="{{ couv | relative_url }}" alt="{{ page.title | escape }}{% if page.client %}, {{ page.client | escape }}{% endif %}">{% endif %}
+    {% if couv %}{% include img-leger.html src=couv %}<img class="hero-media" src="{{ couv | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}{% if page.client %}, {{ page.client | escape }}{% endif %}">{% endif %}
     {% if page.video_banniere and page.video_banniere != "" %}{% include video-legere.html src=page.video_banniere %}<video class="hero-media hero-video" data-src="{{ page.video_banniere | relative_url }}" data-src-leger="{{ apercu | relative_url }}" data-telephone muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
     <div class="hero-voile" aria-hidden="true"></div>
     <div class="hero-texte">
@@ -41,7 +41,7 @@ classe_body: sur-image
   {% if montrer.size > 0 %}
   <div class="galerie">
     {% for url in montrer %}
-      <a href="{{ url | relative_url }}" class="galerie-item"><img src="{{ url | relative_url }}" alt="{{ page.title | escape }}, {% if cat == "video" %}vidéo{% else %}photo{% endif %} de {{ site.title }} ({{ forloop.index }})" loading="lazy"></a>
+      {% include img-leger.html src=url sizes="(max-width: 700px) 100vw, 50vw" %}<a href="{{ url | relative_url }}" class="galerie-item"><img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}, {% if cat == "video" %}vidéo{% else %}photo{% endif %} de {{ site.title }} ({{ forloop.index }})" loading="lazy"></a>
     {% endfor %}
   </div>
   {% endif %}
@@ -56,13 +56,14 @@ classe_body: sur-image
 {% include photos-projet.html projet=suivant %}
 {% include info-projet.html projet=suivant %}
 <a class="projet-suivant" data-info="{{ info | strip | escape }}" href="{{ suivant.url | replace: 'index.html', '' | relative_url }}">
-  {% if couv %}<img src="{{ couv | relative_url }}" alt="" loading="lazy">{% endif %}
+  {% if couv %}{% include img-leger.html src=couv %}<img src="{{ couv | relative_url }}"{{ srcset_attr }} alt="" loading="lazy">{% endif %}
   <span class="ps-label"><em>{{ site.data.textes.projet.suivant }}</em></span>
   <span class="ps-titre">{{ suivant.title }} →</span>
 </a>
 {% endif %}
 
 <div class="visionneuse" hidden>
+  <p class="v-compteur" aria-live="polite"></p>
   <button class="v-fermer" aria-label="Fermer">×</button>
   <button class="v-prec" aria-label="Image précédente">‹</button>
   <img alt="">
