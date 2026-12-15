@@ -499,7 +499,9 @@ document.querySelectorAll('.formulaire').forEach(f => {
       if (!r.ok || String(j.success) === 'false') throw new Error(j.message || r.status);
       f.reset(); etat.classList.add('ok'); etat.textContent = f.dataset.ok;
     } catch (er) {
-      etat.textContent = f.dataset.erreur;
+      // On affiche aussi la raison donnée par le service d'envoi, pour savoir ce qui bloque
+      const raison = String(er && er.message || '');
+      etat.textContent = /activat/i.test(raison) ? 'Formulaire pas encore activé : clique le lien « Activate Form » reçu par mail (regarde aussi les spams).' : f.dataset.erreur + (raison ? ' (' + raison + ')' : '');
     } finally { f.classList.remove('envoi'); }
   });
 });
