@@ -16,4 +16,4 @@ formulaire:
   bouton: Envoyer →
   merci: Merci ! Ton message est bien parti, je te réponds vite.
   erreur: "Oups, l'envoi n'a pas marché. Écris-moi directement à l'adresse ci-dessus."
-  adresse_envoi: ""
+  cle_web3forms: ""

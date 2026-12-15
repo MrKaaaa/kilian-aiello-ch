@@ -11,18 +11,19 @@ classe_body: page-contact
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
   <a class="contact-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
   {% assign f = tx.formulaire %}
-  {% if f and f.actif != false %}
-  {% assign envoi = f.adresse_envoi | default: tx.email | strip %}
-  <form class="formulaire" action="https://formsubmit.co/ajax/{{ envoi }}" method="post" data-ok="{{ f.merci | escape }}" data-erreur="{{ f.erreur | escape }}">
+  {% assign cle = f.cle_web3forms | strip %}
+  {% if f and f.actif != false and cle != "" %}
+  <form class="formulaire" action="https://api.web3forms.com/submit" method="post" data-ok="{{ f.merci | escape }}" data-erreur="{{ f.erreur | escape }}">
     <h2 class="formulaire-titre">{% include texte.html t=f.titre %}</h2>
     <div class="champs">
-      <label class="champ"><span>{{ f.nom }}</span><input type="text" name="nom" autocomplete="name" required></label>
+      <label class="champ"><span>{{ f.nom }}</span><input type="text" name="name" autocomplete="name" required></label>
       <label class="champ"><span>{{ f.email }}</span><input type="email" name="email" autocomplete="email" required></label>
       <label class="champ champ-large"><span>{{ f.message }}</span><textarea name="message" rows="5" required></textarea></label>
     </div>
-    <input type="text" name="_honey" class="pot-de-miel" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <input type="hidden" name="_subject" value="Nouveau message depuis le site">
-    <input type="hidden" name="_template" value="table">
+    <input type="hidden" name="access_key" value="{{ cle | escape }}">
+    <input type="checkbox" name="botcheck" class="pot-de-miel" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input type="hidden" name="subject" value="Nouveau message depuis le site">
+    <input type="hidden" name="from_name" value="{{ site.title }}">
     <button class="bouton" type="submit">{{ f.bouton }}</button>
     <p class="formulaire-etat" role="status" aria-live="polite"></p>
   </form>

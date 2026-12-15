@@ -273,7 +273,7 @@ content:
           - { name: bouton, label: "Bouton d'envoi", type: string }
           - { name: merci, label: "Message après l'envoi", type: string }
           - { name: erreur, label: "Message si l'envoi échoue", type: string }
-          - { name: adresse_envoi, label: "Adresse secrète d'envoi (facultatif)", type: string, description: "Laisse vide au début : les messages arrivent sur ton email ci-dessus. Après la première activation, FormSubmit te donne un code (ex. a1b2c3...) à coller ici pour cacher ton email aux robots." }
+          - { name: cle_web3forms, label: "Clé Web3Forms (obligatoire pour afficher le formulaire)", type: string, description: "Va sur web3forms.com, tape contact@kilian-aiello.ch et clique « Create Access Key ». Tu reçois une clé par mail (ex. 1a2b3c4d-...) : colle-la ici. Les messages arriveront sur cette adresse." }
       - { name: ville_google, label: "Google : ville mise en avant", type: string, description: "Apparaît dans les titres Google : « photographe et vidéaste à Lausanne »." }
       - { name: ville, label: "Google : ville de ton adresse (pas affichée)", type: string }
       - { name: code_postal, label: "Google : code postal (pas affiché)", type: string }
