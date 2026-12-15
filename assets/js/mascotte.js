@@ -197,7 +197,7 @@
       const t = e.timeStamp;
       if (traces.length) { const d = traces[traces.length - 1]; traces.push({ t, l: d.l + Math.hypot(e.clientX - px, e.clientY - py) }); } else traces.push({ t, l: 0 });
       while (traces.length && t - traces[0].t > 450) traces.shift();
-      if (traces.length > 4 && traces[traces.length - 1].l - traces[0].l > 2600) { traces = []; vertige(); }
+      if (traces.length > 4 && traces[traces.length - 1].l - traces[0].l > 2000) { traces = []; vertige(); }
       px = e.clientX; py = e.clientY;
       if (m.classList.contains('cache')) { m.classList.remove('cache'); if (!vu) { x = px; y = py; vu = true; } }
       reveil();
