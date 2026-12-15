@@ -5,15 +5,15 @@ permalink: /services/
 ---
 <section class="page">
   {% assign tx = site.data.services %}
-  <h1>{% include texte.html t=tx.titre %}</h1>
+  <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
-  <ol class="services">
+  <ul class="services">
     {% for s in site.data.services.liste %}
     <li>
       <h2>{{ s.titre }}</h2>
       <p>{{ s.texte }}</p>
     </li>
     {% endfor %}
-  </ol>
-  <a class="bouton" href="{{ '/contact/' | relative_url }}">{{ tx.bouton }}</a>
+  </ul>
+  <a class="lien" href="{{ '/contact/' | relative_url }}">{{ tx.bouton }}</a>
 </section>

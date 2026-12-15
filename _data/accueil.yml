@@ -1,8 +1,10 @@
 # Page d'accueil, dans l'ordre de la page (modifiable depuis le CMS, « 🏠 Page Accueil »).
-# Dans les phrases : *une étoile* = écrit au feutre, **deux étoiles** = gras.
-video: /assets/videos/exemple-accueil.mp4
+# Dans les phrases : *une étoile* = italique, **deux étoiles** = gras.
+video: ''
 image_repli: /assets/videos/exemple-accueil.jpg
 video_sur_telephone: false
 a_la_une: À la une
-apropos: 'Je raconte des histoires *en images*, fixes ou en mouvement. Photographe et réalisateur basé près de Lausanne, en Suisse romande : prise de vue, retouche, cadrage, *montage* et étalonnage.'
-titre_travaux: Travaux
+apropos: "Je photographie les gens comme ils sont, au flash et en couleur. Séries, concerts, mariages et clips, depuis Lausanne. *Photo, réalisation, cadrage, montage et étalonnage.*"
+titre_travaux: Sommaire
+lien_contact: Me contacter →
+image_couverture: ''

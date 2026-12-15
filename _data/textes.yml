@@ -1,7 +1,9 @@
 # Textes présents sur plusieurs pages (modifiable depuis le CMS, « 🧩 Textes communs »).
-# Dans les phrases : *une étoile* = écrit au feutre, **deux étoiles** = gras.
-sous_titre: Photo, réalisation & montage
+# Dans les phrases : *une étoile* = italique, **deux étoiles** = gras.
+sous_titre: Photographe & vidéaste
 defiler: Défiler
+menu:
+  series: Séries
 pied:
   appel: 'Un projet *en tête ?*'
 categories:
@@ -11,13 +13,16 @@ categories:
   aucun_projet: Les projets arrivent bientôt. En attendant,
   voir_tout: voir tous mes travaux
 projet:
-  suivant: Projet suivant
+  suivant: Série suivante
+  fin: Fin.
 page_introuvable:
-  titre: Page *introuvable.*
+  titre: Page introuvable
   texte: Cette page n'existe pas ou plus.
-  bouton: Retour aux travaux →
+  bouton: Retour au sommaire →
   bulle: Hmm… elle était là, je te jure
 bonhomme:
+  fin: ['Fin de la série. On en regarde une autre ?', 'Déjà fini ? La suite est juste en dessous.', "C'était bien, hein ?"]
+  contact_signature: Écris-moi, je réponds vite.
   contact: ['Écris-moi !', 'On en parle ?', 'Promis je réponds vite', 'Un café ?']
   contact_tap: ['Yes !']
   photo: ['Zoom']

@@ -1,21 +1,10 @@
 ---
 layout: default
+classe_body: page-rubrique
 ---
-{% assign tous = site.projets | where_exp: "p", "p.cacher != true" %}
-{% assign n = 0 %}
-{% for p in tous %}{% if p.rubriques contains page.path or p.rubriques contains page.slug %}{% assign n = n | plus: 1 %}{% endif %}{% endfor %}
-
-<section class="rubrique-entete" data-email="{{ site.data.contact.email }}" data-titre-site="{{ site.title }}" data-objet="{{ site.data.textes.categories.objet_mail | escape }}">
-  <h1><span class="rub-titre">{{ page.title }}</span><em>.</em></h1>
-  <p class="rubrique-accroche"{% unless page.accroche %} hidden{% endunless %}><em>{{ page.accroche }}</em></p>
-  <div class="rubrique-texte"{% if content == "" %} hidden{% endif %}>{{ content }}</div>
-  <a class="bouton rub-mail" href="mailto:{{ site.data.contact.email }}?subject={{ site.data.textes.categories.objet_mail | append: page.title | uri_escape }}">{{ site.data.textes.categories.bouton }}</a>
-</section>
-
-<section class="travaux" id="travaux">
-  <div class="travaux-entete">
-    <h2>{{ site.data.textes.categories.titre_projets }}</h2>
-    {% include barre-rubriques.html active=page %}
-  </div>
-  {% include grille-travaux.html active=page %}
+<section class="sommaire sommaire-rubrique" id="sommaire">
+  <h1 class="titre-page"><span class="rub-titre">{{ page.title }}</span></h1>
+  <p class="rubrique-accroche"{% unless page.accroche %} hidden{% endunless %}>{{ page.accroche }}</p>
+  {% include sommaire.html active=page %}
+  <a class="lien rub-mail" href="mailto:{{ site.data.contact.email }}?subject={{ site.data.textes.categories.objet_mail | append: page.title | uri_escape }}">{{ site.data.textes.categories.bouton }}</a>
 </section>

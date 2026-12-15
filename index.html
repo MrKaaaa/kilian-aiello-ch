@@ -1,40 +1,26 @@
 ---
 layout: default
-title: Travaux
-classe_body: sur-image
+title: Accueil
+classe_body: accueil
 ---
 {% assign projets = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
 {% assign une = projets | where: "une", true | first | default: projets.first %}
 {% include photos-projet.html projet=une %}
-
-<section class="hero">
-  {% assign acc = site.data.accueil %}
-  {% assign repli = acc.image_repli | default: couv %}
-  {% if repli and repli != "" %}<img class="hero-media" src="{{ repli | relative_url }}" alt="">{% endif %}
-  {% if acc.video and acc.video != "" %}
-    {% include video-legere.html src=acc.video %}<video class="hero-media hero-video" data-src="{{ acc.video | relative_url }}" data-src-leger="{{ apercu | relative_url }}"{% if acc.video_sur_telephone %} data-telephone{% endif %} muted loop playsinline preload="none" aria-hidden="true"></video>
-  {% endif %}
-  <div class="hero-texte">
-    <h1>Kilian<br>Aiello<em>.</em></h1>
-    <p class="hero-sous"><em>{{ site.data.textes.sous_titre | default: site.sous_titre }}</em></p>
-  </div>
-  <button class="indice-scroll" type="button" aria-label="Défiler vers le contenu"><span class="indice-texte">{{ site.data.textes.defiler | default: "Défiler" }}</span><svg viewBox="-11 -11 46 46" width="46" height="46" aria-hidden="true"><path class="rond" d="M12 -9 C25 -9.5 33.5 0 33 12 C32.5 25 24 33.5 12 33 C-1 32.5 -9.5 24 -9 12 C-8.5 1 -1 -8 13.5 -8.6"/><path d="M12.2 3 Q11.6 11 12 19.5 M5.6 12.6 Q9.2 15.6 12 19.6 Q14.9 15.4 18.6 12.2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  {% if une %}
-  <a class="hero-une" href="{{ une.url | replace: 'index.html', '' | relative_url }}">
-    <span>{{ site.data.accueil.a_la_une }}</span>
-    <strong>{{ une.title }} →</strong>
-  </a>
-  {% endif %}
+{% assign acc = site.data.accueil %}
+{% assign image_couv = acc.image_couverture | default: couv %}
+<section class="couverture">
+  {% if image_couv and image_couv != "" %}{% include img-leger.html src=image_couv %}<img class="couverture-media" src="{{ image_couv | relative_url }}"{{ srcset_attr }} alt="">{% endif %}
+  {% if acc.video and acc.video != "" %}<video class="couverture-media couverture-video" data-src="{{ acc.video | relative_url }}"{% if acc.video_sur_telephone %} data-telephone{% endif %} muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
+  <h1 class="couverture-titre">{{ site.title | replace: " ", "<br>" }}</h1>
+  <p class="couverture-sig">{{ site.data.textes.sous_titre | default: site.sous_titre }}</p>
 </section>
 
-<section class="intro">
-  <p>{% include texte.html t=site.data.accueil.apropos %}</p>
+<section class="sommaire" id="sommaire">
+  <h2 class="etiquette">{{ acc.titre_travaux | default: "Sommaire" }}</h2>
+  {% include sommaire.html %}
 </section>
 
-<section class="travaux" id="travaux" data-accueil>
-  <div class="travaux-entete">
-    <h2>{{ site.data.accueil.titre_travaux }}</h2>
-    {% include barre-rubriques.html %}
-  </div>
-  {% include grille-travaux.html %}
+<section class="colophon">
+  <p>{% include texte.html t=acc.apropos %}</p>
+  <a class="lien" href="{{ '/contact/' | relative_url }}">{{ acc.lien_contact | default: "Me contacter →" }}</a>
 </section>

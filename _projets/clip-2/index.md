@@ -1,13 +1,12 @@
 ---
 title: Clip n°2
-video_banniere: /assets/videos/clip-2-banniere.mp4
 categorie: video
 rubriques:
   - _rubriques/musique.md
-date: 2026-05-12
+date: 2026-02-14
 client: Artiste (à remplacer)
 role: Réalisation, cadrage, montage, étalonnage
-couverture: couverture.jpg
+couverture: /assets/projets/ymyk/ymyk-04.jpg
 video: https://vimeo.com/76979871
 ---
 À REMPLACER par ton deuxième clip réalisé avec ton équipe.

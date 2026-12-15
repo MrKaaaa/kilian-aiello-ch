@@ -7,15 +7,8 @@ permalink: /404.html
 classe_body: page-perdu
 ---
 {% assign tx = site.data.textes.page_introuvable %}<section class="page perdu">
-  <div class="perdu-texte">
-    <h1>{% include texte.html t=tx.titre %}</h1>
-    <p class="chapeau">{% include texte.html t=tx.texte %}</p>
-    <a class="bouton" href="{{ '/' | relative_url }}">{{ tx.bouton }}</a>
-  </div>
-  <div class="perdu-scene" aria-hidden="true">
-    {% if tx.bulle and tx.bulle != "" %}<span class="perdu-bulle">{{ tx.bulle }}</span>{% endif %}
-    <div class="perdu-perso">{% include mascotte-svg.html id="p" %}</div>
-    <svg class="perdu-loupe" viewBox="0 0 100 100"><circle cx="38" cy="38" r="24" fill="rgba(255,255,255,.35)" stroke="#141414" stroke-width="5"/><path d="M56 56 L86 86" stroke="#141414" stroke-width="9" stroke-linecap="round"/><path d="M26 30 Q30 22 38 21" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-    <span class="perdu-pas p1">• •</span><span class="perdu-pas p2">• •</span><span class="perdu-pas p3">• •</span>
-  </div>
+  <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
+  <p class="chapeau">{% include texte.html t=tx.texte %}</p>
+  {% include signature.html id="perdu" texte=tx.bulle %}
+  <a class="lien" href="{{ '/' | relative_url }}#sommaire">{{ tx.bouton }}</a>
 </section>

@@ -1,0 +1,22 @@
+{%- comment -%} Le bonhomme, version « trait » (dessin au crayon de Kilian). include.id = identifiant unique sur la page. Couleur = currentColor. {%- endcomment -%}
+<svg class="bh" viewBox="-6 -6 112 112" aria-hidden="true">
+  <defs>
+    <filter id="bh-trait{{ include.id }}" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence  type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="1"/>
+      <feDisplacementMap in="SourceGraphic" scale="2.6"/>
+    </filter>
+  </defs>
+  <g filter="url(#bh-trait{{ include.id }})">
+    <path class="bh-fond" d="M50 4 C76 4 96 24 96 50 C96 76 76 96 50 96 C24 96 4 76 4 50 C4 24 24 4 50 4Z"/>
+    <path class="bh-trait" d="M8 40 C13 32 17 32 20 38 C23 30 28 30 31 37 C34 29 39 29 42 36 C45 29 50 29 53 35 C57 27 63 27 66 33 C71 25 79 22 88 25"/>
+    <path class="bh-trait" d="M50 4 C76 4 96 24 96 50 C96 76 76 96 50 96 C24 96 4 76 4 50 C4 24 24 4 50 4Z"/>
+    <g class="m-oeil m-oeil-g"><g class="m-pupille"><ellipse class="bh-plein" cx="39" cy="50" rx="6" ry="9.8"/><ellipse class="bh-eclat" cx="37.3" cy="45.5" rx="1.8" ry="2.7"/></g></g>
+    <g class="m-oeil m-oeil-d"><g class="m-pupille"><ellipse class="bh-plein" cx="61" cy="50" rx="6" ry="9.8"/><ellipse class="bh-eclat" cx="59.3" cy="45.5" rx="1.8" ry="2.7"/></g></g>
+    <path class="bh-paupiere" d="M53.5 51 Q61 45.5 68.5 51"/>
+    <g class="m-moustache">
+      <path class="bh-plein" d="M50 66.5 C49 62.5 45.5 62 44 65 C42.5 61 38 61.5 37.5 65 C35.5 62 31 63.5 31 67 C28.5 66 25 68 25.5 72 C33 75 42 74 50 72.5Z"/>
+      <path class="bh-plein" d="M50 66.5 C51 62.5 54.5 62 56 65 C57.5 61 62 61.5 62.5 65 C64.5 62 69 63.5 69 67 C71.5 66 75 68 74.5 72 C67 75 58 74 50 72.5Z"/>
+    </g>
+  </g>
+  
+</svg>

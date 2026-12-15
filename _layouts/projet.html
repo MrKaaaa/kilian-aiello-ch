@@ -1,36 +1,25 @@
 ---
 layout: default
-classe_body: sur-image
+classe_body: page-projet
 ---
 {% include photos-projet.html projet=page %}
 {% assign cat = page.categorie | default: "photo" | downcase | replace: "é", "e" %}
-{% if page.fond %}
-<style>
-  body { --fond: {{ page.fond }}; --texte: {{ page.texte | default: "#111111" }}; --texte-doux: {{ page.texte | default: "#111111" }}b3; --ligne: {{ page.texte | default: "#111111" }}33; }
-</style>
-{% endif %}
 <article class="projet">
-  <header class="projet-hero" id="hero-projet">
-    {% if couv %}{% include img-leger.html src=couv %}<img class="hero-media" src="{{ couv | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}{% if page.client %}, {{ page.client | escape }}{% endif %}">{% endif %}
-    {% if page.video_banniere and page.video_banniere != "" %}{% include video-legere.html src=page.video_banniere %}<video class="hero-media hero-video" data-src="{{ page.video_banniere | relative_url }}" data-src-leger="{{ apercu | relative_url }}" data-telephone muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
-    <div class="hero-voile" aria-hidden="true"></div>
-    <div class="hero-texte">
-      <p class="projet-cat"><em>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</em></p>
-      <h1>{{ page.title }}<em>.</em></h1>
-    </div>
-  <button class="indice-scroll" type="button" aria-label="Défiler vers le contenu"><svg viewBox="-11 -11 46 46" width="46" height="46" aria-hidden="true"><path class="rond" d="M12 -9 C25 -9.5 33.5 0 33 12 C32.5 25 24 33.5 12 33 C-1 32.5 -9.5 24 -9 12 C-8.5 1 -1 -8 13.5 -8.6"/><path d="M12.2 3 Q11.6 11 12 19.5 M5.6 12.6 Q9.2 15.6 12 19.6 Q14.9 15.4 18.6 12.2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <header class="couverture">
+    {% if couv %}{% include img-leger.html src=couv %}<img class="couverture-media" src="{{ couv | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}">{% endif %}
+    {% if page.video_banniere and page.video_banniere != "" %}<video class="couverture-media couverture-video" data-src="{{ page.video_banniere | relative_url }}" data-telephone muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
+    <h1 class="couverture-titre">{{ page.title }}</h1>
+    <p class="couverture-sig">{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.lieu %}, {{ page.lieu }}{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</p>
   </header>
 
-  <section class="projet-infos">
-    <dl class="projet-fiche">
+  <section class="colophon colophon-projet">
+    {% if content != "" %}<div class="projet-texte">{{ content }}</div>{% endif %}
+    <dl class="fiche">
       {% if page.client %}<div><dt>Client</dt><dd>{{ page.client }}</dd></div>{% endif %}
       {% if page.role %}<div><dt>Rôle</dt><dd>{{ page.role }}</dd></div>{% endif %}
-      <div><dt>Type</dt><dd>{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}</dd></div>
-      {% assign rubs_projet = "" | split: "" %}{% assign rubs_tri = site.rubriques | sort: "ordre" %}{% for r in rubs_tri %}{% if page.rubriques contains r.path or page.rubriques contains r.slug %}{% assign rubs_projet = rubs_projet | push: r %}{% endif %}{% endfor %}
-      {% if rubs_projet.size > 0 %}<div><dt>Catégories</dt><dd>{% for r in rubs_projet %}<a class="lien-rubrique" href="{{ r.url | relative_url }}">{{ r.title }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}</dd></div>{% endif %}
-      {% if page.date %}<div><dt>Date</dt><dd>{{ page.date | date: "%m.%Y" }}</dd></div>{% endif %}
+      {% assign rubs_tri = site.rubriques | sort: "ordre" %}{% assign premiere = true %}
+      {% for r in rubs_tri %}{% if page.rubriques contains r.path or page.rubriques contains r.slug %}{% if premiere %}<div><dt>Catégories</dt><dd>{% assign premiere = false %}{% else %}, {% endif %}<a href="{{ r.url | relative_url }}">{{ r.title }}</a>{% endif %}{% endfor %}{% unless premiere %}</dd></div>{% endunless %}
     </dl>
-    {% if content != "" %}<div class="projet-texte">{{ content }}</div>{% endif %}
   </section>
 
   {% if page.video %}{% include video.html url=page.video titre=page.title %}{% endif %}
@@ -39,33 +28,34 @@ classe_body: sur-image
   {% assign montrer = photos_projet %}
   {% if page.montrer_couverture != true %}{% assign montrer = photos_projet | where_exp: "u", "u != couv" %}{% endif %}
   {% if montrer.size > 0 %}
-  <div class="galerie">
+  <div class="pages">
     {% for url in montrer %}
-      {% include img-leger.html src=url sizes="(max-width: 700px) 100vw, 50vw" %}<a href="{{ url | relative_url }}" class="galerie-item"><img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}, {% if cat == "video" %}vidéo{% else %}photo{% endif %} de {{ site.title }} ({{ forloop.index }})" loading="lazy"></a>
+    {% assign m = forloop.index0 | modulo: 7 %}
+    <figure class="planche p{{ m }}">
+      {% include img-leger.html src=url sizes="(max-width: 700px) 100vw, 60vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}, photo de {{ site.title }}" loading="lazy">
+    </figure>
     {% endfor %}
   </div>
   {% endif %}
+
+  {% assign tous = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
+  {% for p in tous %}{% if p.url == page.url %}{% assign i = forloop.index0 %}{% endif %}{% endfor %}
+  {% assign i_suiv = i | plus: 1 %}{% if i_suiv >= tous.size %}{% assign i_suiv = 0 %}{% endif %}
+  {% assign suivant = tous[i_suiv] %}
+  <footer class="fin">
+    <p class="fin-mot">{{ site.data.textes.projet.fin | default: "Fin." }}</p>
+    {% assign phrases = site.data.textes.bonhomme.fin %}{% assign n_ph = phrases.size | default: 0 %}
+    {% if n_ph > 0 %}{% assign k = page.title.size | modulo: n_ph %}{% assign phrase = phrases[k] %}{% endif %}
+    {% include signature.html id="fin" texte=phrase %}
+    {% if suivant and suivant.url != page.url %}
+    <a class="fin-suivant" href="{{ suivant.url | replace: 'index.html', '' | relative_url }}"><span>{{ site.data.textes.projet.suivant }}</span><strong>{{ suivant.title }} →</strong></a>
+    {% endif %}
+  </footer>
 </article>
 
-{% assign tous = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
-{% for p in tous %}{% if p.url == page.url %}{% assign i = forloop.index0 %}{% endif %}{% endfor %}
-{% assign i_suiv = i | plus: 1 %}
-{% if i_suiv >= tous.size %}{% assign i_suiv = 0 %}{% endif %}
-{% assign suivant = tous[i_suiv] %}
-{% if suivant and suivant.url != page.url %}
-{% include photos-projet.html projet=suivant %}
-{% include info-projet.html projet=suivant %}
-<a class="projet-suivant" data-info="{{ info | strip | escape }}" href="{{ suivant.url | replace: 'index.html', '' | relative_url }}">
-  {% if couv %}{% include img-leger.html src=couv %}<img src="{{ couv | relative_url }}"{{ srcset_attr }} alt="" loading="lazy">{% endif %}
-  <span class="ps-label"><em>{{ site.data.textes.projet.suivant }}</em></span>
-  <span class="ps-titre">{{ suivant.title }} →</span>
-</a>
-{% endif %}
-
 <div class="visionneuse" hidden>
-  <p class="v-compteur" aria-live="polite"></p>
-  <button class="v-fermer" aria-label="Fermer">×</button>
-  <button class="v-prec" aria-label="Image précédente">‹</button>
+  <button class="v-fermer" type="button" aria-label="Fermer">Fermer</button>
   <img alt="">
-  <button class="v-suiv" aria-label="Image suivante">›</button>
+  <button class="v-prec" type="button" aria-label="Image précédente"></button>
+  <button class="v-suiv" type="button" aria-label="Image suivante"></button>
 </div>

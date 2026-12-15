@@ -1,4 +1,0 @@
-{%- comment -%} Donne « apercu » : la version légère (-apercu.mp4) de include.src si elle existe, sinon include.src. {%- endcomment -%}
-{%- assign apercu = include.src -%}
-{%- assign cherche = include.src | replace: ".mp4", "-apercu.mp4" | replace: ".MP4", "-apercu.mp4" -%}
-{%- for f in site.static_files -%}{%- if f.path == cherche -%}{%- assign apercu = cherche -%}{%- break -%}{%- endif -%}{%- endfor -%}

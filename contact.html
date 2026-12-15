@@ -6,9 +6,10 @@ classe_body: page-contact
 ---
 <section class="page contact">
   {% assign tx = site.data.contact %}
-  <h1>{% include texte.html t=tx.titre %}</h1>
+  <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
   <a class="contact-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
+  {% include signature.html id="contact" texte=site.data.textes.bonhomme.contact_signature %}
   {% assign f = tx.formulaire %}
   {% assign cle = f.cle_web3forms | strip %}
   {% if f and f.actif != false and cle != "" %}
@@ -23,13 +24,13 @@ classe_body: page-contact
     <input type="checkbox" name="botcheck" class="pot-de-miel" tabindex="-1" autocomplete="off" aria-hidden="true">
     <input type="hidden" name="subject" value="Nouveau message depuis le site">
     <input type="hidden" name="from_name" value="{{ site.title }}">
-    <button class="bouton" type="submit">{{ f.bouton }}</button>
+    <button class="lien" type="submit">{{ f.bouton }}</button>
     <p class="formulaire-etat" role="status" aria-live="polite"></p>
   </form>
   {% endif %}
   <dl class="contact-liste">
     {% if site.data.contact.telephone and site.data.contact.telephone != "" %}<div><dt>Téléphone</dt><dd><a href="tel:{{ site.data.contact.telephone | remove: ' ' }}">{{ site.data.contact.telephone }}</a></dd></div>{% endif %}
-    {% if site.data.contact.instagram and site.data.contact.instagram != "" %}<div><dt>Instagram</dt><dd><a class="lien-insta-contact" href="https://instagram.com/{{ site.data.contact.instagram | remove: "@" }}" target="_blank" rel="noopener">{% include icone-insta.html %}<span>@{{ site.data.contact.instagram | remove: "@" }}</span></a></dd></div>{% endif %}
+    {% if site.data.contact.instagram and site.data.contact.instagram != "" %}<div><dt>Instagram</dt><dd><a href="https://instagram.com/{{ site.data.contact.instagram | remove: "@" }}" target="_blank" rel="noopener">@{{ site.data.contact.instagram | remove: "@" }}</a></dd></div>{% endif %}
     {% if site.data.contact.vimeo and site.data.contact.vimeo != "" %}<div><dt>Vimeo</dt><dd><a href="{{ site.data.contact.vimeo }}" target="_blank" rel="noopener">{{ site.data.contact.vimeo | remove: "https://" }}</a></dd></div>{% endif %}
     {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<div><dt>YouTube</dt><dd><a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">{{ site.data.contact.youtube | remove: "https://" }}</a></dd></div>{% endif %}
     <div><dt>{{ tx.base_en }}</dt><dd>{{ site.data.contact.lieu }}</dd></div>

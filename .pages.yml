@@ -95,18 +95,10 @@ content:
         label: Mon rôle
         type: string
         description: "Ex. : Réalisation, cadrage, montage"
-      - name: bulle
-        label: "Ce que dit le bonhomme sur ce projet (facultatif)"
+      - name: lieu
+        label: Lieu (facultatif)
         type: string
-        description: "Sa bulle quand on survole la vignette. Laisse vide pour « premier rôle + pour + client » (ex. : Réalisation pour Artiste)."
-      - name: fond
-        label: Couleur du projet (facultatif)
-        type: string
-        description: "Code couleur, ex. #e9d44c (jaune) ou #9cc3e6 (bleu clair). Le fond du site prend cette teinte quand on survole la vignette, et la page du projet est de cette couleur. Vide = papier clair."
-      - name: texte
-        label: Couleur du texte du projet (facultatif)
-        type: string
-        description: "Seulement si ta couleur de projet est foncée : #ffffff pour du texte blanc."
+        description: "Ex. : Lausanne. Affiché sous le titre, dans le sommaire et sur la couverture du projet."
       - name: une
         label: Mettre à la une sur l'accueil
         type: boolean
@@ -148,7 +140,7 @@ content:
       - name: accroche
         label: Accroche
         type: string
-        description: Une phrase courte, écrite au feutre sous le titre.
+        description: Une phrase courte, affichée sous le titre.
       - name: couleur
         label: Couleur de la catégorie
         type: string
@@ -178,33 +170,32 @@ content:
     type: file
     path: _data/accueil.yml
     fields:
+      - name: image_couverture
+        label: "1. Photo de couverture"
+        type: image
+        description: "La grande photo derrière ton nom. Vide = la couverture du projet coché « À la une »."
+        options:
+          media: projets
       - name: video
-        label: "1. Grande vidéo en haut (muette, en boucle)"
+        label: "   Vidéo de couverture (facultatif)"
         type: file
-        description: "Un extrait de 10 à 20 secondes de tes meilleurs plans, en .mp4. Compressé automatiquement après l'envoi. Vide = image du projet à la une."
+        description: "Remplace la photo par un extrait muet en boucle, en .mp4. Vide = la photo."
         options:
           media: videos
           extensions: [mp4]
           maxsize: 90MB
-      - name: image_repli
-        label: "   Image affichée avant la vidéo"
-        type: image
-        description: Aussi affichée sur téléphone et avec une connexion lente. Idéalement un plan de la vidéo.
-        options:
-          media: videos
       - name: video_sur_telephone
         label: "   Lire aussi la vidéo sur téléphone"
         type: boolean
-        description: Désactivé = l'image s'affiche sur téléphone (plus rapide, moins de données).
-      - name: a_la_une
-        label: "2. Mention du projet à la une (en bas à droite)"
-        type: string
       - name: apropos
-        label: "3. Texte de présentation (sous la vidéo)"
+        label: "3. Petit texte de présentation (en bas, comme le texte d'un zine)"
         type: text
-        description: "*Une étoile* autour des mots = écrit au feutre, **deux étoiles** = gras."
+        description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras."
+      - name: lien_contact
+        label: "   Lien sous le texte"
+        type: string
       - name: titre_travaux
-        label: "4. Titre de la liste des travaux"
+        label: "2. Titre du sommaire (liste des séries)"
         type: string
 
   - name: services
@@ -215,11 +206,11 @@ content:
       - name: titre
         label: "1. Grand titre"
         type: string
-        description: "Mets des *étoiles* autour de la partie écrite au feutre, en couleur. Ex. : Parlons *de votre projet.*"
+        description: "*Étoiles* autour des mots = italique."
       - name: chapeau
         label: "2. Phrase d'introduction"
         type: text
-        description: "*Une étoile* autour des mots = écrit au feutre, **deux étoiles** = gras."
+        description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras."
       - name: liste
         label: "3. Tes services"
         type: object
@@ -240,11 +231,11 @@ content:
       - name: titre
         label: "1. Grand titre"
         type: string
-        description: "Mets des *étoiles* autour de la partie écrite au feutre, en couleur. Ex. : Parlons *de votre projet.*"
+        description: "*Étoiles* autour des mots = italique."
       - name: chapeau
         label: "2. Phrase d'introduction"
         type: text
-        description: "*Une étoile* autour des mots = écrit au feutre, **deux étoiles** = gras."
+        description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras."
       - { name: email, label: "3. Email (aussi en bas de toutes les pages)", type: string, required: true }
       - { name: telephone, label: "4. Téléphone", type: string, description: "Vide = pas affiché." }
       - { name: instagram, label: "5. Instagram (nom d'utilisateur, sans @)", type: string, description: "Vide = pas affiché." }
@@ -257,7 +248,7 @@ content:
         type: object
         fields:
           - { name: actif, label: "Afficher le formulaire", type: boolean, default: true }
-          - { name: titre, label: "Titre au-dessus du formulaire", type: string, description: "*Étoiles* = écrit au feutre." }
+          - { name: titre, label: "Titre au-dessus du formulaire", type: string, description: "*Étoiles* = italique." }
           - { name: nom, label: "Champ nom", type: string }
           - { name: email, label: "Champ email", type: string }
           - { name: message, label: "Champ message", type: string }
@@ -275,21 +266,19 @@ content:
     path: _data/textes.yml
     fields:
       - name: sous_titre
-        label: "Sous-titre à côté de ton nom (en haut de toutes les pages)"
+        label: "Sous-titre sous ton nom (couverture de l'accueil)"
         type: string
-      - name: defiler
-        label: "Texte de la flèche pour défiler (accueil et projets)"
-        type: string
-      - name: pied
-        label: "Bas de toutes les pages"
+      - name: menu
+        label: "Menu"
         type: object
         fields:
-          - { name: appel, label: "Phrase au-dessus de ton email", type: string, description: "Mets des *étoiles* autour de la partie écrite au feutre, en couleur. Ex. : Parlons *de votre projet.*" }
+          - { name: series, label: "Lien vers le sommaire", type: string }
       - name: projet
         label: "Pages des projets"
         type: object
         fields:
-          - { name: suivant, label: "Lien vers le projet suivant", type: string }
+          - { name: fin, label: "Mot à la fin d'une série", type: string }
+          - { name: suivant, label: "Lien vers la série suivante", type: string }
       - name: categories
         label: "Pages des catégories"
         type: object
@@ -303,26 +292,17 @@ content:
         label: "Page introuvable (lien cassé)"
         type: object
         fields:
-          - { name: titre, label: Titre, type: string, description: "*Une étoile* autour des mots = écrit au feutre, en couleur." }
-          - { name: texte, label: Texte, type: text, description: "*Une étoile* autour des mots = écrit au feutre, **deux étoiles** = gras." }
+          - { name: titre, label: Titre, type: string, description: "*Une étoile* autour des mots = italique." }
+          - { name: texte, label: Texte, type: text, description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras." }
           - { name: bouton, label: Bouton, type: string }
           - { name: bulle, label: "Ce que dit le bonhomme perdu", type: string, description: "Laisse vide pour qu'il ne dise rien." }
       - name: bonhomme
-        label: "🧡 Phrases du bonhomme"
+        label: "✏️ Phrases du bonhomme"
         type: object
-        description: "Ce qu'il dit dans sa bulle. Plusieurs phrases sur une ligne = il en choisit une au hasard."
+        description: "Le bonhomme n'apparaît qu'à quelques endroits, comme une signature, avec une petite légende."
         fields:
-          - { name: contact, label: "Sur ton email et les boutons de contact", type: string, list: true }
-          - { name: contact_tap, label: "Quand on touche ton email ou le bonhomme qui en parle (téléphone)", type: string, list: true }
-          - { name: photo, label: "Sur une photo d'un projet (zoom)", type: string, list: true }
-          - { name: video, label: "Sur une vidéo", type: string, list: true }
-          - { name: fleche, label: "Sur la flèche pour défiler", type: string, list: true }
-          - { name: insta, label: "Quand on touche Instagram (téléphone)", type: string, list: true }
-          - { name: reveil, label: "Quand il se réveille", type: string, list: true }
-          - { name: reveil_tap, label: "Quand on le réveille en le touchant (téléphone)", type: string, list: true }
-          - { name: vertige, label: "Quand on secoue la souris ou qu'on tourne en rond très vite (ordinateur)", type: string, list: true }
-          - { name: tap, label: "Quand on le touche sans rien à faire : il se fait chatouiller (téléphone)", type: string, list: true }
-          - { name: ouvre, label: "Quand on le touche sur un projet : il ouvre le projet", type: string, list: true }
+          - { name: fin, label: "À la fin d'une série (une phrase au choix selon la série)", type: string, list: true }
+          - { name: contact_signature, label: "Sur la page Contact", type: string }
       - name: construction
         label: "Page « en construction »"
         type: object
