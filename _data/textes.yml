@@ -13,9 +13,10 @@ categories:
 projet:
   suivant: Projet suivant
 page_introuvable:
-  titre: Page introuvable
+  titre: Page *introuvable.*
   texte: Cette page n'existe pas ou plus.
-  bouton: Retour aux travaux
+  bouton: Retour aux travaux →
+  bulle: Hmm… elle était là, je te jure
 bonhomme:
   contact: ['Écris-moi !', 'On en parle ?', 'Promis je réponds vite', 'Un café ?']
   contact_tap: ['Yes !']

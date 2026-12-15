@@ -312,9 +312,10 @@ content:
         label: "Page introuvable (lien cassé)"
         type: object
         fields:
-          - { name: titre, label: Titre, type: string }
+          - { name: titre, label: Titre, type: string, description: "*Une étoile* autour des mots = italique orange." }
           - { name: texte, label: Texte, type: text, description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras." }
           - { name: bouton, label: Bouton, type: string }
+          - { name: bulle, label: "Ce que dit le bonhomme perdu", type: string, description: "Laisse vide pour qu'il ne dise rien." }
       - name: bonhomme
         label: "🧡 Phrases du bonhomme"
         type: object

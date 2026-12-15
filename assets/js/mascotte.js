@@ -181,6 +181,7 @@
     // Souris secouée très vite : il a le tournis (tête qui tourne, yeux qui roulent) et sort une phrase drôle
     let traces = [], dernierVertige = -1e9, dernierePhraseV = '';
     const vertige = () => {
+      if (document.body.classList.contains('page-perdu')) return;
       const t = performance.now();
       if (calme || t - dernierVertige < 3500 || (mode && mode !== 'dort')) return;
       dernierVertige = t;
@@ -208,15 +209,19 @@
       // Chrome envoie aussi ce signal en sortant d'une vidéo : on ne l'écoute que si la souris quitte vraiment la fenêtre
       if (e.relatedTarget || dansVideo()) return;
       m.classList.add('cache');
-      dire(phrase('depart', 'À plus !'), 800);
+      if (!document.body.classList.contains('page-perdu')) dire(phrase('depart', 'À plus !'), 800);
     });
     document.documentElement.addEventListener('mouseenter', () => m.classList.remove('cache'));
 
     // Les liens côte à côte (menu, catégories, bas de page) forment un groupe : dans les espaces entre eux,
     // il reste un point au lieu de redevenir bonhomme une fraction de seconde
     const GROUPES = '.nav, .filtres, .pied-liens, .entete-droite, .chantier-liens';
+    // Page introuvable : le vrai bonhomme est dessiné sur la page, celui-ci reste un petit point
+    const perdu = document.body.classList.contains('page-perdu');
+    if (perdu) changerMode('fond', null);
     document.addEventListener('pointerover', e => {
       const el = e.target;
+      if (perdu) { changerMode('fond', e.target.closest && e.target.closest(SEL.fond + ', .bouton')); return; }
       if (html.classList.contains('visionneuse-ouverte')) { changerMode('fond', null); return; }
       if (el.closest && el.closest('.video.en-lecture')) { changerMode('fond', null); m.classList.add('cache'); return; }
       if (mode === 'fond' && cible && el.closest && !el.closest(SEL.fond)) {
