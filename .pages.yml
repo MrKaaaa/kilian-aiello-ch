@@ -100,13 +100,13 @@ content:
         type: string
         description: "Sa bulle quand on survole la vignette. Laisse vide pour « premier rôle + pour + client » (ex. : Réalisation pour Artiste)."
       - name: fond
-        label: Couleur de fond de la page (facultatif)
+        label: Couleur du projet (facultatif)
         type: string
-        description: "Code couleur, ex. #e9d44c (jaune) ou #9cc3e6 (bleu clair). Vide = fond noir."
+        description: "Code couleur, ex. #e9d44c (jaune) ou #9cc3e6 (bleu clair). Le fond du site prend cette teinte quand on survole la vignette, et la page du projet est de cette couleur. Vide = papier clair."
       - name: texte
-        label: Couleur du texte (facultatif)
+        label: Couleur du texte du projet (facultatif)
         type: string
-        description: "Seulement si tu choisis un fond foncé : #ffffff pour du texte blanc."
+        description: "Seulement si ta couleur de projet est foncée : #ffffff pour du texte blanc."
       - name: une
         label: Mettre à la une sur l'accueil
         type: boolean
@@ -148,7 +148,7 @@ content:
       - name: accroche
         label: Accroche
         type: string
-        description: Une phrase courte, affichée en italique sous le titre.
+        description: Une phrase courte, écrite au feutre sous le titre.
       - name: couleur
         label: Couleur de la catégorie
         type: string
@@ -199,21 +199,12 @@ content:
       - name: a_la_une
         label: "2. Mention du projet à la une (en bas à droite)"
         type: string
-      - name: apropos_etiquette
-        label: "3. Petit titre de la présentation"
-        type: string
-        description: "Affiché entre parenthèses, ex. (À propos)."
       - name: apropos
-        label: "   Texte de présentation"
+        label: "3. Texte de présentation (sous la vidéo)"
         type: text
-        description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras."
-      - name: bandeau
-        label: "4. Mots du bandeau coloré qui défile"
-        type: string
-        list: true
-        description: "Un mot par ligne, dans l'ordre. Vide = les titres de tes services."
+        description: "*Une étoile* autour des mots = écrit au feutre, **deux étoiles** = gras."
       - name: titre_travaux
-        label: "5. Titre de la liste des travaux"
+        label: "4. Titre de la liste des travaux"
         type: string
 
   - name: services
@@ -224,16 +215,16 @@ content:
       - name: titre
         label: "1. Grand titre"
         type: string
-        description: "Mets des *étoiles* autour de la partie en italique (couleur et police fine). Ex. : Parlons *de votre projet.*"
+        description: "Mets des *étoiles* autour de la partie écrite au feutre, en couleur. Ex. : Parlons *de votre projet.*"
       - name: chapeau
         label: "2. Phrase d'introduction"
         type: text
-        description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras."
+        description: "*Une étoile* autour des mots = écrit au feutre, **deux étoiles** = gras."
       - name: liste
         label: "3. Tes services"
         type: object
         list: true
-        description: Dans l'ordre d'affichage. Leurs titres défilent aussi dans le bandeau de l'accueil si tu n'as pas mis tes propres mots.
+        description: Dans l'ordre d'affichage.
         fields:
           - { name: titre, label: Titre, type: string, required: true }
           - { name: texte, label: Description, type: text }
@@ -249,11 +240,11 @@ content:
       - name: titre
         label: "1. Grand titre"
         type: string
-        description: "Mets des *étoiles* autour de la partie en italique (couleur et police fine). Ex. : Parlons *de votre projet.*"
+        description: "Mets des *étoiles* autour de la partie écrite au feutre, en couleur. Ex. : Parlons *de votre projet.*"
       - name: chapeau
         label: "2. Phrase d'introduction"
         type: text
-        description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras."
+        description: "*Une étoile* autour des mots = écrit au feutre, **deux étoiles** = gras."
       - { name: email, label: "3. Email (aussi en bas de toutes les pages)", type: string, required: true }
       - { name: telephone, label: "4. Téléphone", type: string, description: "Vide = pas affiché." }
       - { name: instagram, label: "5. Instagram (nom d'utilisateur, sans @)", type: string, description: "Vide = pas affiché." }
@@ -266,7 +257,7 @@ content:
         type: object
         fields:
           - { name: actif, label: "Afficher le formulaire", type: boolean, default: true }
-          - { name: titre, label: "Titre au-dessus du formulaire", type: string, description: "*Étoiles* = italique." }
+          - { name: titre, label: "Titre au-dessus du formulaire", type: string, description: "*Étoiles* = écrit au feutre." }
           - { name: nom, label: "Champ nom", type: string }
           - { name: email, label: "Champ email", type: string }
           - { name: message, label: "Champ message", type: string }
@@ -293,7 +284,7 @@ content:
         label: "Bas de toutes les pages"
         type: object
         fields:
-          - { name: appel, label: "Phrase au-dessus de ton email", type: string, description: "Mets des *étoiles* autour de la partie en italique (couleur et police fine). Ex. : Parlons *de votre projet.*" }
+          - { name: appel, label: "Phrase au-dessus de ton email", type: string, description: "Mets des *étoiles* autour de la partie écrite au feutre, en couleur. Ex. : Parlons *de votre projet.*" }
       - name: projet
         label: "Pages des projets"
         type: object
@@ -312,8 +303,8 @@ content:
         label: "Page introuvable (lien cassé)"
         type: object
         fields:
-          - { name: titre, label: Titre, type: string, description: "*Une étoile* autour des mots = italique orange." }
-          - { name: texte, label: Texte, type: text, description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras." }
+          - { name: titre, label: Titre, type: string, description: "*Une étoile* autour des mots = écrit au feutre, en couleur." }
+          - { name: texte, label: Texte, type: text, description: "*Une étoile* autour des mots = écrit au feutre, **deux étoiles** = gras." }
           - { name: bouton, label: Bouton, type: string }
           - { name: bulle, label: "Ce que dit le bonhomme perdu", type: string, description: "Laisse vide pour qu'il ne dise rien." }
       - name: bonhomme
@@ -329,7 +320,7 @@ content:
           - { name: insta, label: "Quand on touche Instagram (téléphone)", type: string, list: true }
           - { name: reveil, label: "Quand il se réveille", type: string, list: true }
           - { name: reveil_tap, label: "Quand on le réveille en le touchant (téléphone)", type: string, list: true }
-          - { name: vertige, label: "Quand on secoue la souris très vite (ordinateur)", type: string, list: true }
+          - { name: vertige, label: "Quand on secoue la souris ou qu'on tourne en rond très vite (ordinateur)", type: string, list: true }
           - { name: tap, label: "Quand on le touche sans rien à faire : il se fait chatouiller (téléphone)", type: string, list: true }
           - { name: ouvre, label: "Quand on le touche sur un projet : il ouvre le projet", type: string, list: true }
       - name: construction
@@ -347,7 +338,7 @@ content:
       - name: couleur_signature
         label: Couleur signature
         type: select
-        description: "Utilisée pour le curseur, le bandeau, les boutons et les points des titres. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
+        description: "Utilisée pour le bonhomme, le rideau, les mots au feutre, les soulignés et les points des titres. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
         options:
           values:
             - { value: "#EB3F1C", label: "🟥 Rouge-orange (actuelle)" }

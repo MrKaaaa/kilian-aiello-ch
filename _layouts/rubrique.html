@@ -6,7 +6,6 @@ layout: default
 {% for p in tous %}{% if p.rubriques contains page.path or p.rubriques contains page.slug %}{% assign n = n | plus: 1 %}{% endif %}{% endfor %}
 
 <section class="rubrique-entete" data-email="{{ site.data.contact.email }}" data-titre-site="{{ site.title }}" data-objet="{{ site.data.textes.categories.objet_mail | escape }}">
-  <span class="etiquette">(<span class="rub-titre">{{ page.title }}</span>)</span>
   <h1><span class="rub-titre">{{ page.title }}</span><em>.</em></h1>
   <p class="rubrique-accroche"{% unless page.accroche %} hidden{% endunless %}><em>{{ page.accroche }}</em></p>
   <div class="rubrique-texte"{% if content == "" %} hidden{% endif %}>{{ content }}</div>

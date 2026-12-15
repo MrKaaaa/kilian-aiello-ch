@@ -18,7 +18,7 @@ classe_body: sur-image
     <h1>Kilian<br>Aiello<em>.</em></h1>
     <p class="hero-sous"><em>{{ site.data.textes.sous_titre | default: site.sous_titre }}</em></p>
   </div>
-  <button class="indice-scroll" type="button" aria-label="Défiler vers le contenu"><span class="indice-texte">{{ site.data.textes.defiler | default: "Défiler" }}</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="indice-scroll" type="button" aria-label="Défiler vers le contenu"><span class="indice-texte">{{ site.data.textes.defiler | default: "Défiler" }}</span><svg viewBox="-11 -11 46 46" width="46" height="46" aria-hidden="true"><path class="rond" d="M12 -9 C25 -9.5 33.5 0 33 12 C32.5 25 24 33.5 12 33 C-1 32.5 -9.5 24 -9 12 C-8.5 1 -1 -8 13.5 -8.6"/><path d="M12.2 3 Q11.6 11 12 19.5 M5.6 12.6 Q9.2 15.6 12 19.6 Q14.9 15.4 18.6 12.2" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   {% if une %}
   <a class="hero-une" href="{{ une.url | replace: 'index.html', '' | relative_url }}">
     <span>{{ site.data.accueil.a_la_une }}</span>
@@ -28,15 +28,8 @@ classe_body: sur-image
 </section>
 
 <section class="intro">
-  <span class="etiquette">({{ site.data.accueil.apropos_etiquette }})</span>
   <p>{% include texte.html t=site.data.accueil.apropos %}</p>
 </section>
-
-<div class="bandeau" aria-hidden="true">
-  <div class="bandeau-piste">
-    {% for tour in (1..2) %}<span class="bandeau-groupe">{% assign mots = site.data.accueil.bandeau %}{% if mots == nil or mots.size == 0 %}{% assign mots = site.data.services.liste | map: "titre" %}{% endif %}{% for mot in mots %}<span class="bandeau-mot{% cycle '', ' serif' %}">{{ mot }}</span><span class="bandeau-sep">✺</span>{% endfor %}</span>{% endfor %}
-  </div>
-</div>
 
 <section class="travaux" id="travaux" data-accueil>
   <div class="travaux-entete">

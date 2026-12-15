@@ -189,8 +189,8 @@
       do { p = phrase('vertige', 'Wouah, doucement !'); } while (p === dernierePhraseV && ++essais < 6);
       dernierePhraseV = p;
       m.classList.remove('etourdi'); void m.offsetWidth; m.classList.add('etourdi');
-      dire(p, 1800);
-      clearTimeout(vertige.t); vertige.t = setTimeout(() => m.classList.remove('etourdi'), 1600);
+      dire(p, 1100);
+      clearTimeout(vertige.t); vertige.t = setTimeout(() => m.classList.remove('etourdi'), 1000);
     };
     addEventListener('pointermove', e => {
       if (e.pointerType !== 'mouse') return;
@@ -394,6 +394,43 @@
       m.classList.remove('saute'); void m.offsetWidth; m.classList.add('saute');
       dire(phrase('tap', 'Salut !'), 1100);
     });
+    // ── Petite vie quand on ne fait rien : il regarde autour, sourit, penche la tête, s'étonne ──
+    let derniereVie = 0;
+    const geste = (classe, duree) => { m.classList.remove(classe); void m.offsetWidth; m.classList.add(classe); setTimeout(() => m.classList.remove(classe), duree); };
+    const coupDOeil = () => {
+      // Vers un élément au hasard à l'écran (un projet, le titre, le menu…), puis il revient vers ce qu'il regardait
+      const choix = [...document.querySelectorAll('.carte:not([hidden]) .carte-image, h1, h2, .logo, .menu-bouton, .filtre.actif, .bouton')].filter(el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width; });
+      const el = choix[Math.floor(Math.random() * choix.length)];
+      const c = centre();
+      if (el) { const r = el.getBoundingClientRect(); regarder(r.left + r.width / 2 - c.x, r.top + r.height / 2 - c.y, 3.8); }
+      else regarder((Math.random() - .5) * 200, -Math.random() * 200, 3.4);
+      setTimeout(() => { if (mode !== 'dort') regarder(-1, 0, 0); }, 1300 + Math.random() * 700);
+    };
+    const GESTES = [
+      () => coupDOeil(),
+      () => coupDOeil(),
+      () => geste('content', 1100),
+      () => geste('penche', 1400),
+      () => { geste('surpris', 700); },
+      () => { m.classList.add('cligne'); setTimeout(() => m.classList.remove('cligne'), 110); setTimeout(() => { m.classList.add('cligne'); setTimeout(() => m.classList.remove('cligne'), 110); }, 260); },
+      () => geste('hoche', 900),
+    ];
+    const vie = () => {
+      setTimeout(vie, 2200 + Math.random() * 2600);
+      if (calme || mode === 'dort' || m.classList.contains('cache') || m.classList.contains('parle') || document.hidden) return;
+      if (performance.now() - derniereVie < 1800) return;
+      derniereVie = performance.now();
+      GESTES[Math.floor(Math.random() * GESTES.length)]();
+    };
+    setTimeout(vie, 2500);
+    // Défilement très rapide : il écarquille les yeux
+    let dernierYVie = scrollY, dernierTVie = performance.now();
+    addEventListener('scroll', () => {
+      const t = performance.now(), v = Math.abs(scrollY - dernierYVie) / Math.max(16, t - dernierTVie);
+      dernierYVie = scrollY; dernierTVie = t;
+      if (v > 4 && !m.classList.contains('surpris') && mode !== 'dort') { geste('surpris', 600); derniereVie = t; }
+    }, { passive: true });
+
     // Menu ouvert : il s'éclipse en douceur, et revient quand le menu se ferme (croix ou tap dans le vide)
     new MutationObserver(() => m.classList.toggle('cache', document.body.classList.contains('menu-ouvert'))).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     reveil();
@@ -411,7 +448,24 @@
     if (!a || a.target || a.hasAttribute('download')) return;
     const u = new URL(a.href, location.href);
     if (u.origin !== location.origin || /^(mailto|tel):/.test(a.getAttribute('href'))) return;
-    if (u.pathname === location.pathname) return; // ancre sur la même page
+    if (u.pathname === location.pathname) {
+      // « Travaux » depuis l'accueil : le rideau passe aussi, et on arrive directement sur les projets
+      const cibleAncre = u.hash && a.closest('.nav, .pied-liens, .entete') && document.querySelector(u.hash);
+      if (!cibleAncre || html.classList.contains('rideau-sort')) return;
+      e.preventDefault();
+      html.classList.add('rideau-sort');
+      setTimeout(() => {
+        document.body.classList.remove('menu-ouvert'); html.classList.remove('menu-bloque');
+        history.replaceState(history.state, '', u.hash);
+        cibleAncre.scrollIntoView({ behavior: 'instant', block: 'start' });
+        html.classList.remove('rideau-sort'); html.classList.add('rideau-entree');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          html.classList.add('rideau-ouvre');
+          setTimeout(() => html.classList.remove('rideau-entree', 'rideau-ouvre'), 650);
+        }));
+      }, 450);
+      return;
+    }
     if (a.matches('.carte a, .projet-suivant, .galerie-item') || /\/assets\//.test(u.pathname)) return;
     e.preventDefault();
     try { sessionStorage.setItem('rideau', '1'); } catch (er) { location.href = u.href; return; }
