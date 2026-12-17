@@ -365,12 +365,22 @@ content:
       - name: couleur_logo
         label: Couleur du logo sur les icônes
         type: select
-        default: noir
+        default: creme
         options:
           values:
+            - { value: creme, label: "Crème (comme le titre du zine)" }
             - { value: noir, label: "Noir" }
             - { value: blanc, label: "Blanc" }
             - { value: origine, label: "Couleurs d'origine du fichier" }
+      - name: fond_icones
+        label: Fond des icônes (onglet, téléphone)
+        type: select
+        default: encre
+        options:
+          values:
+            - { value: encre, label: "Noir encre" }
+            - { value: papier, label: "Blanc papier" }
+            - { value: signature, label: "Couleur signature" }
       - name: image_partage
         label: Image de partage perso (facultatif)
         type: image

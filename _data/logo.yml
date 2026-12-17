@@ -1,7 +1,8 @@
 # Logo et icônes (modifiable depuis le CMS, rubrique « Logo et icônes »).
 # Après un changement, les icônes et l'image de partage sont refaites automatiquement
-# sur la couleur signature (rubrique « Style »).
+# dans l'esprit du zine : logo crème sur fond encre, image de partage = photo de couverture + logo.
 logo: /assets/logo/logo-noir.png
 logo_court: /assets/logo/ka-noir.png
-couleur_logo: noir
+couleur_logo: creme
+fond_icones: encre
 image_partage: ""
