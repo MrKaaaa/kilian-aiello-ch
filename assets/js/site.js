@@ -58,7 +58,7 @@
 
   // ---------- Apparitions au défilement ----------
   const aVoir = $$('.planche');
-  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rubrique-accroche, .rub-mail, .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .fin > *').forEach(el => {
+  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .fin > *').forEach(el => {
     el.classList.add('apparait');
     const freres = [...el.parentElement.children];
     el.style.setProperty('--i', Math.min(freres.indexOf(el), 8));
@@ -157,7 +157,10 @@
         const v = $('video', it);
         if (!v || tel || calme) return;
         if (on) {
-          if (!v.src) { v.src = v.dataset.src; v.addEventListener('canplay', () => v.classList.add('prete'), { once: true }); }
+          const img = $('img', it);
+          const caler = () => Object.assign(v.style, { left: img.offsetLeft + 'px', top: img.offsetTop + 'px', width: img.offsetWidth + 'px', height: img.offsetHeight + 'px' });
+          caler();
+          if (!v.src) { v.src = v.dataset.src; v.addEventListener('canplay', () => { caler(); v.classList.add('prete'); }, { once: true }); }
           v.play().catch(() => {});
         } else v.pause();
       });
@@ -180,9 +183,17 @@
   // ---------- Catégories : tri sans recharger la page ----------
   const filtres = $('.filtres');
   if (filtres) {
-    const vide = $('.vide'), titre = $('.rub-titre');
+    const vide = $('.vide'), intros = $$('.rub-intro');
+    const nomSite = ($('.logo') || {}).textContent || '', titreDepart = document.title, depuisRubrique = intros.some(it => !it.hidden);
     const appliquer = slug => {
       let n = 0;
+      intros.forEach(it => {
+        const on = it.dataset.rubrique === slug;
+        if (on && it.hidden) { it.classList.remove('entre'); void it.offsetWidth; it.classList.add('entre'); }
+        it.hidden = !on;
+      });
+      const intro = intros.find(it => it.dataset.rubrique === slug);
+      document.title = intro ? intro.dataset.titre + ' · ' + nomSite.trim() : (depuisRubrique ? nomSite.trim() : titreDepart);
       series.forEach(s => { const ok = !slug || s.dataset.rubriques.split(' ').includes(slug); s.hidden = !ok; if (ok) { n++; s.classList.add('vu'); } });
       if (vide) vide.hidden = n > 0;
       $$('.filtre', filtres).forEach(f => f.classList.toggle('actif', (f.dataset.rubrique || '') === slug));
@@ -190,7 +201,7 @@
     };
     document.addEventListener('click', e => {
       const a = e.target.closest('[data-rubrique]');
-      if (!a || e.metaKey || e.ctrlKey || titre) return; // sur une page de catégorie, on suit le lien
+      if (!a || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       if (a.classList.contains('actif')) return;
       series.forEach((x, k) => { x.style.viewTransitionName = 'serie-' + k; });
@@ -200,6 +211,7 @@
       // on remonte en haut de la liste si on l'avait dépassé
       const haut = $('#travaux');
       if (haut && haut.getBoundingClientRect().top < -40) haut.scrollIntoView({ behavior: calme ? 'auto' : 'smooth' });
+      // l'adresse suit la catégorie : on peut la copier et l'envoyer, elle ouvre la même chose
       history.replaceState(null, '', a.dataset.rubrique ? a.getAttribute('href') : '/#travaux');
     });
   }

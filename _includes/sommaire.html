@@ -16,6 +16,19 @@
     {%- endif -%}
   {%- endfor %}
 </nav>
+<div class="rub-intros">
+  {%- for r in rubs -%}
+  {%- assign est_active = false -%}{%- if include.active and include.active.path == r.path -%}{%- assign est_active = true -%}{%- endif %}
+  <div class="rub-intro" data-rubrique="{{ r.slug }}" data-titre="{{ r.title | escape }}"{% unless est_active %} hidden{% endunless %}>
+    {% if est_active %}<h1 class="rub-intro-titre">{{ r.title }}</h1>{% else %}<h2 class="rub-intro-titre">{{ r.title }}</h2>{% endif %}
+    <div class="rub-intro-texte">
+      {% if r.accroche and r.accroche != "" %}<p class="rub-intro-accroche">{{ r.accroche }}</p>{% endif %}
+      {% assign corps_r = r.content | strip %}{% if corps_r != "" %}<div class="rub-intro-corps">{{ r.content }}</div>{% endif %}
+      <a class="lien" href="mailto:{{ site.data.contact.email }}?subject={{ site.data.textes.categories.objet_mail | append: r.title | uri_escape }}">{{ site.data.textes.categories.bouton }}</a>
+    </div>
+  </div>
+  {%- endfor %}
+</div>
 {%- assign au_defilement = site.data.accueil.liste_au_defilement -%}
 <div class="travaux-corps{% if au_defilement %} au-defilement{% endif %}">
 <ol class="liste-series">
