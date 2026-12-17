@@ -11,7 +11,6 @@ on:
       - "assets/logo/**"
       - "_data/logo.yml"
       - "_data/style.yml"
-      - "_data/accueil.yml"
       - ".github/scripts/generer_icones.py"
       - ".github/scripts/optimiser_videos.sh"
       - ".github/scripts/optimiser_photos.py"
