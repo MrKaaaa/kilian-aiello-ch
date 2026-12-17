@@ -6,9 +6,9 @@ classe_body: page-projet
 {% assign cat = page.categorie | default: "photo" | downcase | replace: "é", "e" %}
 <article class="projet">
   <header class="couverture">
-    {% if couv %}{% include img-leger.html src=couv %}<img class="couverture-media" src="{{ couv | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}">{% endif %}
+    {% if couv %}{% include img-leger.html src=couv %}<img class="couverture-media" src="{{ couv | relative_url }}"{{ srcset_attr }} fetchpriority="high" alt="{{ page.title | escape }}">{% endif %}
     {% if page.video_banniere and page.video_banniere != "" %}<video class="couverture-media couverture-video" data-src="{{ page.video_banniere | relative_url }}" data-telephone muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
-    <h1 class="couverture-titre">{{ page.title }}</h1>
+    <h1 class="couverture-titre"><span>{{ page.title }}</span></h1>
     <p class="couverture-sig">{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.lieu %}, {{ page.lieu }}{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</p>
   </header>
 
@@ -44,16 +44,18 @@ classe_body: page-projet
   {% assign suivant = tous[i_suiv] %}
   <footer class="fin">
     <p class="fin-mot">{{ site.data.textes.projet.fin | default: "Fin." }}</p>
-    {% assign phrases = site.data.textes.bonhomme.fin %}{% assign n_ph = phrases.size | default: 0 %}
-    {% if n_ph > 0 %}{% assign k = page.title.size | modulo: n_ph %}{% assign phrase = phrases[k] %}{% endif %}
-    {% include signature.html id="fin" texte=phrase %}
     {% if suivant and suivant.url != page.url %}
-    <a class="fin-suivant" href="{{ suivant.url | replace: 'index.html', '' | relative_url }}"><span>{{ site.data.textes.projet.suivant }}</span><strong>{{ suivant.title }} →</strong></a>
+    {% include photos-projet.html projet=suivant %}
+    <a class="fin-suivant" href="{{ suivant.url | replace: 'index.html', '' | relative_url }}">
+      {% if couv %}{% include img-leger.html src=couv sizes="(max-width: 700px) 60vw, 24vw" %}<img class="fin-vignette" src="{{ couv | relative_url }}"{{ srcset_attr }} alt="" loading="lazy">{% endif %}
+      <span>{{ site.data.textes.projet.suivant }}</span><strong>{{ suivant.title }}</strong>
+    </a>
     {% endif %}
   </footer>
 </article>
 
 <div class="visionneuse" hidden>
+  <p class="v-compteur" aria-live="polite"></p>
   <button class="v-fermer" type="button" aria-label="Fermer">Fermer</button>
   <img alt="">
   <button class="v-prec" type="button" aria-label="Image précédente"></button>

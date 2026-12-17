@@ -9,7 +9,6 @@ classe_body: page-contact
   <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
   <a class="contact-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
-  {% include signature.html id="contact" texte=site.data.textes.bonhomme.contact_signature %}
   {% assign f = tx.formulaire %}
   {% assign cle = f.cle_web3forms | strip %}
   {% if f and f.actif != false and cle != "" %}

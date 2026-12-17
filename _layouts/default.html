@@ -11,6 +11,22 @@
   <link rel="apple-touch-icon" href="{{ '/assets/apple-touch-icon.png' | relative_url }}?v={{ v_icones }}">
   <link rel="preload" href="{{ '/assets/fonts/inter-tight-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v={{ v_icones }}">
+  <link rel="expect" href="#contenu" blocking="render">
+  <script>
+    // Transitions entre les pages : prépare l'image qui « glisse » d'une page à l'autre (sommaire → série, série → suivante).
+    document.documentElement.classList.add('js');
+    addEventListener('pagereveal', function (e) {
+      var morph = null;
+      try { morph = sessionStorage.getItem('morph'); sessionStorage.removeItem('morph'); } catch (_) {}
+      if (!e.viewTransition || !morph) return;
+      var c = document.querySelector('.couverture img.couverture-media');
+      if (!c) return;
+      c.style.viewTransitionName = 'couv';
+      document.documentElement.classList.add('morph');
+      e.viewTransition.finished.finally(function () { c.style.viewTransitionName = ''; });
+    });
+  </script>
+  <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </head>
 <body class="{{ page.classe_body | default: layout.classe_body }}">
   <header class="entete">
@@ -29,7 +45,7 @@
     {% assign insta = site.data.contact.instagram | remove: "@" | strip %}{% if insta != "" %}<a class="menu-petit" href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
   </div>
 
-  <main>
+  <main id="contenu">
     {{ content }}
   </main>
 
@@ -42,6 +58,13 @@
       {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">YouTube</a>{% endif %}
     </span>
   </footer>
+  {% assign bc = site.data.textes.bouton_contact %}
+  {% if page.url == "/contact/" %}
+  {% assign bc_texte = bc.sur_contact | default: "Écrire un email" %}{% capture bc_lien %}mailto:{{ site.data.contact.email }}{% endcapture %}
+  {% else %}
+  {% assign bc_texte = bc.texte | default: "Me contacter" %}{% assign bc_lien = '/contact/' | relative_url %}
+  {% endif %}
+  <a class="bouton-contact" href="{{ bc_lien }}"><span class="roule"><span>{{ bc_texte }}</span><span aria-hidden="true">{{ bc_texte }}</span></span></a>
   {% if jekyll.environment == "beta" %}<a class="badge-beta" href="https://kilian-aiello.ch">Version de test</a>{% endif %}
   <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ v_icones }}" defer></script>
 </body>

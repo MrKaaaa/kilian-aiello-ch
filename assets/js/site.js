@@ -1,35 +1,134 @@
-// Kilian Aiello — DA « Zine ». Peu de choses : menu téléphone, sommaire, visionneuse, bonhomme qui cligne.
+// Kilian Aiello — DA « Zine ». Menu téléphone, titres animés, apparitions, parallaxe, transitions entre pages, sommaire, visionneuse.
 (() => {
   const html = document.documentElement;
-  html.classList.add('js');
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ---------- Menu téléphone ----------
+  const tel = matchMedia('(max-width: 760px)').matches;
+  const survol = matchMedia('(hover: hover)').matches;
+  const transition = (fn, classe) => {
+    if (calme || !document.startViewTransition) { fn(); return null; }
+    if (classe) html.classList.add(classe);
+    const t = document.startViewTransition(fn);
+    t.finished.finally(() => { if (classe) html.classList.remove(classe); });
+    return t;
+  };
+
+  // ---------- Menu téléphone (rideau qui descend, liens qui arrivent un par un) ----------
   const bouton = $('.menu-bouton'), menu = $('#menu-tel');
   if (bouton && menu) {
+    let minuterie;
     const basculer = ouvrir => {
-      menu.hidden = !ouvrir; bouton.setAttribute('aria-expanded', ouvrir);
+      clearTimeout(minuterie);
+      bouton.setAttribute('aria-expanded', ouvrir);
       bouton.textContent = ouvrir ? 'Fermer' : 'Menu';
       html.classList.toggle('menu-ouvert', ouvrir);
+      if (ouvrir) { menu.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('ouvert'))); }
+      else { menu.classList.remove('ouvert'); minuterie = setTimeout(() => { menu.hidden = true; }, calme ? 0 : 600); }
     };
-    bouton.addEventListener('click', () => basculer(menu.hidden));
+    bouton.addEventListener('click', () => basculer(!menu.classList.contains('ouvert')));
     menu.addEventListener('click', e => { if (e.target.closest('a') || e.target === menu) basculer(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('ouvert')) basculer(false); });
   }
 
-  // ---------- Apparition douce des photos et des séries ----------
+  // ---------- Titres : découpés en mots qui montent un par un ----------
+  const decouper = el => {
+    let k = 0;
+    const parcourir = noeud => [...noeud.childNodes].forEach(n => {
+      if (n.nodeType === 3) {
+        const morceaux = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(m => {
+          if (!m) return;
+          if (/^\s+$/.test(m)) { morceaux.append(' '); return; }
+          const mot = document.createElement('span'), dedans = document.createElement('span');
+          mot.className = 'mot'; dedans.textContent = m; dedans.style.setProperty('--k', k++);
+          mot.append(dedans); morceaux.append(mot);
+        });
+        n.replaceWith(morceaux);
+      } else if (n.nodeType === 1 && n.tagName !== 'BR') parcourir(n);
+    });
+    if (!calme) parcourir(el);
+    el.classList.add('decoupe');
+  };
+  $$('.couverture-titre, .titre-page').forEach(t => { decouper(t); t.classList.add('joue'); });
+  $$('.fin-suivant strong').forEach(decouper);
+
+  // ---------- Apparitions au défilement ----------
+  const groupes = [
+    ['.sommaire .etiquette, .sommaire .filtres, .serie, .rubrique-accroche, .rub-mail', true],
+    ['.colophon > *, .services li, .page > .chapeau, .page > .lien, .contact-mail, .formulaire, .contact-liste, .fin > *', true],
+  ];
   const aVoir = $$('.planche');
+  groupes.forEach(([sel]) => $$(sel).forEach((el, i, tous) => {
+    el.classList.add('apparait');
+    // petit décalage entre voisins d'un même bloc
+    const freres = [...el.parentElement.children].filter(f => tous.includes(f));
+    el.style.setProperty('--i', Math.min(freres.indexOf(el), 10));
+    aVoir.push(el);
+  }));
+  const vu = el => { el.classList.add('vu'); const s = el.querySelector('.decoupe:not(.joue)') || (el.matches('.decoupe') ? el : null); if (s) s.classList.add('joue'); };
   if ('IntersectionObserver' in window && !calme) {
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vu'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { vu(e.target); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
     aVoir.forEach(el => io.observe(el));
-  } else aVoir.forEach(el => el.classList.add('vu'));
+  } else aVoir.forEach(vu);
 
   // ---------- Photos verticales : mise en page adaptée ----------
   $$('.planche img').forEach(img => {
     const marquer = () => { if (img.naturalHeight > img.naturalWidth * 1.05) img.closest('.planche').classList.add('verticale'); };
     img.complete ? marquer() : img.addEventListener('load', marquer, { once: true });
   });
+
+  // ---------- Défilement : en-tête qui se cache, couverture et photos en parallaxe ----------
+  const entete = $('.entete'), couv = $('.couverture');
+  const vitesses = { p0: 0, p1: -.14, p2: .07, p3: 0, p4: -.1, p5: .05, p6: -.12 };
+  const planches = tel ? [] : $$('.planche').map(p => ({ el: p, img: $('img', p), v: vitesses[[...p.classList].find(c => c in vitesses)] || 0 })).filter(p => p.v);
+  let yAvant = scrollY, prevu = false;
+  const auDefilement = () => {
+    prevu = false;
+    const y = scrollY, h = innerHeight;
+    if (entete && !html.classList.contains('menu-ouvert')) entete.classList.toggle('cachee', y > 140 && y > yAvant + 2 ? true : y < yAvant - 2 ? false : entete.classList.contains('cachee'));
+    yAvant = y;
+    if (calme) return;
+    if (couv && y < h * 1.2) {
+      couv.style.setProperty('--fuite', (y * .32).toFixed(1) + 'px');
+      couv.style.setProperty('--voile', Math.max(0, 1 - y / (h * .6)).toFixed(3));
+    }
+    planches.forEach(p => {
+      const r = p.el.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > h + 200) return;
+      p.img.style.setProperty('--para', ((r.top + r.height / 2 - h / 2) * p.v).toFixed(1) + 'px');
+    });
+  };
+  addEventListener('scroll', () => { if (!prevu) { prevu = true; requestAnimationFrame(auDefilement); } }, { passive: true });
+  auDefilement();
+
+  // ---------- Bouton contact : il arrive en douceur une seule fois par visite ----------
+  const btContact = $('.bouton-contact');
+  try { if (btContact && !sessionStorage.getItem('bouton-vu')) { btContact.classList.add('arrive'); sessionStorage.setItem('bouton-vu', '1'); } } catch (_) {}
+
+  // ---------- Transitions : l'image cliquée glisse jusqu'à la couverture de la page suivante ----------
+  addEventListener('click', e => {
+    const a = e.target.closest('.serie a, .fin-suivant');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    const img = $('.serie-vignette, .fin-vignette', a);
+    if (!img || !img.complete) return;
+    const r = img.getBoundingClientRect();
+    if (parseFloat(getComputedStyle(img).opacity) < .5 || r.bottom < 0 || r.top > innerHeight) return;
+    $$('[data-vt]').forEach(el => { el.style.viewTransitionName = ''; el.removeAttribute('data-vt'); });
+    img.style.viewTransitionName = 'couv'; img.dataset.vt = '';
+    try { sessionStorage.setItem('morph', '1'); } catch (_) {}
+  });
+  // retour arrière : on nettoie
+  addEventListener('pageshow', e => { if (e.persisted) $$('[data-vt]').forEach(el => { el.style.viewTransitionName = ''; el.removeAttribute('data-vt'); }); });
+
+  // ---------- Sommaire (ordi) : la photo survolée suit doucement la souris ----------
+  const liste = $('.liste-series');
+  if (liste && survol && !tel) {
+    let cible = innerHeight / 2, actuel = cible, anim = 0;
+    const suivre = () => { actuel += (cible - actuel) * .12; liste.style.setProperty('--vy', actuel.toFixed(1) + 'px'); anim = Math.abs(cible - actuel) > .5 ? requestAnimationFrame(suivre) : 0; };
+    liste.addEventListener('pointermove', e => { cible = e.clientY; if (calme) { actuel = cible; liste.style.setProperty('--vy', cible + 'px'); } else if (!anim) anim = requestAnimationFrame(suivre); });
+  }
 
   // ---------- Sommaire : tri par catégorie sans recharger ----------
   const filtres = $('.filtres');
@@ -45,40 +144,78 @@
       const a = e.target.closest('[data-rubrique]');
       if (!a || e.metaKey || e.ctrlKey || titre) return; // sur une page de catégorie, on suit le lien
       e.preventDefault();
-      appliquer(a.dataset.rubrique);
+      if (a.classList.contains('actif')) return;
+      const visibles = series.filter(x => !x.hidden);
+      series.forEach((x, k) => { x.style.viewTransitionName = 'serie-' + k; x.classList.add('vu'); });
+      const t = transition(() => appliquer(a.dataset.rubrique), 'tri');
+      const nettoyer = () => series.forEach(x => { x.style.viewTransitionName = ''; });
+      t ? t.finished.finally(nettoyer) : nettoyer();
       history.replaceState(null, '', a.dataset.rubrique ? a.getAttribute('href') : '/#sommaire');
     });
   }
 
   // ---------- Vidéo de couverture (si réglée dans le CMS) ----------
   $$('.couverture-video').forEach(v => {
-    const tel = matchMedia('(max-width: 760px)').matches;
     if (calme || (tel && !v.hasAttribute('data-telephone'))) return;
     v.src = v.dataset.src;
     v.addEventListener('canplay', () => { v.classList.add('prete'); v.play().catch(() => {}); }, { once: true });
   });
 
-  // ---------- Visionneuse ----------
+  // ---------- Visionneuse : la photo s'agrandit depuis sa place, et y retourne ----------
   const vis = $('.visionneuse');
   if (vis) {
-    const imgs = $$('.planche img'), vImg = $('img', vis);
+    const imgs = $$('.planche img'), vImg = $('img', vis), compteur = $('.v-compteur', vis);
     let i = 0;
-    const montrer = k => { i = (k + imgs.length) % imgs.length; vImg.src = imgs[i].currentSrc || imgs[i].src; };
-    const ouvrir = k => { montrer(k); vis.hidden = false; html.classList.add('visionneuse-ouverte'); };
-    const fermer = () => { vis.hidden = true; html.classList.remove('visionneuse-ouverte'); };
+    const charger = async k => {
+      i = (k + imgs.length) % imgs.length;
+      vImg.src = imgs[i].currentSrc || imgs[i].src;
+      if (compteur) compteur.textContent = (i + 1) + ' / ' + imgs.length;
+      try { await vImg.decode(); } catch (_) {}
+    };
+    const ouvrir = k => {
+      const src = imgs[k];
+      src.style.viewTransitionName = 'zoom';
+      transition(async () => {
+        src.style.viewTransitionName = '';
+        await charger(k);
+        vis.hidden = false; html.classList.add('visionneuse-ouverte');
+        vImg.style.viewTransitionName = 'zoom';
+      });
+    };
+    const fermer = () => {
+      if (vis.hidden) return;
+      const cible = imgs[i];
+      const t = transition(() => {
+        vImg.style.viewTransitionName = '';
+        vis.hidden = true; html.classList.remove('visionneuse-ouverte');
+        cible.closest('.planche').classList.add('vu');
+        const r = cible.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight) cible.scrollIntoView({ block: 'center', behavior: 'instant' });
+        cible.style.viewTransitionName = 'zoom';
+      });
+      const nettoyer = () => { cible.style.viewTransitionName = ''; };
+      t ? t.finished.finally(nettoyer) : nettoyer();
+    };
+    const aller = d => transition(() => charger(i + d));
     imgs.forEach((img, k) => img.closest('.planche').addEventListener('click', () => ouvrir(k)));
     $('.v-fermer', vis).addEventListener('click', fermer);
-    $('.v-prec', vis).addEventListener('click', () => montrer(i - 1));
-    $('.v-suiv', vis).addEventListener('click', () => montrer(i + 1));
+    $('.v-prec', vis).addEventListener('click', () => aller(-1));
+    $('.v-suiv', vis).addEventListener('click', () => aller(1));
     document.addEventListener('keydown', e => {
       if (vis.hidden) return;
       if (e.key === 'Escape') fermer();
-      if (e.key === 'ArrowLeft') montrer(i - 1);
-      if (e.key === 'ArrowRight') montrer(i + 1);
+      if (e.key === 'ArrowLeft') aller(-1);
+      if (e.key === 'ArrowRight') aller(1);
     });
-    let x0 = null;
-    vis.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
-    vis.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) montrer(i + (dx < 0 ? 1 : -1)); x0 = null; });
+    let x0 = null, y0 = null;
+    vis.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    vis.addEventListener('touchend', e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) aller(dx < 0 ? 1 : -1);
+      else if (dy > 80) fermer();
+      x0 = y0 = null;
+    });
   }
 
   // ---------- Le bonhomme : il cligne des yeux et suit la souris du regard ----------

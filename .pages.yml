@@ -273,6 +273,12 @@ content:
         type: object
         fields:
           - { name: series, label: "Lien vers le sommaire", type: string }
+      - name: bouton_contact
+        label: "Bouton « Contact » toujours visible (en bas à droite)"
+        type: object
+        fields:
+          - { name: texte, label: "Texte du bouton", type: string }
+          - { name: sur_contact, label: "Texte sur la page Contact (ouvre un email)", type: string }
       - name: projet
         label: "Pages des projets"
         type: object
@@ -295,11 +301,11 @@ content:
           - { name: titre, label: Titre, type: string, description: "*Une étoile* autour des mots = italique." }
           - { name: texte, label: Texte, type: text, description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras." }
           - { name: bouton, label: Bouton, type: string }
-          - { name: bulle, label: "Ce que dit le bonhomme perdu", type: string, description: "Laisse vide pour qu'il ne dise rien." }
+          - { name: bulle, label: "Ce que dit le bonhomme perdu", type: string, description: "Le bonhomme est mis de côté pour l'instant : cette phrase ne s'affiche pas." }
       - name: bonhomme
         label: "✏️ Phrases du bonhomme"
         type: object
-        description: "Le bonhomme n'apparaît qu'à quelques endroits, comme une signature, avec une petite légende."
+        description: "Le bonhomme est mis de côté pour l'instant : ces phrases ne s'affichent nulle part sur le site."
         fields:
           - { name: fin, label: "À la fin d'une série (une phrase au choix selon la série)", type: string, list: true }
           - { name: contact_signature, label: "Sur la page Contact", type: string }

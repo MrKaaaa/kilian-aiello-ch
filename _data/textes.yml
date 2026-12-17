@@ -4,6 +4,9 @@ sous_titre: Photographe & vidéaste
 defiler: Défiler
 menu:
   series: Séries
+bouton_contact:
+  texte: Me contacter
+  sur_contact: Écrire un email
 pied:
   appel: 'Un projet *en tête ?*'
 categories:
