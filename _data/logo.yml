@@ -3,6 +3,7 @@
 # dans l'esprit du zine : logo crème sur fond encre, image de partage = photo de couverture + logo.
 logo: /assets/logo/logo-noir.png
 logo_court: /assets/logo/ka-noir.png
+style_logo: typo
 couleur_logo: creme
 fond_icones: encre
 image_partage: ""

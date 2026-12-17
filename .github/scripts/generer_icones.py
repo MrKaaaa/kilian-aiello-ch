@@ -32,6 +32,9 @@ def front_matter(f):
 logo_cfg = lire("_data/logo.yml")
 style = lire("_data/style.yml")
 accueil = lire("_data/accueil.yml")
+config = lire("_config.yml")
+nom = str(config.get("title") or "Kilian Aiello").upper()
+initiales = "".join(m[0] for m in nom.split())
 
 signature = str(style.get("couleur_signature") or "#EB3F1C").strip()
 if signature == "autre":
@@ -44,9 +47,10 @@ fond = {"encre": ENCRE, "papier": PAPIER, "signature": signature}.get(
     (logo_cfg.get("fond_icones") or "encre").strip(), ENCRE)
 logo = chemin(logo_cfg.get("logo"))
 court = chemin(logo_cfg.get("logo_court")) or logo
-if not logo or not os.path.exists(logo):
+typo = (logo_cfg.get("style_logo") or "typo").strip() == "typo"
+if not typo and (not logo or not os.path.exists(logo)):
     print("Pas de logo, rien à faire."); sys.exit(0)
-if not os.path.exists(court):
+if court and not os.path.exists(court):
     court = logo
 
 # Photo de couverture : celle choisie pour l'accueil, sinon le projet « à la une »,
@@ -70,9 +74,9 @@ photo = photo_couverture()
 
 empreinte = hashlib.sha1()
 for f in (logo, court, photo):
-    if f:
+    if f and os.path.exists(f):
         empreinte.update(open(f, "rb").read())
-empreinte.update(f"{mode}|{fond}|v2-zine".encode())
+empreinte.update(f"{mode}|{fond}|{typo}|{nom}|v3-typo".encode())
 empreinte = empreinte.hexdigest()
 fichier_empreinte = "assets/logo/.empreinte"
 if os.path.exists(fichier_empreinte) and open(fichier_empreinte).read().strip() == empreinte:
@@ -101,9 +105,33 @@ def poser(marque, toile, part):
     toile.alpha_composite(m, ((w - m.width) // 2, (h - m.height) // 2))
     return toile
 
+# Typo du site (Inter Tight 750, lettres serrées comme le titre de l'accueil)
+POLICE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inter-tight.ttf")
+
+def texte(lignes, couleur, taille=400, graisse=750, interligne=0.93, approche=-0.04):
+    from PIL import ImageDraw, ImageFont
+    f = ImageFont.truetype(POLICE, taille)
+    f.set_variation_by_axes([graisse])
+    def largeur(l):
+        return sum(f.getlength(c) for c in l) + approche * taille * (len(l) - 1)
+    W = int(max(largeur(l) for l in lignes)) + taille
+    H = int(taille * interligne * len(lignes) + taille)
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i, l in enumerate(lignes):
+        x = (W - largeur(l)) / 2
+        for c in l:
+            d.text((x, taille / 2 + i * taille * interligne), c, font=f, fill=couleur)
+            x += f.getlength(c) + approche * taille
+    return im.crop(im.getchannel("A").getbbox())
+
 os.makedirs("assets/logo", exist_ok=True)
-m_court = charger(court, teinte_logo(fond))
-m_logo = charger(logo, teinte_logo(fond))
+if typo:
+    m_court = texte([initiales], teinte_logo(fond) or CREME)
+    m_logo = texte(nom.split(), teinte_logo(fond) or CREME)
+else:
+    m_court = charger(court, teinte_logo(fond))
+    m_logo = charger(logo, teinte_logo(fond))
 poser(m_court, Image.new("RGBA", (32, 32), fond), 0.80).save("assets/favicon-32.png")
 poser(m_court, Image.new("RGBA", (192, 192), fond), 0.66).save("assets/favicon-192.png")
 poser(m_court, Image.new("RGBA", (180, 180), fond), 0.62).save("assets/apple-touch-icon.png")
@@ -122,7 +150,7 @@ if photo:
 else:
     toile = Image.new("RGBA", (W, H), fond)
     couleur_partage = teinte_logo(fond)
-poser(charger(logo, couleur_partage), toile, 0.40).convert("RGB").save("assets/logo/partage.jpg", quality=88)
+poser(texte(nom.split(), couleur_partage) if typo else charger(logo, couleur_partage), toile, 0.40).convert("RGB").save("assets/logo/partage.jpg", quality=88)
 
 open(fichier_empreinte, "w").write(empreinte + "\n")
 print(f"Icônes refaites (logo {mode}, fond {fond}, photo {photo and os.path.relpath(photo)}).")

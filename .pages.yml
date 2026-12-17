@@ -406,6 +406,14 @@ content:
     type: file
     path: _data/logo.yml
     fields:
+      - name: style_logo
+        label: Ce qui est écrit sur les icônes et l'image de partage
+        type: select
+        default: typo
+        options:
+          values:
+            - { value: typo, label: "Ton nom dans la typo du site (comme le titre de l'accueil)" }
+            - { value: image, label: "Les fichiers de logo ci-dessous" }
       - name: logo
         label: Logo complet
         type: image
