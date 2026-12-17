@@ -147,9 +147,17 @@ html.entete-cachee .filtres { top: 0; }
 }
 .vide { font-weight: 650; margin-top: 20px; }
 .vide a { border-bottom: 1.5px solid currentColor; }
-.sommaire-rubrique .titre-page { margin-bottom: 18px; }
-.rubrique-accroche { font-weight: 650; font-size: 19px; max-width: 40ch; margin-bottom: 40px; }
-.rub-mail { margin-top: 48px; }
+.sommaire-rubrique { padding-top: 120px; }
+/* Présentation de la catégorie choisie (même chose sur l'accueil et sur la page de la catégorie) */
+.rub-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 6vw; align-items: start; padding: 18px 0 46px; max-width: 1280px; }
+.rub-intro[hidden] { display: none; }
+.rub-intro-titre { font-weight: 750; font-size: clamp(40px, 6vw, 96px); line-height: .93; letter-spacing: -.04em; text-transform: uppercase; }
+.rub-intro-accroche { font-weight: 650; font-size: 19px; line-height: 1.35; margin-bottom: 10px; }
+.rub-intro-corps { font-size: 17px; line-height: 1.45; max-width: 46ch; margin-bottom: 18px; }
+.rub-intro-corps p + p { margin-top: .7em; }
+.js .rub-intro.entre .rub-intro-titre, .js .rub-intro.entre .rub-intro-texte { animation: intro-entre .7s var(--doux) both; }
+.js .rub-intro.entre .rub-intro-texte { animation-delay: .08s; }
+@keyframes intro-entre { from { opacity: 0; transform: translateY(18px); } }
 
 /* Mode « au défilement » : le projet au milieu de l'écran s'allume, sa photo s'affiche à côté */
 .au-defilement { display: grid; grid-template-columns: minmax(0, 58%) minmax(0, 1fr); gap: 4vw; }
@@ -163,7 +171,7 @@ html.entete-cachee .filtres { top: 0; }
 .apercu-item { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; opacity: 0; transform: scale(.97); transition: opacity .45s, transform .8s var(--doux); }
 .apercu-item.allume { opacity: 1; transform: none; }
 .apercu-item img, .apercu-item video { width: auto; height: auto; max-width: 100%; max-height: 100%; }
-.apercu-item video { position: absolute; right: 0; top: 50%; transform: translateY(-50%); opacity: 0; transition: opacity .5s; pointer-events: none; }
+.apercu-item video { position: absolute; object-fit: cover; opacity: 0; transition: opacity .5s; pointer-events: none; } /* placée pile sur la photo (JS) */
 .apercu-item video.prete { opacity: 1; }
 
 /* ---------- Colophon de l'accueil (petit texte de présentation, comme la fin d'un zine) ---------- */
@@ -419,6 +427,8 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .au-defilement .serie-titre { font-size: 7.4vw; }
   .au-defilement .serie-info { font-size: 13px; }
   .au-defilement .serie.allume .serie-titre { transform: none; }
+  .rub-intro { grid-template-columns: 1fr; padding: 8px 0 30px; gap: 12px; }
+  .rub-intro-titre { font-size: 12vw; }
   .colophon { padding: 60px var(--marge) 90px; align-items: flex-start; }
   .colophon > p { width: auto; font-size: 18px; }
   .colophon-projet { grid-template-columns: 1fr; padding: 54px var(--marge) 20px; gap: 24px; }

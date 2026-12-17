@@ -2,9 +2,8 @@
 layout: default
 classe_body: page-rubrique
 ---
+{%- comment -%} Une catégorie = la liste des travaux de l'accueil, déjà triée sur cette catégorie (même affichage que quand on clique sur un filtre). {%- endcomment -%}
 <section class="sommaire sommaire-rubrique" id="travaux">
-  <h1 class="titre-page"><span class="rub-titre">{{ page.title }}</span></h1>
-  <p class="rubrique-accroche"{% unless page.accroche %} hidden{% endunless %}>{{ page.accroche }}</p>
+  <p class="etiquette">{{ site.data.accueil.titre_travaux | default: "Travaux" }}</p>
   {% include sommaire.html active=page %}
-  <a class="lien rub-mail" href="mailto:{{ site.data.contact.email }}?subject={{ site.data.textes.categories.objet_mail | append: page.title | uri_escape }}">{{ site.data.textes.categories.bouton }}</a>
 </section>
