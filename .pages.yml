@@ -37,6 +37,43 @@ content:
         label: Titre
         type: string
         required: true
+      - name: published
+        label: "✅ Publié"
+        type: boolean
+        default: true
+        description: "Décoche pour garder le projet en brouillon : il n'apparaît nulle part sur le site, même par son lien."
+      - name: cacher
+        label: "🙈 Masquer de la liste des travaux"
+        type: boolean
+        description: "Le projet n'apparaît pas dans la liste, mais sa page reste accessible par son lien (pratique pour l'envoyer à un client précis)."
+      - name: publier_le
+        label: "📅 Programmer la publication (facultatif)"
+        type: date
+        description: "Le projet apparaît tout seul sur le site à partir de ce jour (dans la matinée). Laisse vide pour le montrer tout de suite."
+      - name: epingle
+        label: "📌 Épingler en haut de la liste « Tout »"
+        type: boolean
+        description: "Le projet passe en tête de la liste des travaux, avant les plus récents."
+      - name: couleur_titre
+        label: "🎨 Couleur du titre"
+        type: select
+        description: "Couleur du grand titre sur la photo du projet, et du titre dans la liste quand il est choisi. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
+        options:
+          values:
+            - { value: "", label: "Crème (par défaut)" }
+            - { value: "#FFFFFF", label: "⬜ Blanc" }
+            - { value: "#FF5A1F", label: "🟧 Orange" }
+            - { value: "#EB3F1C", label: "🟥 Rouge-orange" }
+            - { value: "#FFD23F", label: "🟨 Jaune" }
+            - { value: "#FF8FB8", label: "🩷 Rose" }
+            - { value: "#8FD3FF", label: "🩵 Bleu ciel" }
+            - { value: "#7BE495", label: "🟩 Vert" }
+            - { value: "#111111", label: "⬛ Noir" }
+            - { value: "autre", label: "Autre (code couleur ci-dessous)" }
+      - name: couleur_titre_perso
+        label: "Code couleur perso (si « Autre »)"
+        type: string
+        description: "Ex. : #FF5A1F"
       - name: rubriques
         label: Catégories
         type: reference
@@ -88,6 +125,14 @@ content:
         label: Lien de la vidéo (YouTube ou Vimeo)
         type: string
         description: "Ex. : https://vimeo.com/123456789 — laisse vide pour un projet photo."
+      - name: video_fichier
+        label: Ou vidéo complète en fichier .mp4 (facultatif)
+        type: file
+        description: "Si tu n'as pas de lien YouTube ou Vimeo. Lue directement sur le site, avec ta photo de couverture avant la lecture."
+        options:
+          media: videos
+          extensions: [mp4]
+          maxsize: 90MB
       - name: client
         label: Client
         type: string
@@ -103,9 +148,6 @@ content:
         label: Mettre à la une sur l'accueil
         type: boolean
         description: Un seul projet à la une à la fois (sinon le plus récent).
-      - name: cacher
-        label: Cacher ce projet
-        type: boolean
       - name: body
         label: Texte
         type: rich-text
@@ -175,7 +217,7 @@ content:
         type: image
         description: "La grande photo derrière ton nom. Vide = la couverture du projet coché « À la une »."
         options:
-          media: projets
+          media: photos
       - name: video
         label: "   Vidéo de couverture (facultatif)"
         type: file
@@ -195,8 +237,12 @@ content:
         label: "   Lien sous le texte"
         type: string
       - name: titre_travaux
-        label: "2. Titre du sommaire (liste des séries)"
+        label: "2. Titre de la liste des travaux"
         type: string
+      - name: liste_au_defilement
+        label: "   Liste des travaux : la photo change en faisant défiler"
+        type: boolean
+        description: "Coché : en faisant défiler la liste, le projet au milieu de l'écran s'allume et sa photo s'affiche (ordi et téléphone). Décoché : sur ordi, la photo apparaît au passage de la souris."
 
   - name: services
     label: "🛠 Page Services"
@@ -219,9 +265,18 @@ content:
         fields:
           - { name: titre, label: Titre, type: string, required: true }
           - { name: texte, label: Description, type: text }
+          - { name: image, label: Photo, type: image, description: "Une photo qui illustre ce service.", options: { media: photos } }
+          - { name: details, label: "Ce qui est compris (une ligne par élément)", type: string, list: true }
       - name: bouton
         label: "4. Bouton en bas de page"
         type: string
+      - name: pour_qui_titre
+        label: "5. Titre « Pour qui »"
+        type: string
+      - name: pour_qui
+        label: "   Pour qui (une ligne par type de client)"
+        type: string
+        list: true
 
   - name: contact
     label: "✉️ Page Contact et coordonnées"
@@ -239,6 +294,7 @@ content:
       - { name: email, label: "3. Email (aussi en bas de toutes les pages)", type: string, required: true }
       - { name: telephone, label: "4. Téléphone", type: string, description: "Vide = pas affiché." }
       - { name: instagram, label: "5. Instagram (nom d'utilisateur, sans @)", type: string, description: "Vide = pas affiché." }
+      - { name: instagram_titre, label: "   Phrase au-dessus de ton Instagram (page Contact)", type: string, description: "*Étoiles* autour des mots = italique." }
       - { name: vimeo, label: "6. Lien Vimeo", type: string, description: "Vide = pas affiché." }
       - { name: youtube, label: "7. Lien YouTube", type: string, description: "Vide = pas affiché." }
       - { name: base_en, label: "8. Libellé devant ta région", type: string, description: "Ex. : Basé en" }

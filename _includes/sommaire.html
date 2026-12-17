@@ -2,11 +2,11 @@
   Sommaire des séries, façon table des matières de zine. include.active = rubrique active (document) ou vide.
   Les projets hors de la rubrique active restent dans la page mais masqués : le tri se fait ensuite sur place.
 {%- endcomment -%}
-{%- assign tous = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse -%}
+{%- include projets-visibles.html -%}{%- assign tous = projets_visibles -%}
 {%- assign visibles = tous -%}
 {%- assign rubs = site.rubriques | sort: "ordre" -%}
 <nav class="filtres" aria-label="Catégories">
-  <a class="filtre{% unless include.active %} actif{% endunless %}" href="{{ '/' | relative_url }}#sommaire" data-rubrique="">Tout</a>
+  <a class="filtre{% unless include.active %} actif{% endunless %}" href="{{ '/' | relative_url }}#travaux" data-rubrique="">Tout</a>
   {%- for r in rubs -%}
     {%- assign n = 0 -%}
     {%- for p in visibles -%}{%- if p.rubriques contains r.path or p.rubriques contains r.slug -%}{%- assign n = n | plus: 1 -%}{%- endif -%}{%- endfor -%}
@@ -16,6 +16,8 @@
     {%- endif -%}
   {%- endfor %}
 </nav>
+{%- assign au_defilement = site.data.accueil.liste_au_defilement -%}
+<div class="travaux-corps{% if au_defilement %} au-defilement{% endif %}">
 <ol class="liste-series">
   {%- for p in tous -%}
     {%- assign dedans = true -%}
@@ -23,7 +25,7 @@
     {%- assign slugs = "" -%}{%- for r in p.rubriques -%}{%- assign s = r | split: "/" | last | replace: ".md", "" -%}{%- assign slugs = slugs | append: " " | append: s -%}{%- endfor -%}
     {%- include photos-projet.html projet=p -%}
     {%- assign cat = p.categorie | default: "photo" | downcase | replace: "é", "e" %}
-  <li class="serie" data-rubriques="{{ slugs | strip }}"{% unless dedans %} hidden{% endunless %}>
+  <li class="serie" data-rubriques="{{ slugs | strip }}" data-n="{{ forloop.index0 }}"{% unless dedans %} hidden{% endunless %}>
     <a href="{{ p.url | replace: 'index.html', '' | relative_url }}">
       <span class="serie-titre">{{ p.title }}</span>
       <span class="serie-info">{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if p.lieu %}, {{ p.lieu }}{% endif %}{% if p.date %}, {{ p.date | date: "%Y" }}{% endif %}</span>
@@ -32,4 +34,17 @@
   </li>
   {%- endfor %}
 </ol>
-<p class="vide" hidden>{{ site.data.textes.categories.aucun_projet }} <a href="{{ '/' | relative_url }}#sommaire" data-rubrique="">{{ site.data.textes.categories.voir_tout }}</a>.</p>
+{%- if au_defilement %}
+<div class="apercu" aria-hidden="true">
+  {%- for p in tous -%}
+    {%- include photos-projet.html projet=p -%}
+    {%- if couv %}
+    {%- assign apercu_video = "" -%}
+    {%- if p.video_banniere and p.video_banniere != "" -%}{%- assign apercu_video = p.video_banniere | replace: ".mp4", "-apercu.mp4" -%}{%- assign existe = false -%}{%- for f in site.static_files -%}{%- if f.path == apercu_video -%}{%- assign existe = true -%}{%- break -%}{%- endif -%}{%- endfor -%}{%- unless existe -%}{%- assign apercu_video = p.video_banniere -%}{%- endunless -%}{%- endif %}
+  <div class="apercu-item" data-n="{{ forloop.index0 }}">{% include img-leger.html src=couv sizes="(max-width: 700px) 90vw, 36vw" %}<img src="{{ couv | relative_url }}"{{ srcset_attr }} alt="" loading="lazy">{% if apercu_video != "" %}<video data-src="{{ apercu_video | relative_url }}" muted loop playsinline preload="none"></video>{% endif %}</div>
+    {%- endif -%}
+  {%- endfor %}
+</div>
+{%- endif %}
+</div>
+<p class="vide" hidden>{{ site.data.textes.categories.aucun_projet }} <a href="{{ '/' | relative_url }}#travaux" data-rubrique="">{{ site.data.textes.categories.voir_tout }}</a>.</p>

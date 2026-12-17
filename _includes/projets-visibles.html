@@ -1,0 +1,18 @@
+{%- comment -%}
+  Sortie : projets_visibles = projets publiés, visibles et dont la date de programmation est passée,
+  du plus récent au plus ancien, avec les projets « épinglés » en premier.
+  (Les brouillons ne sont même pas construits : Jekyll les ignore grâce à « published: false ».)
+{%- endcomment -%}
+{%- assign maintenant = site.time | date: "%s" | plus: 0 -%}
+{%- assign tries = site.projets | sort: "date" | reverse -%}
+{%- assign epingles = "" | split: "" -%}
+{%- assign autres = "" | split: "" -%}
+{%- for p in tries -%}
+  {%- if p.cacher == true -%}{%- continue -%}{%- endif -%}
+  {%- if p.publier_le and p.publier_le != "" -%}
+    {%- assign quand = p.publier_le | date: "%s" | plus: 0 -%}
+    {%- if quand > maintenant -%}{%- continue -%}{%- endif -%}
+  {%- endif -%}
+  {%- if p.epingle == true -%}{%- assign epingles = epingles | push: p -%}{%- else -%}{%- assign autres = autres | push: p -%}{%- endif -%}
+{%- endfor -%}
+{%- assign projets_visibles = epingles | concat: autres -%}

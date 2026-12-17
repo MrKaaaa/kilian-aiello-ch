@@ -2,18 +2,32 @@
 layout: default
 title: Services
 permalink: /services/
+classe_body: page-services
 ---
-<section class="page">
-  {% assign tx = site.data.services %}
+{% assign tx = site.data.services %}
+<section class="page services-page">
   <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
-  <ul class="services">
-    {% for s in site.data.services.liste %}
-    <li>
-      <h2>{{ s.titre }}</h2>
-      <p>{{ s.texte }}</p>
+
+  <ol class="services">
+    {% for s in tx.liste %}
+    <li class="service">
+      <h2 class="service-titre">{{ s.titre }}</h2>
+      <div class="service-texte">
+        <p>{{ s.texte }}</p>
+        {% if s.details and s.details.size > 0 %}<ul class="service-details">{% for d in s.details %}{% if d != "" %}<li>{{ d }}</li>{% endif %}{% endfor %}</ul>{% endif %}
+      </div>
+      {% if s.image and s.image != "" %}<figure class="service-image">{% include img-leger.html src=s.image sizes="(max-width: 700px) 70vw, 26vw" %}<img src="{{ s.image | relative_url }}"{{ srcset_attr }} alt="{{ s.titre | escape }}" loading="lazy"></figure>{% endif %}
     </li>
     {% endfor %}
-  </ul>
-  <a class="lien" href="{{ '/contact/' | relative_url }}">{{ tx.bouton }}</a>
+  </ol>
+
+  {% if tx.pour_qui and tx.pour_qui.size > 0 %}
+  <div class="pour-qui">
+    <h2 class="etiquette">{{ tx.pour_qui_titre | default: "Pour qui" }}</h2>
+    <p class="pour-qui-liste">{% for q in tx.pour_qui %}<span>{{ q }}</span>{% endfor %}</p>
+  </div>
+  {% endif %}
+
+  <a class="grand-lien" href="{{ '/contact/' | relative_url }}" data-curseur="Écrire">{{ tx.bouton }}</a>
 </section>

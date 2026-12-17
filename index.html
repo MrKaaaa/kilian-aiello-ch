@@ -3,7 +3,7 @@ layout: default
 title: Accueil
 classe_body: accueil
 ---
-{% assign projets = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
+{% include projets-visibles.html %}{% assign projets = projets_visibles %}
 {% assign une = projets | where: "une", true | first | default: projets.first %}
 {% include photos-projet.html projet=une %}
 {% assign acc = site.data.accueil %}
@@ -15,8 +15,8 @@ classe_body: accueil
   <p class="couverture-sig">{{ site.data.textes.sous_titre | default: site.sous_titre }}</p>
 </section>
 
-<section class="sommaire" id="sommaire">
-  <h2 class="etiquette">{{ acc.titre_travaux | default: "Sommaire" }}</h2>
+<section class="sommaire" id="travaux">
+  <h2 class="etiquette">{{ acc.titre_travaux | default: "Travaux" }}</h2>
   {% include sommaire.html %}
 </section>
 

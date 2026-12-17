@@ -5,6 +5,7 @@ image_repli: /assets/videos/exemple-accueil.jpg
 video_sur_telephone: false
 a_la_une: À la une
 apropos: "Je photographie les gens comme ils sont, au flash et en couleur. Séries, concerts, mariages et clips, depuis Lausanne. *Photo, réalisation, cadrage, montage et étalonnage.*"
-titre_travaux: Sommaire
+titre_travaux: Travaux
+liste_au_defilement: true
 lien_contact: Me contacter →
 image_couverture: ''

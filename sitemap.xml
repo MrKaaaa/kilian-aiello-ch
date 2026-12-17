@@ -11,7 +11,7 @@ permalink: /sitemap.xml
 {%- for r in site.rubriques %}
   <url><loc>{{ site.url }}{{ r.url }}</loc></url>
 {%- endfor %}
-{%- assign projets = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse %}
+{%- include projets-visibles.html -%}{%- assign projets = projets_visibles %}
 {%- for p in projets %}
   <url><loc>{{ site.url }}{{ p.url | replace: "index.html", "" }}</loc>{% if p.date %}<lastmod>{{ p.date | date: "%Y-%m-%d" }}</lastmod>{% endif %}</url>
 {%- endfor %}

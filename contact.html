@@ -9,6 +9,17 @@ classe_body: page-contact
   <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
   <a class="contact-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
+  {% assign insta = site.data.contact.instagram | remove: "@" | strip %}
+  {% if insta != "" %}
+  <a class="insta-bloc" href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener" data-curseur="Instagram">
+    <span class="insta-haut">{% include icone-insta.html %}<span class="insta-titre">{% include texte.html t=tx.instagram_titre %}</span></span>
+    <span class="insta-pseudo">@{{ insta }} <span class="insta-fleche">↗</span></span>
+    <span class="insta-photos">
+      {%- include projets-visibles.html -%}
+      {%- for p in projets_visibles limit: 4 -%}{%- include photos-projet.html projet=p -%}{%- if couv -%}{% include img-leger.html src=couv sizes="(max-width: 700px) 25vw, 12vw" %}<img src="{{ couv | relative_url }}"{{ srcset_attr }} alt="" loading="lazy">{%- endif -%}{%- endfor -%}
+    </span>
+  </a>
+  {% endif %}
   {% assign f = tx.formulaire %}
   {% assign cle = f.cle_web3forms | strip %}
   {% if f and f.actif != false and cle != "" %}

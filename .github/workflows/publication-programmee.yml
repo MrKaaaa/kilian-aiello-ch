@@ -1,0 +1,21 @@
+# Reconstruit le site chaque matin, pour que les projets « programmés » dans le CMS apparaissent le bon jour.
+name: Publication programmée
+
+on:
+  schedule:
+    - cron: "15 5 * * *"   # vers 6 h 15 (heure suisse en hiver)
+  workflow_dispatch:
+
+permissions:
+  pages: write
+
+jobs:
+  reconstruire:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Relancer la construction GitHub Pages
+        run: |
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds"

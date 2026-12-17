@@ -58,7 +58,8 @@
 {%- assign desc = desc | strip_html | strip_newlines | replace: "  ", " " | strip | truncate: 160 -%}
 
 {%- comment -%} Image de partage {%- endcomment -%}
-{%- assign projets_visibles = site.projets | where_exp: "p", "p.cacher != true" | sort: "date" | reverse -%}
+{%- include projets-visibles.html -%}
+{%- assign programme_futur = false -%}{%- if page.publier_le and page.publier_le != "" -%}{%- assign q = page.publier_le | date: "%s" | plus: 0 -%}{%- if q > maintenant -%}{%- assign programme_futur = true -%}{%- endif -%}{%- endif -%}
 {%- assign img = "" -%}
 {%- if est_projet -%}
   {%- include photos-projet.html projet=page -%}
@@ -84,7 +85,7 @@
 {%- if c.vimeo and c.vimeo != "" -%}{%- assign liens = liens | push: c.vimeo -%}{%- endif -%}
 {%- if c.youtube and c.youtube != "" -%}{%- assign liens = liens | push: c.youtube -%}{%- endif -%}
   <title>{% if jekyll.environment == "beta" %}[BETA] {% endif %}{{ titre_page }}</title>
-  {% if jekyll.environment == "beta" %}<meta name="robots" content="noindex, nofollow">{% elsif page.noindex or page.cacher and est_projet %}<meta name="robots" content="noindex">{% endif %}
+  {% if jekyll.environment == "beta" %}<meta name="robots" content="noindex, nofollow">{% elsif page.noindex or page.cacher and est_projet or page.publier_le and est_projet and programme_futur %}<meta name="robots" content="noindex">{% endif %}
   <meta name="description" content="{{ desc | escape }}">
   <link rel="canonical" href="{{ url_page }}">
   <meta name="author" content="{{ site.title }}">

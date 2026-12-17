@@ -6,6 +6,7 @@ rubriques:
   - _rubriques/voyage.md
 date: 2026-08-12
 une: true
+epingle: true
 lieu: Espagne
 role: Photographie
 couverture: /assets/projets/eclipse/eclipse-07.jpg

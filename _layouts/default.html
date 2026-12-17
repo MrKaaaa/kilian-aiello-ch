@@ -29,20 +29,30 @@
   <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </head>
 <body class="{{ page.classe_body | default: layout.classe_body }}">
+  {%- assign insta = site.data.contact.instagram | remove: "@" | strip -%}
+  {%- assign bc = site.data.textes.bouton_contact -%}
+  {%- if page.url == "/contact/" -%}
+  {%- assign bc_texte = bc.sur_contact | default: "Écrire un email" -%}{%- capture bc_lien -%}mailto:{{ site.data.contact.email }}{%- endcapture -%}
+  {%- else -%}
+  {%- assign bc_texte = bc.texte | default: "Me contacter" -%}{%- assign bc_lien = '/contact/' | relative_url -%}
+  {%- endif %}
   <header class="entete">
     <a class="logo" href="{{ '/' | relative_url }}">{{ site.title }}</a>
     <nav class="nav" aria-label="Menu principal">
-      <a href="{{ '/' | relative_url }}#sommaire"{% if page.collection == "projets" or page.collection == "rubriques" %} class="actif"{% endif %}>{{ site.data.textes.menu.series | default: "Séries" }}</a>
+      <a href="{{ '/' | relative_url }}#travaux"{% if page.collection == "projets" or page.collection == "rubriques" %} class="actif"{% endif %}>{{ site.data.textes.menu.series | default: "Travaux" }}</a>
       <a href="{{ '/services/' | relative_url }}"{% if page.url == "/services/" %} class="actif"{% endif %}>Services</a>
-      <a href="{{ '/contact/' | relative_url }}"{% if page.url == "/contact/" %} class="actif"{% endif %}>Contact</a>
+      {% if insta != "" %}<a href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
     </nav>
-    <button class="menu-bouton" type="button" aria-expanded="false" aria-controls="menu-tel">Menu</button>
+    <div class="entete-tel">
+      <a class="bouton-contact bc-haut" href="{{ bc_lien }}">{{ bc_texte }}</a>
+      <button class="menu-bouton" type="button" aria-expanded="false" aria-controls="menu-tel">Menu</button>
+    </div>
   </header>
   <div class="menu-tel" id="menu-tel" hidden>
-    <a href="{{ '/' | relative_url }}#sommaire">{{ site.data.textes.menu.series | default: "Séries" }}</a>
+    <a href="{{ '/' | relative_url }}#travaux">{{ site.data.textes.menu.series | default: "Travaux" }}</a>
     <a href="{{ '/services/' | relative_url }}">Services</a>
     <a href="{{ '/contact/' | relative_url }}">Contact</a>
-    {% assign insta = site.data.contact.instagram | remove: "@" | strip %}{% if insta != "" %}<a class="menu-petit" href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
+    {% if insta != "" %}<a class="menu-insta" href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener">{% include icone-insta.html %}<span>@{{ insta }}</span></a>{% endif %}
   </div>
 
   <main id="contenu">
@@ -58,13 +68,8 @@
       {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">YouTube</a>{% endif %}
     </span>
   </footer>
-  {% assign bc = site.data.textes.bouton_contact %}
-  {% if page.url == "/contact/" %}
-  {% assign bc_texte = bc.sur_contact | default: "Écrire un email" %}{% capture bc_lien %}mailto:{{ site.data.contact.email }}{% endcapture %}
-  {% else %}
-  {% assign bc_texte = bc.texte | default: "Me contacter" %}{% assign bc_lien = '/contact/' | relative_url %}
-  {% endif %}
-  <a class="bouton-contact" href="{{ bc_lien }}"><span class="roule"><span>{{ bc_texte }}</span><span aria-hidden="true">{{ bc_texte }}</span></span></a>
+  <a class="bouton-contact bc-bas" href="{{ bc_lien }}"><span class="roule"><span>{{ bc_texte }}</span><span aria-hidden="true">{{ bc_texte }}</span></span></a>
+  <div class="curseur" aria-hidden="true"><span class="curseur-texte"></span></div>
   {% if jekyll.environment == "beta" %}<a class="badge-beta" href="https://kilian-aiello.ch">Version de test</a>{% endif %}
   <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ v_icones }}" defer></script>
 </body>
