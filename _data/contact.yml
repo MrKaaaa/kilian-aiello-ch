@@ -5,16 +5,16 @@ instagram: kilian_aiello
 instagram_titre: Mon travail au jour le jour, *sur Instagram*
 base_en: Basé en
 lieu: Suisse romande
-ville_google: Lausanne
-ville: Penthaz
-code_postal: "1303"
 formulaire:
   actif: true
-  titre: 'Ou laisse-moi *un message ici.*'
+  titre: Ou laisse-moi *un message ici.*
   nom: Ton nom
   email: Ton email
   message: Ton projet en quelques mots
   bouton: Envoyer →
   merci: Merci ! Ton message est bien parti, je te réponds vite.
-  erreur: "Oups, l'envoi n'a pas marché. Écris-moi directement à l'adresse ci-dessus."
-  cle_web3forms: ""
+  erreur: Oups, l'envoi n'a pas marché. Écris-moi directement à l'adresse ci-dessus.
+  cle_web3forms: 5609e00a-398c-4a5c-9bc5-566678e92adf
+ville_google: Lausanne
+ville: Penthaz
+code_postal: "1303"
