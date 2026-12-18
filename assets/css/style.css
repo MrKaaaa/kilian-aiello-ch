@@ -17,7 +17,6 @@
   --gris: #77756f;
   --gris-clair: #c9c7c1;
   --creme: #fcebd5;
-  --orange: #ff5a1f;
   --marge: clamp(16px, 1.8vw, 28px);
   --doux: cubic-bezier(.2, .7, .1, 1);
   --petit: 14.5px;
@@ -89,7 +88,7 @@ html.menu-ouvert .entete { color: var(--encre) !important; background: var(--pap
 .roule { display: block; height: 1.4em; overflow: hidden; line-height: 1.4; }
 .roule > span { display: block; transition: transform .55s var(--doux); }
 @media (hover: hover) {
-  .bc-bas:hover { background: var(--orange); }
+  .bc-bas:hover { background: #333; }
   .bc-bas:hover .roule > span { transform: translateY(-100%); }
 }
 .bouton-contact:active { transform: scale(.95); }
@@ -278,7 +277,7 @@ html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
 .pour-qui-liste span:not(:last-child)::after { content: ","; }
 .grand-lien { display: inline-block; font-weight: 750; font-size: clamp(30px, 5vw, 80px); line-height: 1; letter-spacing: -.04em; text-transform: uppercase; padding-bottom: 6px;
   background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 4px; }
-@media (hover: hover) { .grand-lien:hover { animation: souligne-gros .9s var(--doux); color: var(--orange); } }
+@media (hover: hover) { .grand-lien:hover { animation: souligne-gros .9s var(--doux); } }
 @keyframes souligne-gros { 0% { background-size: 100% 4px; background-position: 100% 100%; } 45% { background-size: 0 4px; background-position: 100% 100%; } 46% { background-position: 0 100%; } 100% { background-size: 100% 4px; background-position: 0 100%; } }
 
 /* Contact */

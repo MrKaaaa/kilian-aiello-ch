@@ -116,8 +116,6 @@ content:
           values:
             - { value: "", label: "Crème (par défaut)" }
             - { value: "#FFFFFF", label: "⬜ Blanc" }
-            - { value: "#FF5A1F", label: "🟧 Orange" }
-            - { value: "#EB3F1C", label: "🟥 Rouge-orange" }
             - { value: "#FFD23F", label: "🟨 Jaune" }
             - { value: "#FF8FB8", label: "🩷 Rose" }
             - { value: "#8FD3FF", label: "🩵 Bleu ciel" }
@@ -127,7 +125,7 @@ content:
       - name: couleur_titre_perso
         label: "Code couleur perso (si « Autre »)"
         type: string
-        description: "Ex. : #FF5A1F"
+        description: "Ex. : #FFD23F"
       - name: published
         label: Publié
         type: boolean

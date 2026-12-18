@@ -1,6 +1,6 @@
 """Refait les icônes (onglet, téléphone, Google) et l'image de partage à partir du logo
 choisi dans le CMS (_data/logo.yml), dans l'esprit du zine :
-- icônes : logo court (KA) crème sur fond encre (ou papier / couleur signature, au choix) ;
+- icônes : logo court (KA) crème sur fond encre (ou papier) ;
 - image de partage : comme la couverture du zine, la photo de couverture de l'accueil
   en plein cadre avec le logo crème au centre.
 Ne refait rien si ni le logo, ni les réglages, ni la photo de couverture n'ont changé."""
@@ -30,20 +30,13 @@ def front_matter(f):
         return {}
 
 logo_cfg = lire("_data/logo.yml")
-style = lire("_data/style.yml")
 accueil = lire("_data/accueil.yml")
 config = lire("_config.yml")
 nom = str(config.get("title") or "Kilian Aiello").upper()
 initiales = "".join(m[0] for m in nom.split())
 
-signature = str(style.get("couleur_signature") or "#EB3F1C").strip()
-if signature == "autre":
-    signature = str(style.get("couleur_perso") or "#EB3F1C").strip()
-if not signature.startswith("#"):
-    signature = "#" + signature
-
 mode = (logo_cfg.get("couleur_logo") or "creme").strip()
-fond = {"encre": ENCRE, "papier": PAPIER, "signature": signature}.get(
+fond = {"encre": ENCRE, "papier": PAPIER}.get(
     (logo_cfg.get("fond_icones") or "encre").strip(), ENCRE)
 logo = chemin(logo_cfg.get("logo"))
 court = chemin(logo_cfg.get("logo_court")) or logo

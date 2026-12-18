@@ -19,20 +19,18 @@
     .chantier::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,.05) 35%, rgba(0,0,0,.6)); pointer-events: none; }
     .chantier > *:not(.hero-media) { position: relative; z-index: 2; }
     .chantier-haut { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: .9rem; }
-    .chantier-pastille { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .9rem; border-radius: 999px; background: var(--accent); font-weight: 600; font-size: .8rem; }
-    .chantier-pastille::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pouls 1.6s ease-in-out infinite; }
-    @keyframes pouls { 50% { opacity: .25; } }
+    .chantier-pastille { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .9rem; border-radius: 999px; background: rgba(255,255,255,.16); backdrop-filter: blur(6px); font-weight: 600; font-size: .8rem; }
     .chantier h1 { font-size: clamp(4rem, 16vw, 16rem); }
-    .chantier h1 em { color: var(--accent); }
+    .chantier h1 em { color: #FCEBD5; }
     .chantier-sous { font-size: clamp(1.5rem, 3.6vw, 3.2rem); line-height: 1.05; margin: 1.2rem 0 0; max-width: 22ch; }
     .chantier-bas { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1.5rem; margin-top: 2rem; }
-    .chantier-mail { font-size: clamp(1.3rem, 3.2vw, 2.6rem); font-weight: 700; letter-spacing: -0.035em; border-bottom: 2px solid var(--accent); }
-    .chantier-mail:hover { color: var(--accent); }
+    .chantier-mail { font-size: clamp(1.3rem, 3.2vw, 2.6rem); font-weight: 700; letter-spacing: -0.035em; border-bottom: 2px solid currentColor; }
+    .chantier-mail:hover { color: #FCEBD5; }
     .chantier-liens { display: flex; gap: 1.4rem; font-size: .9rem; opacity: .85; }
-    .chantier-liens a:hover { color: var(--accent); }
+    .chantier-liens a:hover { color: #FCEBD5; }
   </style>
 </head>
-{% include accent.html %}<body style="--accent: {{ accent }};">
+<body>
   <main class="chantier">
     {% assign acc = site.data.accueil %}
     {% if acc.image_repli and acc.image_repli != "" %}<img class="hero-media" src="{{ acc.image_repli | relative_url }}" alt="">{% endif %}

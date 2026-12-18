@@ -1,3 +1,0 @@
-{%- comment -%} Couleur signature choisie dans le CMS (liste ou code perso). {%- endcomment -%}
-{%- assign accent = site.data.style.couleur_signature | default: "#EB3F1C" -%}
-{%- if accent == "autre" -%}{%- assign accent = site.data.style.couleur_perso | default: "#EB3F1C" | strip -%}{%- unless accent contains "#" -%}{%- assign accent = accent | prepend: "#" -%}{%- endunless -%}{%- endif -%}

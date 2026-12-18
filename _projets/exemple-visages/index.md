@@ -7,7 +7,6 @@ rubriques:
 date: 2026-07-06
 lieu: Lausanne
 role: Portraits au flash
-couleur_titre: "#FF5A1F"
 couverture: /assets/projets/exemples/visages/visage-01.jpg
 photos:
   - /assets/projets/exemples/visages/visage-01.jpg
