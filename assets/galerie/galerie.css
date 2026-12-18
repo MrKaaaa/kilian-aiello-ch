@@ -231,6 +231,18 @@ html.g-masque #app { filter: blur(40px); }
 .a-etiquette.vert { background: #e3f3e9; color: var(--oui); }
 .a-etiquette.orange { background: #fbf0dc; color: #9a6a0c; }
 .a-etiquettes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.a-jauge { display: grid; gap: 8px; background: #fff; border-radius: 14px; padding: 14px 16px; font-size: 14px; border: 1.5px solid var(--gris-clair); }
+.a-file + .a-jauge, .a-carte .a-jauge { background: var(--fond-doux); border-color: transparent; }
+.a-jauge .ligne { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+.a-jauge .barre { height: 10px; border-radius: 99px; background: var(--gris-clair); overflow: hidden; }
+.a-jauge .barre i { display: block; height: 100%; border-radius: 99px; background: var(--encre); }
+.a-jauge small { color: var(--gris); font-weight: 600; }
+.a-jauge.orange { border-color: var(--peut); background: #fbf0dc; }
+.a-jauge.orange .barre i { background: var(--peut); }
+.a-jauge.orange small { color: #8a5d08; }
+.a-jauge.rouge { border-color: var(--non); background: #f9e3e0; }
+.a-jauge.rouge .barre i { background: var(--non); }
+.a-jauge.rouge small { color: var(--non); }
 .a-stockage { font-size: 13px; color: var(--gris); font-weight: 600; display: grid; gap: 6px; max-width: 320px; }
 .a-stockage .g-barre-dl { height: 6px; }
 .a-onglets { display: flex; gap: 4px; flex-wrap: wrap; }

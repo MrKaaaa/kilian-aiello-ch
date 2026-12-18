@@ -413,6 +413,9 @@ async function apiAdmin(request, env, chemin, url) {
   }
   if (!(await estAdmin(request, env))) throw new Erreur(401, 'Connexion nécessaire');
   if (a === 'session') return json({ ok: true });
+  if (a === 'stockage' && m === 'GET') {
+    return json({ occupe: await stockageOccupe(env), limite: limiteStockage(env) });
+  }
 
   // Liste des galeries
   if (a === 'galeries' && !b && m === 'GET') {
@@ -518,8 +521,8 @@ async function apiAdmin(request, env, chemin, url) {
       if (!v) throw new Erreur(404, 'Version introuvable');
       const type = x.type === 'video' ? 'video' : 'photo';
       const taille = parseInt(x.taille, 10) || 0;
-      const limite = (Number(env.LIMITE_STOCKAGE_GO) || LIMITE_STOCKAGE_GO) * 1e9;
-      const occupe = (await env.DB.prepare('SELECT COALESCE(SUM(CASE WHEN pret = 1 THEN taille * original + taille_apercu ELSE taille END), 0) AS n FROM fichiers').first()).n;
+      const limite = limiteStockage(env);
+      const occupe = await stockageOccupe(env);
       const prevu = (type === 'video' || x.garder !== false ? taille : 0) + 3e6;
       if (occupe + prevu > limite) {
         throw new Erreur(507, `Stockage plein (${(occupe / 1e9).toFixed(1).replace('.', ',')} Go sur ${(limite / 1e9).toFixed(1).replace('.', ',')} Go) : supprimez une ancienne galerie pour rester gratuit.`);
@@ -609,6 +612,12 @@ async function apiAdmin(request, env, chemin, url) {
   }
 
   throw new Erreur(404, 'Introuvable');
+}
+
+const limiteStockage = (env) => (Number(env.LIMITE_STOCKAGE_GO) || LIMITE_STOCKAGE_GO) * 1e9;
+async function stockageOccupe(env) {
+  const r = await env.DB.prepare('SELECT COALESCE(SUM(CASE WHEN pret = 1 THEN taille * original + taille_apercu ELSE taille END), 0) AS n FROM fichiers').first();
+  return r.n;
 }
 
 function sansSecret(g) {

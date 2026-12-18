@@ -7,8 +7,7 @@
   const TAILLE_MINI = 640; // vignettes de la grille
   const MORCEAU = 50 * 1024 * 1024; // gros fichiers envoyés par morceaux de 50 Mo
   const LIMITE_DIRECT = 90 * 1024 * 1024;
-  const GRATUIT = 10 * 1024 ** 3; // 10 Go gratuits chez Cloudflare R2
-  const ICONES = { oui: '✓', peut: '?', non: '✕' };
+    const ICONES = { oui: '✓', peut: '?', non: '✕' };
 
   let E = { liste: null, g: null, onglet: 'fichiers', version: null, envois: 0, format: 'ligne' };
 
@@ -94,16 +93,16 @@
     E.liste = galeries;
     E.g = null;
     app.className = '';
-    const total = galeries.reduce((s, g) => s + g.octets, 0);
     document.title = 'Galeries · Admin';
     app.innerHTML = `
       <header class="a-entete"><h1>Galeries clients</h1>
         <div class="g-actions"><button class="g-btn petit" data-a="deconnexion">Déconnexion</button><button class="g-btn plein petit" data-a="nouvelle">+ Nouvelle galerie</button></div></header>
       <div class="a-page">
-        <div class="a-stockage"><span>Stockage : ${octets(total)} sur ${octets(GRATUIT)} gratuits · les envois s’arrêtent tout seuls à 9,5 Go, jamais de frais</span><div class="g-barre-dl"><i style="width:${Math.min(100, total / GRATUIT * 100)}%"></i></div></div>
+        <div id="jauge"></div>
         ${galeries.length ? `<div class="a-liste">${galeries.map(carte).join('')}</div>`
           : '<div class="a-carte" style="text-align:center;padding:60px 20px"><h2 style="justify-content:center">Aucune galerie pour le moment</h2><p style="color:var(--gris)">Créez-en une, glissez vos photos, envoyez le lien.</p><div><button class="g-btn plein" data-a="nouvelle">+ Nouvelle galerie</button></div></div>'}
       </div>`;
+    jauge();
     app.onclick = async (ev) => {
       const t = ev.target.closest('[data-a]');
       if (!t) return;
@@ -111,6 +110,24 @@
       if (t.dataset.a === 'deconnexion') { await api('/deconnexion', { method: 'POST' }); connexion(); }
       if (t.dataset.a === 'copier') { ev.preventDefault(); copier(t.dataset.lien, 'Lien copié'); }
     };
+  }
+
+  // Jauge de stockage : grise, puis orange dès 70 %, rouge dès 90 % avec une alerte bien visible
+  async function jauge() {
+    const el = document.getElementById('jauge');
+    if (!el) return;
+    let d;
+    try { d = await api('/stockage'); } catch { return; }
+    const p = d.occupe / d.limite;
+    const reste = Math.max(0, d.limite - d.occupe);
+    const niveau = p >= 0.9 ? 'rouge' : p >= 0.7 ? 'orange' : '';
+    const photos = Math.floor(reste / 2.5e6);
+    el.innerHTML = `<div class="a-jauge ${niveau}">
+      <div class="ligne"><b>Stockage : ${octets(d.occupe)} / ${octets(d.limite)}</b><span>${Math.round(p * 100)} %</span></div>
+      <div class="barre"><i style="width:${Math.min(100, p * 100)}%"></i></div>
+      <small>${niveau === 'rouge' ? `⚠ Presque plein : il reste ${octets(reste)} (≈ ${photos} photos). Supprimez une ancienne galerie, les envois s’arrêteront à ${octets(d.limite)}.`
+        : niveau === 'orange' ? `Bientôt plein : il reste ${octets(reste)} (≈ ${photos} photos en pleine qualité). Pensez à supprimer les galeries déjà livrées.`
+        : `Il reste ${octets(reste)} (≈ ${photos} photos en pleine qualité). Gratuit jusqu’au bout : les envois s’arrêtent tout seuls avant les 10 Go, jamais de frais.`}</small></div>`;
   }
 
   function carte(g) {
@@ -294,6 +311,7 @@
         </label>
         <label class="a-interrupteur"><input type="checkbox" id="garder" ${garder ? 'checked' : ''}>
           <span><b>Garder la pleine qualité des photos</b><small>Nécessaire pour que le client puisse télécharger en HD plus tard. Décochez pour n'envoyer que des aperçus (plus rapide, moins de stockage) si vous livrez par SwissTransfer.</small></span></label>
+        <div id="jauge"></div>
         <div class="a-file" id="file"></div>
         ${fs.length ? `<div class="a-grille">${fs.map((f) => {
           const c = E.g.choix.get(f.id);
@@ -315,6 +333,7 @@
     ['dragenter', 'dragover'].forEach((t) => depot.addEventListener(t, (ev) => { ev.preventDefault(); depot.classList.add('survol'); }));
     ['dragleave', 'drop'].forEach((t) => depot.addEventListener(t, (ev) => { ev.preventDefault(); depot.classList.remove('survol'); }));
     depot.addEventListener('drop', (ev) => envoyer([...ev.dataTransfer.files]));
+    jauge();
   }
 
   async function envoyer(fichiers) {
