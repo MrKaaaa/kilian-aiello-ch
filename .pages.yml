@@ -109,12 +109,12 @@ content:
           extensions: [mp4]
           maxsize: 90MB
       - name: couleur_titre
-        label: "Couleur du projet"
+        label: "Couleur du titre"
         type: select
-        description: "Couleur du grand titre sur la photo du projet. Le fond du site prend aussi une légère teinte de cette couleur quand on passe sur le projet dans la liste, et sur sa page. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
+        description: "Couleur du grand titre sur la photo du projet. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
         options:
           values:
-            - { value: "", label: "Aucune (titre crème, fond blanc)" }
+            - { value: "", label: "Crème (par défaut)" }
             - { value: "#FFFFFF", label: "⬜ Blanc" }
             - { value: "#FF5A1F", label: "🟧 Orange" }
             - { value: "#EB3F1C", label: "🟥 Rouge-orange" }

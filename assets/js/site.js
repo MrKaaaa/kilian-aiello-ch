@@ -126,9 +126,8 @@
     addEventListener('pageshow', e => { if (e.persisted) $$('[data-vt]').forEach(el => { el.style.viewTransitionName = ''; el.removeAttribute('data-vt'); }); });
   }
 
-  // ---------- Teinte du fond : légère couleur du projet survolé (réglée dans le CMS) ----------
-  const teinteOk = !html.hasAttribute('data-sans-teinte');
-  const teinter = c => { if (teinteOk) html.style.setProperty('--teinte', c || '#fff'); };
+  // (Fond teinté selon le projet : retiré à la demande de Kilian, le fond reste blanc.)
+  const teinter = () => {};
 
   // ---------- Liste des travaux ----------
   const corps = $('.travaux-corps'), liste = $('.liste-series');
@@ -191,14 +190,20 @@
       const h = innerHeight, rc = corps.getBoundingClientRect();
       // liste sortie de l'écran : plus rien d'allumé, le fond redevient blanc
       if (rc.bottom < h * .25 || rc.top > h * .8) return allumer(null);
-      // ligne de lecture : juste sous la photo (téléphone) ou au milieu de l'écran (ordi)…
-      let ligne = tel && apercu ? apercu.getBoundingClientRect().bottom + 8 : h * .5;
-      // …qui descend quand on arrive en bas de la liste, pour que le dernier projet s'allume sans défiler plus
+      if (tel) {
+        // Téléphone : la ligne de lecture est fixe, juste sous la photo collée en haut. Le projet allumé
+        // est celui qui passe sous cette ligne, au rythme exact du doigt (sans accélération en fin de liste).
+        const ligne = (parseFloat(getComputedStyle(apercu).top) || 0) + apercu.offsetHeight + 8;
+        const dernier = visibles[visibles.length - 1];
+        return allumer(visibles.find(s => s.getBoundingClientRect().bottom >= ligne) || dernier);
+      }
+      // Ordi (souris hors de la liste) : le projet au milieu de l'écran…
+      let ligne = h * .5;
+      // …ligne qui descend quand on arrive en bas de la liste, pour que le dernier projet s'allume sans défiler plus
       const finListe = liste.getBoundingClientRect().bottom;
       if (finListe < h) ligne += (h - finListe) * 1.2;
       let meilleur = visibles[0], d = Infinity;
-      visibles.forEach(s => { const r = s.getBoundingClientRect(); const dd = tel ? (r.bottom < ligne ? Infinity : r.top - ligne) : Math.abs(r.top + r.height / 2 - ligne); if (dd < d) { d = dd; meilleur = s; } });
-      if (d === Infinity) meilleur = visibles[visibles.length - 1];
+      visibles.forEach(s => { const r = s.getBoundingClientRect(); const dd = Math.abs(r.top + r.height / 2 - ligne); if (dd < d) { d = dd; meilleur = s; } });
       allumer(meilleur);
     };
     auDefilementListe.push(allumerSelonDefilement);

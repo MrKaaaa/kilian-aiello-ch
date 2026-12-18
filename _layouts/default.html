@@ -1,12 +1,7 @@
 {%- assign chantier = site.data.publication.en_construction -%}{%- if chantier == nil -%}{%- assign chantier = site.en_construction -%}{%- endif -%}
 {%- if chantier and jekyll.environment != "beta" -%}{% include construction.html %}{%- else -%}
 <!DOCTYPE html>
-{%- assign teinte = "" -%}
-{%- if page.collection == "projets" -%}
-  {%- assign teinte = page.couleur_titre | strip -%}
-  {%- if teinte == "autre" -%}{%- assign teinte = page.couleur_titre_perso | strip -%}{%- endif -%}
-{%- endif -%}
-<html lang="{{ site.lang }}"{% if teinte != "" %} style="--teinte: {{ teinte }}"{% endif %}>
+<html lang="{{ site.lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
