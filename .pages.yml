@@ -292,6 +292,7 @@ content:
     fields:
       - { name: sous_titre, label: Sous-titre sous ton nom (accueil), type: string }
       - { name: bouton_contact, label: Bouton « Me contacter » toujours visible, type: string }
+      - { name: objet_mail, label: Objet des emails écrits depuis le site, type: string, description: "Prérempli quand on clique sur ton adresse email ou sur « Écrire un email ». Vide = pas d'objet." }
       - { name: voir_plus, label: Bouton « Voir plus de travaux », type: string }
       - { name: bouton_categorie, label: Lien de contact sous le texte d'une catégorie, type: string, description: "Mène à la page Contact, avec le message prérempli (« Bonjour, je vous contacte pour un projet Mariage »)." }
       - { name: fin_serie, label: Mot à la fin d'un projet, type: string }

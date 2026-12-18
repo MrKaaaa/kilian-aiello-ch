@@ -47,7 +47,7 @@
     </div>
 
     <div class="chantier-bas">
-      <a class="chantier-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
+      <a class="chantier-mail" href="mailto:{{ site.data.contact.email }}{% if site.data.textes.objet_mail and site.data.textes.objet_mail != "" %}?subject={{ site.data.textes.objet_mail | uri_escape }}{% endif %}">{{ site.data.contact.email }}</a>
       <span class="chantier-liens">
         {% if site.data.contact.instagram and site.data.contact.instagram != "" %}<a href="https://instagram.com/{{ site.data.contact.instagram }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
         {% if site.data.contact.vimeo and site.data.contact.vimeo != "" %}<a href="{{ site.data.contact.vimeo }}" target="_blank" rel="noopener">Vimeo</a>{% endif %}

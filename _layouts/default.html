@@ -31,7 +31,7 @@
 <body class="{{ page.classe_body | default: layout.classe_body }}">
   {%- assign insta = site.data.contact.instagram | remove: "@" | strip -%}
     {%- if page.url == "/contact/" -%}
-  {%- assign bc_texte = site.data.fixe.bouton_sur_contact | default: "Écrire un email" -%}{%- capture bc_lien -%}mailto:{{ site.data.contact.email }}{%- endcapture -%}
+  {%- assign bc_texte = site.data.fixe.bouton_sur_contact | default: "Écrire un email" -%}{%- capture bc_lien -%}mailto:{{ site.data.contact.email }}{% if site.data.textes.objet_mail and site.data.textes.objet_mail != "" %}?subject={{ site.data.textes.objet_mail | uri_escape }}{% endif %}{%- endcapture -%}
   {%- else -%}
   {%- assign bc_texte = site.data.textes.bouton_contact | default: "Me contacter" -%}{%- assign bc_lien = '/contact/' | relative_url -%}
   {%- endif %}
@@ -61,7 +61,7 @@
 
   <footer class="pied">
     <span>© {{ site.time | date: "%Y" }} {{ site.title }}</span>
-    <a href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
+    <a href="mailto:{{ site.data.contact.email }}{% if site.data.textes.objet_mail and site.data.textes.objet_mail != "" %}?subject={{ site.data.textes.objet_mail | uri_escape }}{% endif %}">{{ site.data.contact.email }}</a>
     <span class="pied-liens">
       {% if site.data.contact.instagram and site.data.contact.instagram != "" %}<a href="https://instagram.com/{{ site.data.contact.instagram | remove: '@' }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
       {% if site.data.contact.vimeo and site.data.contact.vimeo != "" %}<a href="{{ site.data.contact.vimeo }}" target="_blank" rel="noopener">Vimeo</a>{% endif %}

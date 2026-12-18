@@ -8,7 +8,7 @@ classe_body: page-contact
   {% assign tx = site.data.contact %}
   <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
-  <a class="contact-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
+  <a class="contact-mail" href="mailto:{{ site.data.contact.email }}{% if site.data.textes.objet_mail and site.data.textes.objet_mail != "" %}?subject={{ site.data.textes.objet_mail | uri_escape }}{% endif %}">{{ site.data.contact.email }}</a>
   {% assign f = site.data.fixe.formulaire %}
   {% assign cle = site.data.fixe.cle_web3forms | strip %}
   {% if cle != "" %}
