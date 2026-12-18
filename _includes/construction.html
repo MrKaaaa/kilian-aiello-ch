@@ -1,3 +1,11 @@
+{%- comment -%}
+  Page « en construction » montrée au public tant que la case « Site en construction » est cochée.
+  Autonome (styles ici), dans l'esprit du zine : photo plein écran + nom en grandes capitales crème.
+{%- endcomment -%}
+{%- assign c = site.data.contact -%}
+{%- assign insta = c.instagram | default: "kilian_aiello" | remove: "@" | strip -%}
+{%- assign objet = site.data.textes.objet_mail | default: "Demande via kilian-aiello.ch" -%}
+{%- assign pastille = site.data.fixe.construction.pastille | default: "Nouveau site en préparation" -%}
 <!DOCTYPE html>
 <html lang="{{ site.lang }}">
 <head>
@@ -6,56 +14,50 @@
   <title>{{ site.title }} · Nouveau site bientôt en ligne</title>
   <meta name="description" content="{{ site.description }}">
   <meta name="robots" content="noindex">
-  {% assign v_icones = site.time | date: "%s" %}<link rel="icon" href="{{ '/assets/favicon-32.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="32x32">
-  <link rel="icon" href="{{ '/assets/favicon-192.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="{{ '/assets/apple-touch-icon.png' | relative_url }}?v={{ v_icones }}">
-  <meta property="og:image" content="{{ site.data.logo.image_partage | default: '/assets/logo/partage.jpg' | absolute_url }}">
-  <link rel="preload" href="{{ '/assets/fonts/bricolage-grotesque-latin-standard-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
-  <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('anim');</script>
+  <link rel="icon" href="{{ '/assets/favicon-32.png' | relative_url }}" type="image/png" sizes="32x32">
+  <link rel="icon" href="{{ '/assets/favicon-192.png' | relative_url }}" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="{{ '/assets/apple-touch-icon.png' | relative_url }}">
+  <meta property="og:image" content="{{ '/assets/construction/couverture.jpg' | absolute_url }}">
+  <link rel="preload" href="{{ '/assets/fonts/inter-tight-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <style>
-    .chantier { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; background: #000; color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: var(--marge); padding-bottom: calc(var(--marge) + env(safe-area-inset-bottom, 0px) + 1rem); }
-    .chantier .hero-media { opacity: .75; }
-    .chantier::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,.45), rgba(0,0,0,.05) 35%, rgba(0,0,0,.6)); pointer-events: none; }
-    .chantier > *:not(.hero-media) { position: relative; z-index: 2; }
-    .chantier-haut { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: .9rem; }
-    .chantier-pastille { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .9rem; border-radius: 999px; background: rgba(255,255,255,.16); backdrop-filter: blur(6px); font-weight: 600; font-size: .8rem; }
-    .chantier h1 { font-size: clamp(4rem, 16vw, 16rem); }
-    .chantier h1 em { color: #FCEBD5; }
-    .chantier-sous { font-size: clamp(1.5rem, 3.6vw, 3.2rem); line-height: 1.05; margin: 1.2rem 0 0; max-width: 22ch; }
-    .chantier-bas { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1.5rem; margin-top: 2rem; }
-    .chantier-mail { font-size: clamp(1.3rem, 3.2vw, 2.6rem); font-weight: 700; letter-spacing: -0.035em; border-bottom: 2px solid currentColor; }
-    .chantier-mail:hover { color: #FCEBD5; }
-    .chantier-liens { display: flex; gap: 1.4rem; font-size: .9rem; opacity: .85; }
-    .chantier-liens a:hover { color: #FCEBD5; }
+    @font-face { font-family: "Inter Tight"; src: url("{{ '/assets/fonts/inter-tight-latin-wght-normal.woff2' | relative_url }}") format("woff2"); font-weight: 100 900; font-display: swap; }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; }
+    body { font-family: "Inter Tight", system-ui, sans-serif; background: #111; color: #fff; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    .chantier { position: relative; height: 100vh; height: 100svh; min-height: 480px; overflow: hidden; }
+    .chantier img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: arrivee 1.6s cubic-bezier(.2,.7,.2,1) both; }
+    .chantier::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgba(0,0,0,.42), rgba(0,0,0,.1) 30%, rgba(0,0,0,.08) 65%, rgba(0,0,0,.45)); }
+    .haut, .bas { position: absolute; z-index: 2; left: 0; right: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 0 clamp(16px, 1.8vw, 28px); font-weight: 650; font-size: 17px; letter-spacing: -.01em; }
+    .haut { top: 22px; }
+    .bas { bottom: calc(26px + env(safe-area-inset-bottom, 0px)); }
+    .titre { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; text-align: center; padding: 0 16px; color: #fcebd5; }
+    .titre h1 { font-weight: 750; font-size: clamp(44px, 7.6vw, 132px); line-height: .93; letter-spacing: -.04em; text-transform: uppercase; animation: fondu 1s .3s both; }
+    .titre p { margin-top: 18px; font-weight: 650; font-size: 17px; letter-spacing: -.01em; animation: fondu 1s .6s both; }
+    .titre > div { animation: none; }
+    .mail { border-bottom: 1.5px solid currentColor; padding-bottom: 1px; }
+    a:hover { opacity: .75; }
+    @keyframes arrivee { from { opacity: 0; transform: scale(1.06); } }
+    @keyframes fondu { from { opacity: 0; transform: translateY(14px); } }
+    @media (max-width: 760px) { .titre h1 { font-size: 15vw; } .haut, .bas { font-size: 15.5px; } .chantier img { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
   </style>
 </head>
 <body>
   <main class="chantier">
-    {% assign acc = site.data.accueil %}
-    {% if acc.image_repli and acc.image_repli != "" %}<img class="hero-media" src="{{ acc.image_repli | relative_url }}" alt="">{% endif %}
-    {% if acc.video and acc.video != "" %}<video class="hero-media hero-video" data-src="{{ acc.video | relative_url }}"{% if acc.video_sur_telephone %} data-telephone{% endif %} muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
-
-    <div class="chantier-haut">
-      <span class="chantier-pastille">{{ site.data.fixe.construction.pastille }}</span>
-      <span>{{ site.data.fixe.lieu }}</span>
+    <img src="{{ '/assets/construction/couverture.jpg' | relative_url }}" alt="" fetchpriority="high">
+    <div class="haut">
+      <span>{{ site.title }}</span>
+      {% if insta != "" %}<a href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
     </div>
-
-    <div>
-      <h1 class="hero-texte-chantier">Kilian<br>Aiello<em>.</em></h1>
-      <p class="chantier-sous"><em>{{ site.data.textes.sous_titre | default: site.sous_titre }}.</em> {{ site.data.fixe.construction.phrase }}</p>
-    </div>
-
-    <div class="chantier-bas">
-      <a class="chantier-mail" href="mailto:{{ site.data.contact.email }}{% if site.data.textes.objet_mail and site.data.textes.objet_mail != "" %}?subject={{ site.data.textes.objet_mail | uri_escape }}{% endif %}">{{ site.data.contact.email }}</a>
-      <span class="chantier-liens">
-        {% if site.data.contact.instagram and site.data.contact.instagram != "" %}<a href="https://instagram.com/{{ site.data.contact.instagram }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
-        {% if site.data.contact.vimeo and site.data.contact.vimeo != "" %}<a href="{{ site.data.contact.vimeo }}" target="_blank" rel="noopener">Vimeo</a>{% endif %}
-        {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">YouTube</a>{% endif %}
-        {% if site.data.contact.telephone and site.data.contact.telephone != "" %}<a href="tel:{{ site.data.contact.telephone | remove: ' ' }}">{{ site.data.contact.telephone }}</a>{% endif %}
-      </span>
+    <div class="titre"><div>
+      <h1>{{ site.title | replace: " ", "<br>" }}</h1>
+      <p>{{ pastille }}</p>
+    </div></div>
+    <div class="bas">
+      <a class="mail" href="mailto:{{ c.email }}?subject={{ objet | uri_escape }}">{{ c.email }}</a>
+      <span>Photo &amp; vidéo</span>
     </div>
   </main>
-  <script src="{{ '/assets/js/site.js' | relative_url }}" defer></script>
 </body>
 </html>
