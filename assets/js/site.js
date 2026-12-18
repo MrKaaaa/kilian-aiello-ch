@@ -144,6 +144,7 @@
   }
   // Mode défilement : le projet qui passe au milieu de l'écran s'allume et montre sa photo
   let allumerSelonDefilement = () => {};
+  let allumerSerie = () => {}, verrou = false; // verrou : garde le projet choisi après « Voir plus » jusqu'au prochain geste
   if (corps && corps.classList.contains('au-defilement')) {
     const apercu = $('.apercu', corps), items = $$('.apercu-item', corps), filtresEl = $('.filtres');
     let courant = null;
@@ -178,10 +179,14 @@
       return li && !li.hidden ? li : courant;
     };
     if (souris && !tel) {
-      addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; const li = sousSouris(); if (li !== undefined) allumer(li); }, { passive: true });
+      addEventListener('pointermove', e => { if (verrou && Math.hypot(e.clientX - mx, e.clientY - my) < 12) return; verrou = false; mx = e.clientX; my = e.clientY; const li = sousSouris(); if (li !== undefined) allumer(li); }, { passive: true });
       document.documentElement.addEventListener('pointerleave', () => { mx = -1; });
     }
+    allumerSerie = allumer;
+    const deverrouiller = () => { verrou = false; };
+    ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, deverrouiller, { passive: true }));
     allumerSelonDefilement = () => {
+      if (verrou) return;
       const li = sousSouris();
       if (li !== undefined) return allumer(li);
       const visibles = series.filter(s => !s.hidden && !s.classList.contains('en-trop'));
@@ -222,8 +227,17 @@
   if (voirPlus) voirPlus.addEventListener('click', () => {
     const avant = series.filter(s => !s.hidden && !s.classList.contains('en-trop')).length;
     montres += limite; limiter();
-    series.filter(s => !s.hidden).slice(avant, montres).forEach((s, k) => { s.classList.add('debloque', 'vu'); s.style.animationDelay = (k * 45) + 'ms'; });
-    allumerSelonDefilement();
+    const nouveaux = series.filter(s => !s.hidden).slice(avant, montres);
+    nouveaux.forEach((s, k) => { s.classList.add('debloque', 'vu'); s.style.animationDelay = (k * 45) + 'ms'; });
+    // On allume le premier projet qui vient d'apparaître, et on le garde jusqu'au prochain geste.
+    if (!nouveaux.length || !corps.classList.contains('au-defilement')) return;
+    verrou = true; allumerSerie(nouveaux[0]);
+    // Téléphone : on amène ce projet juste sous la photo, là où la sélection se fait en défilant
+    if (tel) {
+      const apercu = $('.apercu', corps);
+      const ligne = (parseFloat(getComputedStyle(apercu).top) || 0) + apercu.offsetHeight + 8;
+      scrollBy({ top: nouveaux[0].getBoundingClientRect().top - ligne + 2, behavior: calme ? 'auto' : 'smooth' });
+    }
   });
   limiter();
   // ---------- Catégories : tri sans recharger la page ----------
