@@ -13,6 +13,7 @@
     droite: '<path d="M5 12h13.5M13 5.8l6.2 6.2-6.2 6.2"/>',
     note: '<path d="M5 19.2h4L19 9.2a2.83 2.83 0 0 0-4-4L5 15.2z"/><path d="M13.5 6.7l4 4"/>',
     telecharger: '<path d="M12 4.5v11M6.8 10.6l5.2 5.2 5.2-5.2M5 19.5h14"/>',
+    loupe: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.6 4.6M10.5 8v5M8 10.5h5"/>',
     fermer: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
     non: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
   };
@@ -344,6 +345,7 @@
         <span class="compteur"></span><span class="nom"></span>
         ${g.commentaires && peutChoisir() ? `<button class="g-v-btn" data-v="commenter" title="Commentaire (C)">${ico('note')} <span class="lib">Commenter</span></button>` : ''}
         ${g.telechargement ? `<a class="g-v-btn" data-v="dl" title="Télécharger en pleine qualité" aria-label="Télécharger">${ico('telecharger')}</a>` : ''}
+        <button class="g-v-btn" data-v="zoom" title="Zoomer (Z) · ou double-tap, pincer, molette" aria-label="Zoomer">${ico('loupe')}</button>
         <button class="g-v-btn" data-v="fermer" title="Fermer (Échap)" aria-label="Fermer">${ico('fermer')}</button>
       </div>
       <div class="g-v-scene">
@@ -388,11 +390,17 @@
 
   function afficher() {
     const { el, liste, i } = E.vision;
+    E.vision.z = { s: 1, x: 0, y: 0 };
+    el.classList.remove('zoome');
+    $('[data-v="zoom"]', el)?.classList.remove('actif');
     const f = liste[i];
     const g = E.data.galerie;
     $('.compteur', el).textContent = `${i + 1} / ${liste.length}`;
     $('.nom', el).textContent = f.nom;
     const cadre = $('.g-v-cadre', el);
+    cadre.style.transform = '';
+    const zb = $('[data-v="zoom"]', el);
+    if (zb) zb.hidden = f.type !== 'photo';
     const fil = g.filigrane ? '<i class="g-filigrane"></i>' : '';
     if (f.type === 'video') {
       cadre.innerHTML = `<video controls playsinline preload="metadata" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback poster="${url(f, 'apercu')}" src="${url(f, 'video')}"></video>${fil}`;
@@ -495,6 +503,7 @@
     const v = t.dataset.v;
     if (t.dataset.c) return choixVision(t.dataset.c);
     if (v === 'fermer') return fermer();
+    if (v === 'zoom') return zoomBascule();
     if (v === 'prec') return aller(-1);
     if (v === 'suiv') return aller(1);
     if (v === 'aller') return aller(Number(t.dataset.i) - E.vision.i);
@@ -516,9 +525,11 @@
     if (!E.vision || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (ev.target.matches?.('textarea, input:not([type=checkbox])')) return;
     const k = ev.key.toLowerCase();
-    if (k === 'arrowright') aller(1);
-    else if (k === 'arrowleft') aller(-1);
-    else if (k === 'escape') fermer();
+    if (k === 'arrowright' && !(E.vision.z?.s > 1.01)) aller(1);
+    else if (k === 'arrowleft' && !(E.vision.z?.s > 1.01)) aller(-1);
+    else if (k === 'escape') { if (E.vision.z?.s > 1.01) zoomer(1); else fermer(); }
+    else if (k === 'z' || k === '+' || k === '=') { if (k === 'z') zoomBascule(); else zoomer(E.vision.z.s * 1.5); }
+    else if (k === '-') zoomer(E.vision.z.s / 1.5);
     else if (!peutChoisir()) return;
     else if (k === 'v') choixVision('oui');
     else if (k === 'p') choixVision('peut');
@@ -527,22 +538,99 @@
   });
 
   // Glisser à gauche / droite pour naviguer, vers le bas pour fermer (téléphone)
+  // ─── Zoom (photo seulement) : pincer / double-tap sur téléphone, clic / molette sur ordi ───
+  const ZOOM_MAX = 4, ZOOM_CLIC = 2.5;
+  const zoomPossible = () => E.vision && E.vision.liste[E.vision.i]?.type === 'photo';
+  function appliquerZoom(anime = true) {
+    const z = E.vision.z, cadre = $('.g-v-cadre', E.vision.el);
+    if (!cadre) return;
+    // Bornes : l'image ne peut pas glisser au-delà de ses bords
+    const w = cadre.offsetWidth, h = cadre.offsetHeight;
+    const mx = Math.max(0, (z.s - 1) * w / 2), my = Math.max(0, (z.s - 1) * h / 2);
+    z.x = Math.max(-mx, Math.min(mx, z.x)); z.y = Math.max(-my, Math.min(my, z.y));
+    cadre.classList.toggle('geste', !anime);
+    cadre.style.transform = z.s > 1 ? `translate(${z.x}px, ${z.y}px) scale(${z.s})` : '';
+    E.vision.el.classList.toggle('zoome', z.s > 1.01);
+    $('[data-v="zoom"]', E.vision.el)?.classList.toggle('actif', z.s > 1.01);
+  }
+  // Zoome à l'échelle s en gardant le point (px, py) de l'écran immobile
+  function zoomer(s, px, py, anime = true) {
+    if (!zoomPossible()) return;
+    const z = E.vision.z, cadre = $('.g-v-cadre', E.vision.el);
+    const r = cadre.parentElement.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (px === undefined) { px = cx; py = cy; }
+    s = Math.max(1, Math.min(ZOOM_MAX, s));
+    const k = s / z.s;
+    z.x = px - cx - k * (px - cx - z.x); z.y = py - cy - k * (py - cy - z.y); z.s = s;
+    if (s <= 1) { z.x = 0; z.y = 0; }
+    appliquerZoom(anime);
+  }
+  const zoomBascule = (px, py) => zoomer(E.vision.z.s > 1.01 ? 1 : ZOOM_CLIC, px, py);
+
   function gestes(el) {
-    let x0 = null, y0 = 0, t0 = 0;
     const scene = $('.g-v-scene', el);
+    const doigts = new Map();
+    let depart = null, pince = null, dernierTap = 0, aBouge = false;
+    el.addEventListener('gesturestart', (ev) => ev.preventDefault()); // Safari : pas de zoom de la page
     scene.addEventListener('pointerdown', (ev) => {
       if (ev.target.closest('video, .g-v-com, button')) return;
-      x0 = ev.clientX; y0 = ev.clientY; t0 = Date.now();
+      try { scene.setPointerCapture(ev.pointerId); } catch { /* pointeur synthétique */ }
+      doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (doigts.size === 1) { depart = { x: ev.clientX, y: ev.clientY, t: Date.now(), zx: E.vision.z.x, zy: E.vision.z.y }; aBouge = false; pince = null; }
+      if (doigts.size === 2 && zoomPossible()) {
+        const [a, b] = [...doigts.values()];
+        pince = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: E.vision.z.s };
+        depart = null;
+      }
     });
-    scene.addEventListener('pointerup', (ev) => {
-      if (x0 === null) return;
-      const dx = ev.clientX - x0, dy = ev.clientY - y0;
-      x0 = null;
-      if (Date.now() - t0 > 800) return;
+    scene.addEventListener('pointermove', (ev) => {
+      if (!doigts.has(ev.pointerId)) return;
+      doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pince && doigts.size >= 2) {
+        const [a, b] = [...doigts.values()];
+        zoomer(pince.s * Math.hypot(a.x - b.x, a.y - b.y) / pince.d, (a.x + b.x) / 2, (a.y + b.y) / 2, false);
+        return;
+      }
+      if (!depart) return;
+      const dx = ev.clientX - depart.x, dy = ev.clientY - depart.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) aBouge = true;
+      if (E.vision.z.s > 1.01 && aBouge) { // glisser = se déplacer dans la photo zoomée
+        E.vision.z.x = depart.zx + dx; E.vision.z.y = depart.zy + dy;
+        appliquerZoom(false);
+      }
+    });
+    const fin = (ev) => {
+      if (!doigts.has(ev.pointerId)) return;
+      doigts.delete(ev.pointerId);
+      if (pince) { if (!doigts.size) { pince = null; if (E.vision.z.s < 1.05) zoomer(1); else appliquerZoom(); } return; }
+      if (!depart || ev.type === 'pointercancel') { depart = null; return; }
+      const dx = ev.clientX - depart.x, dy = ev.clientY - depart.y, dt = Date.now() - depart.t;
+      const d = depart; depart = null;
+      if (E.vision.z.s > 1.01) { // zoomé : on ne change pas de photo, un tap/clic dézoome
+        if (!aBouge && (ev.pointerType === 'mouse' || Date.now() - dernierTap < 300)) zoomBascule(ev.clientX, ev.clientY);
+        dernierTap = aBouge ? 0 : Date.now();
+        appliquerZoom();
+        return;
+      }
+      if (!aBouge && dt < 300) {
+        if (ev.pointerType === 'mouse') return zoomBascule(ev.clientX, ev.clientY);
+        if (Date.now() - dernierTap < 300) { dernierTap = 0; return zoomBascule(ev.clientX, ev.clientY); }
+        dernierTap = Date.now();
+        return;
+      }
+      if (dt > 800) return;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) aller(dx < 0 ? 1 : -1);
       else if (dy > 90 && Math.abs(dy) > Math.abs(dx)) fermer();
-    });
-    scene.addEventListener('pointercancel', () => { x0 = null; });
+      void d;
+    };
+    scene.addEventListener('pointerup', fin);
+    scene.addEventListener('pointercancel', fin);
+    scene.addEventListener('wheel', (ev) => {
+      if (!zoomPossible()) return;
+      ev.preventDefault();
+      zoomer(E.vision.z.s * Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0025)), ev.clientX, ev.clientY, false);
+    }, { passive: false });
   }
 
   // ─── Envoi de la sélection ───

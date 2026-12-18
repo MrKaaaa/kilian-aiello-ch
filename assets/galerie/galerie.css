@@ -443,3 +443,12 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   .g-v-cadre img, .g-v-cadre video { max-width: calc(100vw - 2 * var(--marge)); }
   .g-v-fleche { background: rgba(14,14,14,.55); }
 }
+
+/* Zoom dans la visionneuse */
+.g-v-cadre { transform-origin: 50% 50%; transition: transform .28s var(--doux); will-change: transform; }
+.g-v-cadre.geste { transition: none; }
+.g-vision:not(.zoome) .g-v-scene { cursor: zoom-in; }
+.g-vision.zoome .g-v-scene { cursor: grab; }
+.g-vision.zoome .g-v-scene:active { cursor: grabbing; }
+.g-vision.zoome .g-v-fleche, .g-vision.zoome .g-v-bande { opacity: .25; pointer-events: none; }
+.g-v-cadre img { image-rendering: auto; }
