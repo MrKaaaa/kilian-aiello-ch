@@ -52,13 +52,13 @@ classe_body: page-projet
     {% capture alt_base %}{{ page.title | escape }}{% if page.lieu %} ({{ page.lieu | escape }}){% endif %}, photo{% endcapture %}
     {% if o == "v" and o2 == "v" %}
     <div class="planche paire">
-      <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 50vw, 40vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ n1 }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
-      <figure class="photo">{% include img-leger.html src=url2 sizes="(max-width: 700px) 50vw, 40vw" %}<img src="{{ url2 | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ n2 }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
+      <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 50vw, (max-width: 1180px) and (orientation: portrait) 48vw, 40vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ n1 }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
+      <figure class="photo">{% include img-leger.html src=url2 sizes="(max-width: 700px) 50vw, (max-width: 1180px) and (orientation: portrait) 48vw, 40vw" %}<img src="{{ url2 | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ n2 }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
     </div>
     {% assign sauter = true %}
     {% else %}
     <div class="planche{% if o == 'v' %} verticale{% endif %}">
-      <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 100vw, 78vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ n1 }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
+      <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 100vw, (max-width: 1180px) and (orientation: portrait) 96vw, 78vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ n1 }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
     </div>
     {% endif %}
     {% endfor %}

@@ -18,7 +18,8 @@
   --gris-clair: #c9c7c1;
   --gris-liste: #8e8c86; /* titres de la liste au repos : discrets mais lisibles */
   --creme: #fcebd5;
-  --marge: clamp(16px, 1.8vw, 28px);
+  /* marge : jamais sous l'encoche ni les bords arrondis (téléphone tourné à l'horizontale) */
+  --marge: max(clamp(16px, 1.8vw, 28px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --doux: cubic-bezier(.2, .7, .1, 1);
   --petit: 14.5px;
   --entete-h: 62px;
@@ -496,6 +497,44 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .pied > a { grid-column: 1 / -1; grid-row: 1; }
   .etapes { grid-template-columns: 1fr; }
   .couverture-lecture { bottom: 66px; }
+}
+
+/* ---------- Tablette debout et téléphone pliant ouvert (Galaxy Z Fold, iPad, Galaxy Tab…) ----------
+   Écran large mais plus haut que large : la liste des travaux passe en « pile » (grande photo en haut,
+   titres dessous) comme une galerie, et les photos des séries prennent presque toute la largeur. */
+@media (min-width: 761px) and (max-width: 1180px) and (orientation: portrait) {
+  .au-defilement { display: flex; flex-direction: column-reverse; gap: 0; }
+  .au-defilement .apercu {
+    position: sticky; top: calc(var(--entete-h) + var(--filtres-h, 56px)); z-index: 4; height: 42vh;
+    background: var(--papier); margin: 0 calc(var(--marge) * -1); padding: 6px var(--marge) 20px;
+    transition: top .5s var(--doux);
+  }
+  html.entete-cachee .au-defilement .apercu { top: var(--filtres-h, 56px); }
+  .au-defilement .apercu-item { inset: 6px var(--marge) 20px; justify-content: flex-end; }
+  .au-defilement .apercu::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 50px; background: linear-gradient(var(--papier) 20%, color-mix(in srgb, var(--papier) 0%, transparent)); pointer-events: none; }
+  .filtres::after { display: none; }
+  .au-defilement .liste-series { padding: 14px 0 8vh; }
+  .au-defilement .serie { margin-bottom: 10px; }
+  .au-defilement .serie-titre { font-size: clamp(36px, 5.6vw, 64px); }
+  .au-defilement .serie.allume .serie-titre { transform: none; }
+  .rub-intro { grid-template-columns: 1fr; gap: 14px; }
+  /* séries : photos horizontales presque pleine largeur, deux verticales côte à côte qui remplissent la largeur */
+  .planche:not(.verticale):not(.paire) .photo { width: 100%; }
+  .planche:not(.verticale):not(.paire) .photo img { width: 100%; max-height: 82vh; }
+  .planche.verticale .photo img { height: auto; width: min(80vw, 56vh); }
+  .planche.paire .photo { flex: 1 1 0; }
+  .planche.paire .photo img { width: 100%; height: auto; max-width: none; max-height: 80vh; }
+  .fin-vignette { max-width: 40vw; }
+}
+
+/* ---------- Grand écran tactile sans souris (tablette, pliant) : rien ne doit dépendre du survol ----------
+   Liste « au survol » (si choisie dans le CMS) : les photos sont affichées sous chaque titre. */
+@media (hover: none) and (min-width: 761px) {
+  .travaux-corps:not(.au-defilement) .liste-series { max-width: none; }
+  .travaux-corps:not(.au-defilement) .serie { margin-bottom: 30px; }
+  .travaux-corps:not(.au-defilement) .serie a { flex-wrap: wrap; }
+  .travaux-corps:not(.au-defilement) .serie-vignette { position: static; transform: none; opacity: 1; flex: 0 0 auto; width: 38%; max-width: 38%; max-height: none; margin-top: 10px; }
+  .travaux-corps:not(.au-defilement) .serie:nth-child(even) .serie-vignette { margin-left: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
