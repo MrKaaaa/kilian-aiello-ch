@@ -252,7 +252,7 @@ html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
 .fin-suivant { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 30px; }
 .fin-vignette { width: auto; height: auto; max-width: min(24vw, 320px); max-height: 38vh; margin-bottom: 22px; transition: transform .8s var(--doux); }
 .fin-suivant:hover .fin-vignette { transform: scale(1.04) rotate(-1deg); }
-.fin-suivant span { font-weight: 650; font-size: var(--petit); color: var(--gris); }
+.fin-suivant > span { font-weight: 650; font-size: var(--petit); color: var(--gris); }
 .fin-suivant strong { font-weight: 750; font-size: clamp(32px, 4vw, 62px); line-height: 1; letter-spacing: -.035em; text-transform: uppercase; }
 
 /* ---------- Pages simples (services, contact, 404) ---------- */
