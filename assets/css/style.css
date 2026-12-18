@@ -193,12 +193,10 @@ html.entete-cachee .filtres { top: 0; }
 .apercu-item video { position: absolute; object-fit: cover; opacity: 0; transition: opacity .5s; pointer-events: none; } /* placée pile sur la photo (JS) */
 .apercu-item video.prete { opacity: 1; }
 
-/* ---------- Colophon de l'accueil (petit texte de présentation, comme la fin d'un zine) ---------- */
-/* aligné sur la colonne où s'affichent les photos de la liste */
-.colophon { padding: 40px var(--marge) 130px; display: grid; grid-template-columns: minmax(0, 58%) minmax(0, 1fr); column-gap: 4vw; }
-.colophon > * { grid-column: 2; justify-self: center; width: min(100%, 430px); }
-.colophon > p { font-weight: 650; font-size: 19px; line-height: 1.38; }
-.colophon > .lien { width: auto; justify-self: center; margin-top: 16px; }
+/* ---------- Texte de fin de l'accueil : une conclusion pleine largeur, alignée à gauche comme la liste ---------- */
+.colophon { margin: 70px var(--marge) 0; padding: 22px 0 140px; border-top: 1.5px solid var(--encre); display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.colophon > p { font-weight: 650; font-size: clamp(24px, 2.4vw, 38px); line-height: 1.15; letter-spacing: -.02em; max-width: 26ch; }
+.colophon > .lien { font-size: 17px; }
 
 /* ---------- Page projet : texte d'info ---------- */
 .colophon-projet { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 40px 6vw; padding: 90px var(--marge) 30px; max-width: 1280px; }
@@ -461,9 +459,8 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .au-defilement .serie.allume .serie-titre { transform: none; }
   .rub-intro { grid-template-columns: 1fr; padding: 8px 0 30px; gap: 12px; }
   .rub-intro-titre { font-size: 12vw; }
-  .colophon { padding: 40px var(--marge) 90px; display: flex; flex-direction: column; align-items: flex-end; }
-  .colophon > p { width: min(100%, 330px); font-size: 18px; }
-  .colophon > .lien { align-self: flex-end; margin-right: max(0px, calc(100% - 330px)); }
+  .colophon { margin-top: 50px; padding: 18px 0 90px; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+  .colophon > p { font-size: 22px; }
   .intro { padding: 50px var(--marge) 0; }
   .intro p { font-size: 24px; }
   .titre-travaux { font-size: 17vw; }
