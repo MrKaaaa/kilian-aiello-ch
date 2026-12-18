@@ -188,6 +188,12 @@ content:
         description: La grande photo derrière ton nom.
         options:
           media: photos
+      - name: image_couverture_telephone
+        label: Photo de couverture sur téléphone (facultatif)
+        type: image
+        description: "Une photo verticale, cadrée pour l'écran du téléphone. Vide = la photo ci-dessus, recadrée au centre."
+        options:
+          media: photos
       - name: video
         label: Ou vidéo de couverture (.mp4, facultatif)
         type: file
