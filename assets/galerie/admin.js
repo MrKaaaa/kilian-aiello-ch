@@ -23,10 +23,18 @@
     if (s < 86400) return 'il y a ' + Math.round(s / 3600) + ' h';
     return 'le ' + new Date(iso).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short' });
   };
+  // Les versions d'une même partie restent côte à côte (Ambiance v1, v2 · Concert v1, v2)
+  function ranger(versions) {
+    const premier = new Map();
+    versions.forEach((v) => { const p = v.partie || ''; if (!premier.has(p) || v.ordre < premier.get(p)) premier.set(p, v.ordre); });
+    return versions.sort((a, b) => premier.get(a.partie || '') - premier.get(b.partie || '') || a.ordre - b.ordre);
+  }
+  const parties = () => [...new Set(E.g.versions.map((v) => v.partie || ''))];
   const lienClient = (g) => location.origin + '/g/' + g.slug;
   const media = (gid, fid, v) => `/g/m/${gid}/${fid}/${v}`;
 
   function toast(texte) {
+    document.querySelectorAll('.g-toast').forEach((x) => x.remove());
     const t = document.createElement('div');
     t.className = 'g-toast';
     t.textContent = texte;
@@ -95,12 +103,13 @@
     app.className = '';
     document.title = 'Galeries · Admin';
     app.innerHTML = `
-      <header class="a-entete"><h1>Galeries clients</h1>
-        <div class="g-actions"><button class="g-btn petit" data-a="deconnexion">Déconnexion</button><button class="g-btn plein petit" data-a="nouvelle">+ Nouvelle galerie</button></div></header>
+      <header class="a-entete"><h1>Galeries</h1>
+        <div class="g-actions"><button class="g-btn plein petit" data-a="nouvelle">+ Nouvelle galerie</button></div></header>
       <div class="a-page">
         <div id="jauge"></div>
         ${galeries.length ? `<div class="a-liste">${galeries.map(carte).join('')}</div>`
           : '<div class="a-carte" style="text-align:center;padding:60px 20px"><h2 style="justify-content:center">Aucune galerie pour le moment</h2><p style="color:var(--gris)">Créez-en une, glissez vos photos, envoyez le lien.</p><div><button class="g-btn plein" data-a="nouvelle">+ Nouvelle galerie</button></div></div>'}
+        <p class="a-pied"><button class="a-lien-texte" data-a="deconnexion">Se déconnecter</button></p>
       </div>`;
     jauge();
     app.onclick = async (ev) => {
@@ -132,17 +141,22 @@
 
   function carte(g) {
     const vignette = g.couverture || g.premier;
+    // Une seule étiquette d'état, la plus avancée (Expirée > Téléchargée > Livrée > Sélection reçue > Vue)
     const etiquettes = [];
-    if (g.envoyee_le) etiquettes.push(`<span class="a-etiquette vert">✓ Sélection reçue ${quand(g.envoyee_le)}</span>`);
+    const expiree = g.purgee || (g.expire_le && g.expire_le < new Date().toISOString().slice(0, 10));
+    if (expiree) etiquettes.push(`<span class="a-etiquette">Expirée${g.purgee ? ' · fichiers supprimés' : ''}</span>`);
+    else if (g.livree_le) {
+      etiquettes.push(`<span class="a-etiquette vert">↓ Livrée · ${g.nb_livres} fichier${g.nb_livres > 1 ? 's' : ''}</span>`);
+      etiquettes.push(g.telecharge_dernier
+        ? `<span class="a-etiquette vert">✓ Téléchargée ${quand(g.telecharge_dernier)}${g.nb_telecharges < g.nb_livres ? ` · ${g.nb_telecharges}/${g.nb_livres}` : ''}</span>`
+        : '<span class="a-etiquette orange">Pas encore téléchargée</span>');
+    } else if (g.envoyee_le) etiquettes.push(`<span class="a-etiquette vert">✓ Sélection reçue ${quand(g.envoyee_le)}</span>`);
     else if (g.vue_le) etiquettes.push(`<span class="a-etiquette">Vue ${quand(g.vue_le)}</span>`);
     else etiquettes.push('<span class="a-etiquette">Pas encore ouverte</span>');
-    if (g.protegee) etiquettes.push('<span class="a-etiquette">🔒 Mot de passe</span>');
-    if (g.purgee) etiquettes.push('<span class="a-etiquette">Expirée · fichiers supprimés</span>');
-    else if (g.livree_le) etiquettes.push(`<span class="a-etiquette vert">↓ Livrée · ${g.nb_livres} fichier${g.nb_livres > 1 ? 's' : ''}</span>`);
-    if (g.expire_le && g.expire_le < new Date().toISOString().slice(0, 10)) etiquettes.push('<span class="a-etiquette">Expirée</span>');
+    if (g.protegee && !expiree) etiquettes.push('<span class="a-etiquette">🔒 Mot de passe</span>');
     const nb = [g.nb_photos && g.nb_photos + ' photo' + (g.nb_photos > 1 ? 's' : ''), g.nb_videos && g.nb_videos + ' vidéo' + (g.nb_videos > 1 ? 's' : '')].filter(Boolean).join(' · ') || 'Vide';
     return `<a class="a-galerie" href="#${g.id}">
-      <div class="vignette">${vignette ? `<img loading="lazy" alt="" src="${media(g.id, vignette, 'mini')}">` : ''}</div>
+      <div class="vignette">${vignette ? `<img loading="lazy" alt="" src="${media(g.id, vignette, 'mini')}">` : `<span>${g.purgee ? 'Fichiers supprimés' : 'Aucun fichier'}</span>`}</div>
       <div class="infos"><span class="titre">${esc(g.titre)}</span>
         <span class="meta">${esc(g.client || '—')} · ${nb} · ${octets(g.octets)}</span>
         ${g.nb_choix ? `<span class="meta">${g.nb_oui} validée${g.nb_oui > 1 ? 's' : ''}</span>` : ''}
@@ -184,6 +198,7 @@
     const d = await api('/galeries/' + gid);
     d.fichiers.sort(trier);
     d.choix = new Map(d.choix.map((c) => [c.fichier, c]));
+    ranger(d.versions);
     E.g = d;
     if (!d.versions.some((v) => v.id === E.version)) E.version = d.versions[d.versions.length - 1].id;
     document.title = d.galerie.titre + ' · Admin';
@@ -206,6 +221,7 @@
           <p class="a-infos">${[g.protegee ? '🔒 Mot de passe' : 'Sans mot de passe', g.filigrane && !g.livree_le ? 'Filigrane' : '', g.vue_le ? 'Vue ' + quand(g.vue_le) : 'Pas encore ouverte'].filter(Boolean).join(' · ')}</p>
           ${g.livree_le
             ? `<div class="a-livraison faite"><div><b>✓ Livré ${quand(g.livree_le)} · ${livres.length} fichier${livres.length > 1 ? 's' : ''}</b>
+                <small class="a-telecharge${g.telecharge_dernier ? ' ok' : ''}">${telechargement(g, livres)}</small>
                 <small>${jours !== null ? (jours > 0 ? `Lien disponible encore ${jours} jour${jours > 1 ? 's' : ''} (jusqu’au ${new Date(g.expire_le).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long' })}), puis suppression automatique.` : 'Expirée : fichiers supprimés.') : ''}</small></div>
                 <span class="a-formats"><button class="g-btn petit" data-a="livrer">Modifier</button><button class="g-btn petit" data-a="rouvrir">Rouvrir</button></span></div>`
             : `<div class="a-livraison"><div><b>Projet terminé ?</b><small>Le client télécharge seulement ce que vous livrez.</small></div>
@@ -217,7 +233,7 @@
         </nav>
         ${E.onglet !== 'reglages' ? `<nav class="a-onglets a-defile a-versions" aria-label="Versions et parties">
           ${versions.map((v) => `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" data-version="${v.id}">${esc(v.nom)}${v.terminee ? ' ✓' : ''}${v.visible ? '' : ' ◌'}</button>`).join('')}
-          <button class="g-onglet a-plus" data-a="version-plus" title="Ajouter une version ou une partie">＋</button>
+          <button class="g-onglet a-plus" data-a="version-plus" title="Nouvelle version ou nouvelle partie">＋ Ajouter</button>
         </nav>` : ''}
         <div id="contenu"></div>
       </div>`;
@@ -236,22 +252,12 @@
     const a = t.dataset.a;
     try {
       if (a === 'copier-lien') copier(lienClient(g), 'Lien copié');
-      if (a === 'version-plus') {
-        const nom = prompt('Nom de la nouvelle version ou partie (ex. « Retouches », « Montage V2 », « Ambiance ») :', 'Version ' + (E.g.versions.length + 1));
-        if (nom === null) return;
-        const ouvertes = E.g.versions.filter((v) => !v.terminee);
-        if (ouvertes.length && confirm(`C'est une nouvelle VERSION qui remplace ${ouvertes.length > 1 ? 'les précédentes' : '« ' + ouvertes[0].nom + ' »'} ?\n\nOK : ${ouvertes.length > 1 ? 'elles passent' : 'elle passe'} en « terminée » (visible, mais le client ne peut plus y choisir).\nAnnuler : c'est juste une PARTIE de plus (ex. Ambiance), tout reste ouvert.`)) {
-          for (const v of ouvertes) await api('/versions/' + v.id, { method: 'PATCH', body: { terminee: true } });
-        }
-        const r = await api(`/galeries/${g.id}/versions`, { method: 'POST', body: { nom } });
-        E.version = r.id;
-        await ouvrirGalerie(g.id);
-        toast('Version ajoutée : glissez-y les nouveaux fichiers');
-      }
+      if (a === 'version-plus') return fenetreAjout();
       if (a === 'version-renommer') {
         const v = E.g.versions.find((x) => x.id === E.version);
-        const nom = prompt('Nouveau nom :', v.nom);
-        if (nom) { await api('/versions/' + v.id, { method: 'PATCH', body: { nom } }); await ouvrirGalerie(g.id); }
+        const n = E.g.versions.filter((x) => (x.partie || '') === (v.partie || '')).length;
+        const nom = prompt(`Nom de la partie (ex. Ambiance, Concert)${n > 1 ? ` : ses ${n} versions seront renommées` : ''}.\nLaissez vide pour « Version 1, 2… ».`, v.partie || '');
+        if (nom !== null) { await api('/versions/' + v.id, { method: 'PATCH', body: { partie: nom.trim() } }); await ouvrirGalerie(g.id); }
       }
       if (a === 'version-menu') { const m = t.parentElement.querySelector('.a-menu'); m.hidden = !m.hidden; return; }
       if (a === 'livrer') return fenetreLivraison();
@@ -323,7 +329,7 @@
           <label class="a-interrupteur petit" title="Visible par le client, mais il ne peut plus y valider ou refuser"><input type="checkbox" data-a="version-terminee" ${v.terminee ? 'checked' : ''}><b>Terminée</b></label>
           <span class="a-menu-zone"><button class="g-btn petit a-rond" data-a="version-menu" aria-label="Plus d’options">⋯</button>
             <span class="a-menu" hidden>
-              <button data-a="version-renommer">Renommer</button>
+              <button data-a="version-renommer">Renommer la partie</button>
               <button data-a="version-visible">${v.visible ? 'Cacher au client' : 'Montrer au client'}</button>
               ${E.g.versions.length > 1 ? '<button data-a="version-supprimer" class="danger">Supprimer</button>' : ''}
             </span></span>
@@ -533,6 +539,68 @@
     });
   }
 
+  // Le client a-t-il récupéré ses fichiers ? (enregistré à chaque téléchargement en pleine qualité)
+  function telechargement(g, livres) {
+    if (!g.telecharge_dernier) return '⏳ Le client n’a encore rien téléchargé.';
+    const dt = (iso) => new Date(iso).toLocaleString('fr-CH', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    const n = livres.filter((f) => f.telecharge_le).length;
+    const avecHD = livres.filter((f) => f.original).length;
+    return `⬇ Téléchargé le ${dt(g.telecharge_premier || g.telecharge_dernier)}`
+      + (g.telecharge_premier && new Date(g.telecharge_dernier) - new Date(g.telecharge_premier) > 3600000 ? ` (encore le ${dt(g.telecharge_dernier)})` : '')
+      + ` · ${n === avecHD ? 'tous les fichiers' : `${n} fichier${n > 1 ? 's' : ''} sur ${avecHD}`}`;
+  }
+
+  // ─── Ajouter : une version (suite d'une partie) ou une partie (en parallèle) ───
+  function fenetreAjout() {
+    const g = E.g.galerie;
+    const actuelle = E.g.versions.find((v) => v.id === E.version);
+    const ps = parties();
+    const suivante = (p) => {
+      const vs = E.g.versions.filter((v) => (v.partie || '') === p);
+      const n = Math.max(vs.length, ...vs.map((v) => v.numero || 0)) + 1;
+      return { nom: p ? `${p} v${n}` : `Version ${n}`, avant: vs.filter((v) => !v.terminee).map((v) => v.nom) };
+    };
+    const m = modale(`<h3>Ajouter</h3>
+      <div class="a-ajout">
+        <b>Nouvelle version</b>
+        <small>La suite d’une série : la version d’avant passe en « terminée » (le client la voit encore, mais ne peut plus y choisir).</small>
+        ${ps.length > 1 ? `<label class="g-champ"><span>Suite de</span><select class="g-input" name="partie">${ps.map((p) =>
+          `<option value="${esc(p)}" ${p === (actuelle.partie || '') ? 'selected' : ''}>${esc(p || 'Versions sans partie')}</option>`).join('')}</select></label>` : ''}
+        <p class="a-ajout-resume"></p>
+        <button class="g-btn plein" data-creer="version">Créer la version</button>
+      </div>
+      <div class="a-ajout">
+        <b>Nouvelle partie</b>
+        <small>Une autre série en parallèle (ex. Ambiance, Concert), avec ses propres versions. Rien d’autre ne change.</small>
+        <input class="g-input" name="nom" placeholder="Nom de la partie, ex. Concert" maxlength="60">
+        <button class="g-btn" data-creer="partie">Créer la partie</button>
+      </div>
+      <p class="g-erreur"></p>
+      <div class="boutons"><button class="g-btn" data-fermer>Annuler</button></div>`);
+    const partieChoisie = () => ($('[name=partie]', m)?.value ?? (actuelle.partie || ''));
+    const resume = () => {
+      const s = suivante(partieChoisie());
+      $('.a-ajout-resume', m).innerHTML = `Crée <b>« ${esc(s.nom)} »</b>${s.avant.length ? ` · ${s.avant.map((n) => '« ' + esc(n) + ' »').join(', ')} passe${s.avant.length > 1 ? 'nt' : ''} en terminée` : ''}`;
+    };
+    m.addEventListener('change', resume);
+    resume();
+    m.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-creer]');
+      if (!b) return;
+      const type = b.dataset.creer;
+      const partie = type === 'partie' ? $('[name=nom]', m).value.trim() : partieChoisie();
+      if (type === 'partie' && !partie) { $('.g-erreur', m).textContent = 'Donnez un nom à la partie.'; $('[name=nom]', m).focus(); return; }
+      b.disabled = true;
+      try {
+        const r = await api(`/galeries/${g.id}/versions`, { method: 'POST', body: { type, partie } });
+        m.remove();
+        E.version = r.id;
+        await ouvrirGalerie(g.id);
+        toast(type === 'partie' ? `Partie « ${partie} » créée : ajoutez-y les fichiers` : 'Nouvelle version créée : ajoutez-y les fichiers');
+      } catch (e) { $('.g-erreur', m).textContent = e.message; b.disabled = false; }
+    });
+  }
+
   // ─── Livraison : le client télécharge seulement ce que Kilian a choisi ───
   function fenetreLivraison() {
     const g = E.g.galerie;
@@ -611,8 +679,8 @@
     const v = E.g.versions.find((x) => x.id === E.version);
     const { fs, l } = listesVersion();
     const commentaires = fs.filter((f) => E.g.choix.get(f.id)?.commentaire);
-    const bloc = (k, titre) => `<div class="a-export">
-      <div class="tete"><span>${titre} (${l[k].length})</span><button class="g-btn petit" data-a="copier-export" data-k="${k}" ${l[k].length ? '' : 'disabled'}>Copier</button></div>
+    const bloc = (k, titre) => !l[k].length ? `<div class="a-export vide"><div class="tete"><span>${titre} (0)</span></div></div>` : `<div class="a-export">
+      <div class="tete"><span>${titre} (${l[k].length})</span><button class="g-btn petit" data-a="copier-export" data-k="${k}">Copier</button></div>
       <textarea id="export-${k}" readonly rows="${Math.min(8, Math.max(2, E.format === 'ligne' ? l[k].length : 2))}">${esc(formater(l[k]))}</textarea></div>`;
     $('#contenu').innerHTML = `
       <div class="a-carte">

@@ -13,7 +13,7 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '6';
+const VERSION_FRONT = '7';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -47,7 +47,7 @@ export async function onRequest(ctx) {
     await preparerBase(env);
     if (chemin.length === 0) return new Response('Introuvable', { status: 404 });
     if (chemin[0] === 'admin') return pageAdmin(env);
-    if (chemin[0] === 'm') return await media(request, env, chemin.slice(1), url);
+    if (chemin[0] === 'm') return await media(request, env, chemin.slice(1), url, ctx);
     if (chemin[0] === 'api') {
       if (chemin[1] === 'admin') return await apiAdmin(request, env, chemin.slice(2), url);
       if (chemin[1] === 'c') return await apiClient(request, env, chemin.slice(2), ctx);
@@ -97,9 +97,19 @@ async function preparerBase(env) {
     "ALTER TABLE galeries ADD COLUMN livree_le TEXT DEFAULT ''",
     'ALTER TABLE fichiers ADD COLUMN livre INTEGER DEFAULT 0',
     'ALTER TABLE galeries ADD COLUMN purgee INTEGER DEFAULT 0',
+    "ALTER TABLE versions ADD COLUMN partie TEXT DEFAULT ''",
+    'ALTER TABLE versions ADD COLUMN numero INTEGER DEFAULT 0',
+    "ALTER TABLE fichiers ADD COLUMN telecharge_le TEXT DEFAULT ''",
+    "ALTER TABLE galeries ADD COLUMN telecharge_premier TEXT DEFAULT ''",
+    "ALTER TABLE galeries ADD COLUMN telecharge_dernier TEXT DEFAULT ''",
   ]) {
     try { await env.DB.prepare(sql).run(); } catch { /* colonne déjà là */ }
   }
+  // Anciennes versions (avant les parties) : « Version 3 » garde son numéro, un nom libre (« Ambiance ») devient une partie
+  await env.DB.batch([
+    env.DB.prepare("UPDATE versions SET numero = CAST(SUBSTR(nom, 9) AS INTEGER) WHERE COALESCE(numero, 0) = 0 AND nom GLOB 'Version [0-9]*' AND COALESCE(partie, '') = ''"),
+    env.DB.prepare("UPDATE versions SET partie = nom, numero = 1, nom = nom || ' v1' WHERE COALESCE(numero, 0) = 0"),
+  ]);
   basePrete = true;
 }
 
@@ -107,6 +117,8 @@ async function preparerBase(env) {
 const enc = new TextEncoder();
 const maintenant = () => new Date().toISOString();
 const sec = () => Math.floor(Date.now() / 1000);
+// « Ambiance v2 », ou « Version 2 » quand la galerie n'a pas de parties
+const nomVersion = (partie, n) => (partie ? `${partie} v${n}` : `Version ${n}`);
 
 function json(data, status = 200, entetes = {}) {
   return new Response(JSON.stringify(data), {
@@ -321,14 +333,14 @@ async function apiClient(request, env, chemin, ctx) {
         id: g.id, slug: g.slug, titre: g.titre, client: g.client, message: g.message, date_shooting: g.date_shooting,
         couverture: g.couverture, livree_le: g.livree_le, expire_le: g.expire_le,
       },
-      versions: (await env.DB.prepare('SELECT id, nom, ordre FROM versions WHERE galerie = ? AND id IN (SELECT version FROM fichiers WHERE galerie = ? AND livre = 1 AND pret = 1) ORDER BY ordre').bind(g.id, g.id).all()).results,
+      versions: (await env.DB.prepare('SELECT id, nom, ordre, partie FROM versions WHERE galerie = ? AND id IN (SELECT version FROM fichiers WHERE galerie = ? AND livre = 1 AND pret = 1) ORDER BY ordre').bind(g.id, g.id).all()).results,
       fichiers: fichiers.results.map(fichierPublic), choix: [], jeton: await jetonMedia(env, g.id),
     });
   }
 
   if (!action && methode === 'GET') {
     const [versions, fichiers, choix] = await Promise.all([
-      env.DB.prepare('SELECT id, nom, ordre, envoyee_le, terminee FROM versions WHERE galerie = ? AND visible = 1 ORDER BY ordre').bind(g.id).all(),
+      env.DB.prepare('SELECT id, nom, ordre, envoyee_le, terminee, partie FROM versions WHERE galerie = ? AND visible = 1 ORDER BY ordre').bind(g.id).all(),
       env.DB.prepare('SELECT f.* FROM fichiers f JOIN versions v ON v.id = f.version WHERE f.galerie = ? AND f.pret = 1 AND v.visible = 1').bind(g.id).all(),
       env.DB.prepare('SELECT fichier, statut, commentaire FROM choix WHERE galerie = ?').bind(g.id).all(),
     ]);
@@ -385,7 +397,7 @@ async function versionModifiable(env, gid, vid) {
 }
 
 // ─── Photos et vidéos ───
-async function media(request, env, chemin, url) {
+async function media(request, env, chemin, url, ctx) {
   const [gid, fid, variante] = chemin;
   if (!gid || !fid || !['mini', 'apercu', 'video', 'original'].includes(variante)) throw new Erreur(404, 'Introuvable');
   const admin = await estAdmin(request, env);
@@ -400,6 +412,14 @@ async function media(request, env, chemin, url) {
     if (variante === 'video' && f.type !== 'video') throw new Erreur(404, 'Introuvable');
     cle = `g/${gid}/${fid}/original`;
     if (url.searchParams.has('dl')) nomTelechargement = f.nom;
+    if (variante === 'original' && !admin) {
+      // Pour l'admin : le client a bien téléchargé (quand, et quels fichiers)
+      const le = maintenant();
+      ctx.waitUntil(env.DB.batch([
+        env.DB.prepare("UPDATE fichiers SET telecharge_le = ? WHERE id = ? AND COALESCE(telecharge_le, '') = ''").bind(le, fid),
+        env.DB.prepare("UPDATE galeries SET telecharge_dernier = ?, telecharge_premier = CASE WHEN COALESCE(telecharge_premier, '') = '' THEN ? ELSE telecharge_premier END WHERE id = ?").bind(le, le, gid),
+      ]).catch(() => {}));
+    }
   }
 
   const obj = await env.GALERIES.get(cle, { range: request.headers, onlyIf: request.headers });
@@ -467,6 +487,7 @@ async function apiAdmin(request, env, chemin, url) {
       (SELECT COUNT(*) FROM choix c WHERE c.galerie = g.id AND c.statut <> '') AS nb_choix,
       (SELECT MAX(v.envoyee_le) FROM versions v WHERE v.galerie = g.id) AS envoyee_le,
       (SELECT COUNT(*) FROM fichiers f WHERE f.galerie = g.id AND f.livre = 1 AND f.pret = 1) AS nb_livres,
+      (SELECT COUNT(*) FROM fichiers f WHERE f.galerie = g.id AND f.livre = 1 AND f.pret = 1 AND COALESCE(f.telecharge_le, '') <> '') AS nb_telecharges,
       (SELECT f.id FROM fichiers f WHERE f.galerie = g.id AND f.pret = 1 ORDER BY f.nom LIMIT 1) AS premier
       FROM galeries g ORDER BY g.cree_le DESC`).all();
     const galeries = await Promise.all(r.results.map(async (g) => ({
@@ -484,7 +505,7 @@ async function apiAdmin(request, env, chemin, url) {
     const le = maintenant();
     await env.DB.batch([
       env.DB.prepare('INSERT INTO galeries (id, slug, titre, client, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?)').bind(id, slug, titre, texte(x.client, 120), le, le),
-      env.DB.prepare('INSERT INTO versions (id, galerie, nom, ordre, cree_le) VALUES (?, ?, ?, 1, ?)').bind(aleatoire(12), id, 'Version 1', le),
+      env.DB.prepare('INSERT INTO versions (id, galerie, nom, ordre, numero, cree_le) VALUES (?, ?, ?, 1, 1, ?)').bind(aleatoire(12), id, 'Version 1', le),
     ]);
     return json({ id, slug });
   }
@@ -569,11 +590,20 @@ async function apiAdmin(request, env, chemin, url) {
       return json({ ok: true });
     }
     if (c === 'versions' && m === 'POST') {
+      // type « version » : suite d'une partie (la version d'avant de cette partie passe en terminée)
+      // type « partie » : nouvelle partie qui démarre en v1, le reste ne bouge pas
       const x = await corps(request);
-      const max = await env.DB.prepare('SELECT COALESCE(MAX(ordre), 0) AS n, COUNT(*) AS nb FROM versions WHERE galerie = ?').bind(g.id).first();
+      const partie = texte(x.partie, 60);
+      if (x.type === 'partie' && !partie) throw new Erreur(400, 'Donnez un nom à la partie.');
+      const max = await env.DB.prepare('SELECT COALESCE(MAX(ordre), 0) AS n FROM versions WHERE galerie = ?').bind(g.id).first();
+      const dans = await env.DB.prepare('SELECT COALESCE(MAX(numero), 0) AS n, COUNT(*) AS nb FROM versions WHERE galerie = ? AND partie = ?').bind(g.id, partie).first();
+      if (x.type === 'partie' && dans.nb) throw new Erreur(400, `La partie « ${partie} » existe déjà : ajoutez-lui plutôt une version.`);
+      const numero = Math.max(dans.n, dans.nb) + 1;
       const id = aleatoire(12);
-      await env.DB.prepare('INSERT INTO versions (id, galerie, nom, ordre, cree_le) VALUES (?, ?, ?, ?, ?)')
-        .bind(id, g.id, texte(x.nom, 80) || 'Version ' + (max.nb + 1), max.n + 1, maintenant()).run();
+      const reqs = [env.DB.prepare('INSERT INTO versions (id, galerie, nom, ordre, partie, numero, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .bind(id, g.id, nomVersion(partie, numero), max.n + 1, partie, numero, maintenant())];
+      if (x.type !== 'partie') reqs.unshift(env.DB.prepare('UPDATE versions SET terminee = 1 WHERE galerie = ? AND partie = ?').bind(g.id, partie));
+      await env.DB.batch(reqs);
       return json({ id });
     }
     if (c === 'fichiers' && m === 'POST') {
@@ -604,6 +634,17 @@ async function apiAdmin(request, env, chemin, url) {
     if (m === 'PATCH') {
       const x = await corps(request);
       if (x.nom !== undefined) await env.DB.prepare('UPDATE versions SET nom = ? WHERE id = ?').bind(texte(x.nom, 80) || v.nom, v.id).run();
+      if (x.partie !== undefined) {
+        // Renomme toute la partie (toutes ses versions) : « Ambiance v1 », « Ambiance v2 »…
+        const nouveau = texte(x.partie, 60);
+        const groupe = await env.DB.prepare('SELECT id, numero FROM versions WHERE galerie = ? AND partie = ? ORDER BY ordre').bind(v.galerie, v.partie || '').all();
+        const deja = nouveau === (v.partie || '') ? null : await env.DB.prepare('SELECT COUNT(*) AS n FROM versions WHERE galerie = ? AND partie = ?').bind(v.galerie, nouveau).first();
+        if (deja && deja.n) throw new Erreur(400, `La partie « ${nouveau || 'sans nom'} » existe déjà.`);
+        await env.DB.batch(groupe.results.map((r, k) => {
+          const n = r.numero || k + 1;
+          return env.DB.prepare('UPDATE versions SET partie = ?, numero = ?, nom = ? WHERE id = ?').bind(nouveau, n, nomVersion(nouveau, n), r.id);
+        }));
+      }
       if (x.visible !== undefined) await env.DB.prepare('UPDATE versions SET visible = ? WHERE id = ?').bind(x.visible ? 1 : 0, v.id).run();
       if (x.terminee !== undefined) await env.DB.prepare('UPDATE versions SET terminee = ? WHERE id = ?').bind(x.terminee ? 1 : 0, v.id).run();
       if (x.rouvrir) await env.DB.prepare("UPDATE versions SET envoyee_le = '' WHERE id = ?").bind(v.id).run();

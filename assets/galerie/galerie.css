@@ -228,7 +228,7 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .a-carte { background: #fff; border-radius: 18px; padding: clamp(16px, 2.4vw, 26px); display: grid; gap: 16px; }
 .a-carte h2 { font-size: 15px; font-weight: 800; letter-spacing: -.01em; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .a-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
-.a-galerie { background: #fff; border-radius: 18px; overflow: hidden; display: grid; text-decoration: none; transition: transform .25s var(--doux), box-shadow .25s; }
+.a-galerie { background: #fff; border-radius: 18px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; align-content: start; text-decoration: none; transition: transform .25s var(--doux), box-shadow .25s; }
 .a-galerie:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(0,0,0,.08); }
 .a-galerie .vignette { aspect-ratio: 3 / 2; background: var(--gris-clair); position: relative; }
 .a-galerie .vignette img { width: 100%; height: 100%; object-fit: cover; }
@@ -318,7 +318,7 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .a-defile::-webkit-scrollbar { display: none; }
 .a-versions .g-onglet { border: 1.5px solid var(--gris-clair); }
 .a-versions .g-onglet.actif { border-color: var(--encre); }
-.a-versions .a-plus { width: 34px; padding: 0; justify-content: center; font-size: 18px; }
+.a-versions .a-plus { padding: 0 14px; border-style: dashed; white-space: nowrap; flex: none; }
 .a-barre-version { display: flex; align-items: center; gap: 12px; }
 .a-barre-version .titre { flex: 1; min-width: 0; font-weight: 800; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-barre-version .titre small { font-weight: 600; color: var(--gris); margin-left: 4px; }
@@ -360,3 +360,20 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .g-modale .boite > * { min-width: 0; }
 .a-carte { grid-template-columns: minmax(0, 1fr); }
 .a-carte > * { min-width: 0; }
+
+/* Ajouter une version / une partie */
+.a-ajout { display: grid; gap: 8px; border: 1px solid var(--gris-clair); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+.a-ajout > b { font-size: 17px; }
+.a-ajout > small { color: var(--gris); font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+.a-ajout .a-ajout-resume { margin: 0; font-size: 14px; }
+.a-ajout .g-champ { margin: 0; }
+/* Le client a-t-il téléchargé ? */
+.a-livraison small.a-telecharge { color: #8a5a00; }
+.a-livraison small.a-telecharge.ok { color: var(--oui); }
+
+.a-galerie .vignette > span { position: absolute; inset: 0; display: grid; place-items: center; color: var(--gris); font-size: 13px; font-weight: 650; }
+.g-onglets[hidden] { display: none; }
+.g-barre-in .g-actions { margin-left: auto; }
+.a-export.vide .tete span { color: var(--gris); font-weight: 650; }
+.a-pied { text-align: center; margin: 8px 0 0; }
+.a-lien-texte { background: none; border: 0; color: var(--gris); font: inherit; font-size: 14px; font-weight: 650; text-decoration: underline; cursor: pointer; padding: 8px; }

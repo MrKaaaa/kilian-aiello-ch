@@ -24,6 +24,7 @@
   const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
   function toast(texte) {
+    document.querySelectorAll('.g-toast').forEach((x) => x.remove());
     const t = document.createElement('div');
     t.className = 'g-toast';
     t.textContent = texte;
@@ -67,9 +68,15 @@
       const noms = new Map(E.data.versions.map((v) => [v.id, v.nom]));
       E.data.fichiers.forEach((f) => { if (!noms.has(f.version)) f.version = E.data.versions[0].id; });
       E.data.versions.forEach((v) => { v.terminee = 1; });
+      // Une seule version livrée d'une partie : l'onglet dit juste « Ambiance », pas « Ambiance v2 »
+      E.data.versions.forEach((v) => { if (v.partie && E.data.versions.filter((x) => x.partie === v.partie).length === 1) v.nom = v.partie; });
       Object.assign(E.data.galerie, { choix_actifs: 0, commentaires: 0, filigrane: 0, telechargement: 1 });
     }
     E.choix = new Map(E.data.choix.map((c) => [c.fichier, c]));
+    // Les versions d'une même partie restent côte à côte (Ambiance v1, v2 · Concert v1, v2)
+    const premier = new Map();
+    E.data.versions.forEach((v) => { const p = v.partie || ''; if (!premier.has(p) || v.ordre < premier.get(p)) premier.set(p, v.ordre); });
+    E.data.versions.sort((a, b) => (premier.get(a.partie || '') ?? 0) - (premier.get(b.partie || '') ?? 0) || a.ordre - b.ordre);
     const versions = E.data.versions;
     const memo = sessionStorage.getItem('ka-v-' + E.data.galerie.id);
     const pleine = (v) => E.data.fichiers.some((f) => f.version === v.id);
@@ -156,7 +163,7 @@
       <div class="g-barre" id="photos">
         <div class="g-barre-in">
           <span class="g-nom">${esc(g.titre)}</span>
-          <nav class="g-onglets" aria-label="Filtrer"></nav>
+          <nav class="g-onglets" aria-label="Filtrer" ${E.livree ? 'hidden' : ''}></nav>
           <div class="g-actions">
             <span class="g-progression"></span>
             ${telechargeable ? '<button class="g-btn petit g-dl-haut" data-action="telecharger">Télécharger</button>' : ''}
@@ -167,7 +174,8 @@
           `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" data-version="${v.id}">${esc(v.nom)}${v.terminee && g.choix_actifs ? ' <span class="n">✓ terminée</span>' : ''}</button>`).join('')}</div>` : ''}
       </div>
       ${ancienne ? (() => {
-        const cible = ouvertes()[ouvertes().length - 1];
+        const meme = ouvertes().filter((v) => (v.partie || '') === (versionActuelle().partie || ''));
+        const cible = (meme.length ? meme : ouvertes()).slice(-1)[0];
         return `<div class="g-ancienne"><span><b>${esc(versionActuelle().nom)} : terminée.</b> Vous pouvez la regarder, mais plus la modifier${cible ? `. Les choix se font dans « ${esc(cible.nom)} »` : ''}.</span>${cible ? `<button class="g-btn petit plein" data-version="${cible.id}">Aller à « ${esc(cible.nom)} »</button>` : ''}</div>`;
       })() : ''}
       <section class="g-intro">
@@ -633,7 +641,10 @@
       etat.textContent = 'Terminé.';
       return;
     }
-    const nomsV = new Map(E.data.versions.map((v) => [v.id, v.nom]));
+    // Un dossier par partie (Ambiance, Concert…), ou par version si une partie en a plusieurs livrées
+    const livreesParPartie = new Map();
+    E.data.versions.forEach((v) => { if (v.partie && liste.some((f) => f.version === v.id)) livreesParPartie.set(v.partie, (livreesParPartie.get(v.partie) || 0) + 1); });
+    const nomsV = new Map(E.data.versions.map((v) => [v.id, v.partie && livreesParPartie.get(v.partie) === 1 ? v.partie : v.nom]));
     const dossier = (f) => (nomsV.get(f.version) || 'Photos').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Photos';
     const dossiers = new Set(liste.map((f) => f.version)).size > 1;
     try {
