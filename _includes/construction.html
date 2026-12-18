@@ -31,7 +31,7 @@
     .haut, .bas { position: absolute; z-index: 2; left: 0; right: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 0 clamp(16px, 1.8vw, 28px); font-weight: 650; font-size: 17px; letter-spacing: -.01em; }
     .haut { top: 22px; }
     .bas { bottom: calc(26px + env(safe-area-inset-bottom, 0px)); }
-    .titre { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; text-align: center; padding: 0 16px; color: #fcebd5; }
+    .titre { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; text-align: center; padding: 0 16px; color: #fcebd5; pointer-events: none; }
     .titre h1 { font-weight: 750; font-size: clamp(44px, 7.6vw, 132px); line-height: .93; letter-spacing: -.04em; text-transform: uppercase; animation: fondu 1s .3s both; }
     .titre p { margin-top: 18px; font-weight: 650; font-size: 17px; letter-spacing: -.01em; animation: fondu 1s .6s both; }
     .titre > div { animation: none; }
