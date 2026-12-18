@@ -40,3 +40,5 @@ exclude:
   - Gemfile.lock
   - .pages.yml
   - .github
+  - functions
+  - GALERIES-CLIENTS.md

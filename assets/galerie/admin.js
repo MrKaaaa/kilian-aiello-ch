@@ -1,0 +1,620 @@
+/* Galeries privées — outil admin (caché : /g/admin, protégé par le mot de passe ADMIN_MOT_DE_PASSE). */
+(() => {
+  'use strict';
+  const API = '/g/api/admin';
+  const app = document.getElementById('app');
+  const TAILLE_APERCU = 2048; // ce que voit le client (pas la pleine qualité)
+  const TAILLE_MINI = 640; // vignettes de la grille
+  const MORCEAU = 50 * 1024 * 1024; // gros fichiers envoyés par morceaux de 50 Mo
+  const LIMITE_DIRECT = 90 * 1024 * 1024;
+  const GRATUIT = 10 * 1024 ** 3; // 10 Go gratuits chez Cloudflare R2
+  const ICONES = { oui: '✓', peut: '?', non: '✕' };
+
+  let E = { liste: null, g: null, onglet: 'fichiers', version: null, envois: 0, format: 'ligne' };
+
+  // ─── Outils ───
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = (sel, el = app) => el.querySelector(sel);
+  const trier = (a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true, sensitivity: 'base' });
+  const octets = (n) => n > 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' Go' : n > 1e6 ? Math.round(n / 1e6) + ' Mo' : Math.round(n / 1e3) + ' ko';
+  const quand = (iso) => {
+    if (!iso) return '';
+    const s = (Date.now() - new Date(iso)) / 1000;
+    if (s < 3600) return 'il y a ' + Math.max(1, Math.round(s / 60)) + ' min';
+    if (s < 86400) return 'il y a ' + Math.round(s / 3600) + ' h';
+    return 'le ' + new Date(iso).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short' });
+  };
+  const lienClient = (g) => location.origin + '/g/' + g.slug;
+  const media = (gid, fid, v) => `/g/m/${gid}/${fid}/${v}`;
+
+  function toast(texte) {
+    const t = document.createElement('div');
+    t.className = 'g-toast';
+    t.textContent = texte;
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2700);
+  }
+
+  async function api(chemin, options = {}) {
+    const r = await fetch(API + chemin, {
+      credentials: 'same-origin',
+      headers: options.body !== undefined ? { 'content-type': 'application/json' } : {},
+      ...options,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+    let data = {};
+    try { data = await r.json(); } catch { /* vide */ }
+    if (r.status === 401 && chemin !== '/connexion') { connexion(); throw new Error('Connexion nécessaire'); }
+    if (!r.ok) throw new Error(data.erreur || 'Erreur réseau');
+    return data;
+  }
+
+  async function copier(texte, quoi = 'Copié') {
+    try { await navigator.clipboard.writeText(texte); toast(quoi + ' ✓'); }
+    catch { prompt('Copiez ce texte :', texte); }
+  }
+
+  // ─── Connexion ───
+  function connexion() {
+    app.className = '';
+    app.innerHTML = `
+      <main class="g-porte"><form>
+        <p class="surtitre">Kilian Aiello</p>
+        <h1>Galeries clients</h1>
+        <label class="g-champ"><span>Mot de passe admin</span>
+          <input class="g-input" type="password" name="mdp" autocomplete="current-password" required autofocus></label>
+        <p class="g-erreur" role="alert"></p>
+        <button class="g-btn plein" type="submit">Se connecter</button>
+      </form></main>`;
+    const form = $('form');
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        await api('/connexion', { method: 'POST', body: { mot_de_passe: form.mdp.value } });
+        route();
+      } catch (e) { $('.g-erreur').textContent = e.message; form.mdp.select(); }
+    });
+  }
+
+  // ─── Navigation (#id de galerie dans l'adresse) ───
+  async function route() {
+    const [gid, onglet] = location.hash.slice(1).split('/');
+    if (E.envois) return; // ne pas quitter pendant un envoi
+    try {
+      if (gid) { E.onglet = onglet || E.onglet || 'fichiers'; await ouvrirGalerie(gid); }
+      else await liste();
+    } catch (e) { if (e.message !== 'Connexion nécessaire') toast(e.message); }
+  }
+  addEventListener('hashchange', route);
+  addEventListener('beforeunload', (ev) => { if (E.envois) { ev.preventDefault(); ev.returnValue = ''; } });
+
+  // ─── Liste des galeries ───
+  async function liste() {
+    const { galeries } = await api('/galeries');
+    E.liste = galeries;
+    E.g = null;
+    app.className = '';
+    const total = galeries.reduce((s, g) => s + g.octets, 0);
+    document.title = 'Galeries · Admin';
+    app.innerHTML = `
+      <header class="a-entete"><h1>Galeries clients</h1>
+        <div class="g-actions"><button class="g-btn petit" data-a="deconnexion">Déconnexion</button><button class="g-btn plein petit" data-a="nouvelle">+ Nouvelle galerie</button></div></header>
+      <div class="a-page">
+        <div class="a-stockage"><span>Stockage : ${octets(total)} sur ${octets(GRATUIT)} gratuits</span><div class="g-barre-dl"><i style="width:${Math.min(100, total / GRATUIT * 100)}%"></i></div></div>
+        ${galeries.length ? `<div class="a-liste">${galeries.map(carte).join('')}</div>`
+          : '<div class="a-carte" style="text-align:center;padding:60px 20px"><h2 style="justify-content:center">Aucune galerie pour le moment</h2><p style="color:var(--gris)">Créez-en une, glissez vos photos, envoyez le lien.</p><div><button class="g-btn plein" data-a="nouvelle">+ Nouvelle galerie</button></div></div>'}
+      </div>`;
+    app.onclick = async (ev) => {
+      const t = ev.target.closest('[data-a]');
+      if (!t) return;
+      if (t.dataset.a === 'nouvelle') nouvelle();
+      if (t.dataset.a === 'deconnexion') { await api('/deconnexion', { method: 'POST' }); connexion(); }
+      if (t.dataset.a === 'copier') { ev.preventDefault(); copier(t.dataset.lien, 'Lien copié'); }
+    };
+  }
+
+  function carte(g) {
+    const vignette = g.couverture || g.premier;
+    const etiquettes = [];
+    if (g.envoyee_le) etiquettes.push(`<span class="a-etiquette vert">✓ Sélection reçue ${quand(g.envoyee_le)}</span>`);
+    else if (g.vue_le) etiquettes.push(`<span class="a-etiquette">Vue ${quand(g.vue_le)}</span>`);
+    else etiquettes.push('<span class="a-etiquette">Pas encore ouverte</span>');
+    if (g.protegee) etiquettes.push('<span class="a-etiquette">🔒 Mot de passe</span>');
+    if (g.telechargement) etiquettes.push('<span class="a-etiquette orange">↓ Téléchargement ouvert</span>');
+    if (g.expire_le && g.expire_le < new Date().toISOString().slice(0, 10)) etiquettes.push('<span class="a-etiquette">Expirée</span>');
+    const nb = [g.nb_photos && g.nb_photos + ' photo' + (g.nb_photos > 1 ? 's' : ''), g.nb_videos && g.nb_videos + ' vidéo' + (g.nb_videos > 1 ? 's' : '')].filter(Boolean).join(' · ') || 'Vide';
+    return `<a class="a-galerie" href="#${g.id}">
+      <div class="vignette">${vignette ? `<img loading="lazy" alt="" src="${media(g.id, vignette, 'mini')}">` : ''}</div>
+      <div class="infos"><span class="titre">${esc(g.titre)}</span>
+        <span class="meta">${esc(g.client || '—')} · ${nb} · ${octets(g.octets)}</span>
+        ${g.nb_choix ? `<span class="meta">${g.nb_oui} validée${g.nb_oui > 1 ? 's' : ''}</span>` : ''}
+        <div class="a-etiquettes">${etiquettes.join('')}</div>
+        <div style="margin-top:10px"><button class="g-btn petit" data-a="copier" data-lien="${esc(lienClient(g))}">Copier le lien</button></div>
+      </div></a>`;
+  }
+
+  function nouvelle() {
+    const m = modale(`<h3>Nouvelle galerie</h3>
+      <label class="g-champ"><span>Titre (vu par le client)</span><input class="g-input" name="titre" placeholder="Mariage Léa & Tom" required></label>
+      <label class="g-champ"><span>Client</span><input class="g-input" name="client" placeholder="Léa & Tom"></label>
+      <p class="g-erreur"></p>
+      <div class="boutons"><button class="g-btn" data-fermer>Annuler</button><button class="g-btn plein" data-ok>Créer</button></div>`);
+    $('[name=titre]', m).focus();
+    const ok = async () => {
+      try {
+        const r = await api('/galeries', { method: 'POST', body: { titre: $('[name=titre]', m).value, client: $('[name=client]', m).value } });
+        m.remove();
+        E.onglet = 'fichiers';
+        location.hash = r.id;
+      } catch (e) { $('.g-erreur', m).textContent = e.message; }
+    };
+    $('[data-ok]', m).addEventListener('click', ok);
+    m.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') ok(); });
+  }
+
+  function modale(html) {
+    const m = document.createElement('div');
+    m.className = 'g-modale';
+    m.innerHTML = `<div class="boite" role="dialog" aria-modal="true">${html}</div>`;
+    m.addEventListener('click', (ev) => { if (ev.target === m || ev.target.closest('[data-fermer]')) m.remove(); });
+    document.body.appendChild(m);
+    return m;
+  }
+
+  // ─── Une galerie ───
+  async function ouvrirGalerie(gid) {
+    const d = await api('/galeries/' + gid);
+    d.fichiers.sort(trier);
+    d.choix = new Map(d.choix.map((c) => [c.fichier, c]));
+    E.g = d;
+    if (!d.versions.some((v) => v.id === E.version)) E.version = d.versions[d.versions.length - 1].id;
+    document.title = d.galerie.titre + ' · Admin';
+    rendreGalerie();
+  }
+
+  function rendreGalerie() {
+    const { galerie: g, versions } = E.g;
+    app.className = '';
+    app.innerHTML = `
+      <header class="a-entete">
+        <h1><a href="#">← Galeries</a><span>${esc(g.titre)}</span></h1>
+        <div class="g-actions"><a class="g-btn petit" href="${esc(lienClient(g))}" target="_blank" rel="noopener">Voir comme le client ↗</a></div>
+      </header>
+      <div class="a-page">
+        <div class="a-carte">
+          <div class="a-lien"><code>${esc(lienClient(g))}</code><button class="g-btn plein petit" data-a="copier-lien">Copier le lien</button></div>
+          <div class="a-etiquettes" style="margin:0">
+            <span class="a-etiquette">${g.protegee ? '🔒 Protégée par mot de passe' : 'Sans mot de passe (le lien suffit)'}</span>
+            <span class="a-etiquette ${g.telechargement ? 'orange' : ''}">${g.telechargement ? '↓ Téléchargement HD ouvert' : 'Téléchargement fermé'}</span>
+            ${g.filigrane ? '<span class="a-etiquette">Filigrane</span>' : ''}
+            ${g.vue_le ? `<span class="a-etiquette">Vue ${quand(g.vue_le)}</span>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+          <nav class="a-onglets">
+            ${[['fichiers', 'Photos & vidéos'], ['selection', 'Sélection du client'], ['reglages', 'Réglages']].map(([k, n]) =>
+              `<a class="g-onglet${E.onglet === k ? ' actif' : ''}" href="#${g.id}/${k}">${n}</a>`).join('')}
+          </nav>
+          ${E.onglet !== 'reglages' ? `<nav class="a-onglets" aria-label="Versions">
+            ${versions.map((v) => `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" style="border:1.5px solid var(--gris-clair)" data-version="${v.id}">${esc(v.nom)}${v.visible ? '' : ' (cachée)'}</button>`).join('')}
+            <button class="g-onglet" data-a="version-plus" title="Ajouter une version (ex. retouches, montage V2)">+ Version</button>
+          </nav>` : ''}
+        </div>
+        <div id="contenu"></div>
+      </div>`;
+    app.onclick = clicGalerie;
+    app.onchange = null;
+    if (E.onglet === 'fichiers') ongletFichiers();
+    else if (E.onglet === 'selection') ongletSelection();
+    else ongletReglages();
+  }
+
+  async function clicGalerie(ev) {
+    const t = ev.target.closest('[data-a],[data-version]');
+    if (!t) return;
+    const g = E.g.galerie;
+    if (t.dataset.version) { E.version = t.dataset.version; rendreGalerie(); return; }
+    const a = t.dataset.a;
+    try {
+      if (a === 'copier-lien') copier(lienClient(g), 'Lien copié');
+      if (a === 'version-plus') {
+        const nom = prompt('Nom de la nouvelle version (ex. « Retouches », « Montage V2 ») :', 'Version ' + (E.g.versions.length + 1));
+        if (nom === null) return;
+        const r = await api(`/galeries/${g.id}/versions`, { method: 'POST', body: { nom } });
+        E.version = r.id;
+        await ouvrirGalerie(g.id);
+        toast('Version ajoutée : glissez-y les nouveaux fichiers');
+      }
+      if (a === 'version-renommer') {
+        const v = E.g.versions.find((x) => x.id === E.version);
+        const nom = prompt('Nouveau nom :', v.nom);
+        if (nom) { await api('/versions/' + v.id, { method: 'PATCH', body: { nom } }); await ouvrirGalerie(g.id); }
+      }
+      if (a === 'version-visible') {
+        const v = E.g.versions.find((x) => x.id === E.version);
+        await api('/versions/' + v.id, { method: 'PATCH', body: { visible: !v.visible } });
+        await ouvrirGalerie(g.id);
+      }
+      if (a === 'version-supprimer') {
+        const v = E.g.versions.find((x) => x.id === E.version);
+        if (!confirm(`Supprimer « ${v.nom} » et tous ses fichiers ? C'est définitif.`)) return;
+        await api('/versions/' + v.id, { method: 'DELETE' });
+        E.version = null;
+        await ouvrirGalerie(g.id);
+      }
+      if (a === 'version-rouvrir') {
+        await api('/versions/' + E.version, { method: 'PATCH', body: { rouvrir: true } });
+        await ouvrirGalerie(g.id);
+      }
+      if (a === 'supprimer-fichier') {
+        const f = E.g.fichiers.find((x) => x.id === t.dataset.id);
+        if (!confirm(`Supprimer ${f.nom} ?`)) return;
+        await api('/fichiers/' + f.id, { method: 'DELETE' });
+        E.g.fichiers = E.g.fichiers.filter((x) => x.id !== f.id);
+        ongletFichiers();
+      }
+      if (a === 'couverture') {
+        await api('/galeries/' + g.id, { method: 'PATCH', body: { couverture: t.dataset.id } });
+        g.couverture = t.dataset.id;
+        ongletFichiers();
+        toast('Photo de couverture choisie');
+      }
+      if (a === 'copier-export') copier($('#export-' + t.dataset.k).value, 'Liste copiée');
+      if (a === 'format') { E.format = t.dataset.f; ongletSelection(); }
+      if (a === 'csv') telechargerCsv();
+      if (a === 'supprimer-galerie') {
+        const mot = prompt(`Pour supprimer définitivement « ${g.titre} » et tous ses fichiers, tapez SUPPRIMER :`);
+        if (mot !== 'SUPPRIMER') return;
+        await api('/galeries/' + g.id, { method: 'DELETE' });
+        toast('Galerie supprimée');
+        location.hash = '';
+      }
+    } catch (e) { toast(e.message); }
+  }
+
+  // ─── Onglet fichiers + envoi ───
+  function ongletFichiers() {
+    const { galerie: g } = E.g;
+    const v = E.g.versions.find((x) => x.id === E.version);
+    const fs = E.g.fichiers.filter((f) => f.version === E.version);
+    const prets = fs.filter((f) => f.pret);
+    const garder = localStorage.getItem('ka-garder-originaux') !== '0';
+    $('#contenu').innerHTML = `
+      <div class="a-carte">
+        <h2><span>${esc(v.nom)} · ${prets.length} fichier${prets.length > 1 ? 's' : ''}${v.visible ? '' : ' · cachée au client'}</span>
+          <span class="a-formats">
+            <button class="g-btn petit" data-a="version-renommer">Renommer</button>
+            <button class="g-btn petit" data-a="version-visible">${v.visible ? 'Cacher au client' : 'Montrer au client'}</button>
+            ${E.g.versions.length > 1 ? '<button class="g-btn petit danger" data-a="version-supprimer">Supprimer</button>' : ''}
+          </span></h2>
+        <label class="a-depot" id="depot">
+          <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/avif,video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v" hidden>
+          <b>Glissez vos photos et vidéos ici</b>
+          <small>ou cliquez pour les choisir · JPEG conseillés · vidéos en MP4 (H.264) pour qu'elles se lisent partout</small>
+        </label>
+        <label class="a-interrupteur"><input type="checkbox" id="garder" ${garder ? 'checked' : ''}>
+          <span><b>Garder la pleine qualité des photos</b><small>Nécessaire pour que le client puisse télécharger en HD plus tard. Décochez pour n'envoyer que des aperçus (plus rapide, moins de stockage) si vous livrez par SwissTransfer.</small></span></label>
+        <div class="a-file" id="file"></div>
+        ${fs.length ? `<div class="a-grille">${fs.map((f) => {
+          const c = E.g.choix.get(f.id);
+          return `<div class="a-fichier${g.couverture === f.id ? ' couv' : ''}${f.pret ? '' : ' incomplet'}" title="${esc(f.nom)}">
+            ${f.pret ? `<img loading="lazy" alt="" src="${media(g.id, f.id, 'mini')}">` : ''}
+            ${c?.statut ? `<span class="etat ${c.statut}">${ICONES[c.statut]}</span>` : ''}
+            ${f.type === 'video' ? '<span class="video">▶ vidéo</span>' : ''}
+            <span class="nom">${f.pret ? '' : '⚠ incomplet · '}${esc(f.nom)}</span>
+            <span class="outils">
+              ${f.pret ? `<button data-a="couverture" data-id="${f.id}" title="Utiliser en couverture">★</button>` : ''}
+              <button data-a="supprimer-fichier" data-id="${f.id}" title="Supprimer">✕</button></span>
+          </div>`;
+        }).join('')}</div>` : ''}
+      </div>`;
+    const depot = $('#depot');
+    const input = $('input[type=file]', depot);
+    $('#garder').addEventListener('change', (ev) => localStorage.setItem('ka-garder-originaux', ev.target.checked ? '1' : '0'));
+    input.addEventListener('change', () => { envoyer([...input.files]); input.value = ''; });
+    ['dragenter', 'dragover'].forEach((t) => depot.addEventListener(t, (ev) => { ev.preventDefault(); depot.classList.add('survol'); }));
+    ['dragleave', 'drop'].forEach((t) => depot.addEventListener(t, (ev) => { ev.preventDefault(); depot.classList.remove('survol'); }));
+    depot.addEventListener('drop', (ev) => envoyer([...ev.dataTransfer.files]));
+  }
+
+  async function envoyer(fichiers) {
+    fichiers = fichiers.filter((f) => /^(image|video)\//.test(f.type) || /\.(mov|mp4|m4v|heic)$/i.test(f.name));
+    if (!fichiers.length) return;
+    const g = E.g.galerie;
+    const version = E.version;
+    const garder = $('#garder')?.checked ?? true;
+    const file = $('#file');
+    const lignes = fichiers.map((f) => {
+      const l = document.createElement('div');
+      l.className = 'ligne';
+      l.innerHTML = `<span class="nom">${esc(f.name)}</span><span class="g-barre-dl"><i></i></span><span class="pct">en attente</span>`;
+      file.appendChild(l);
+      return l;
+    });
+    E.envois++;
+    let i = 0, ok = 0;
+    const travailleur = async () => {
+      while (i < fichiers.length) {
+        const k = i++;
+        const l = lignes[k];
+        const maj = (p, texte) => { $('i', l).style.width = Math.round(p * 100) + '%'; $('.pct', l).textContent = texte ?? Math.round(p * 100) + ' %'; };
+        try {
+          await envoyerUn(g.id, version, fichiers[k], garder, maj);
+          maj(1, '✓');
+          ok++;
+        } catch (e) {
+          l.classList.add('erreur');
+          $('.pct', l).textContent = '✕';
+          $('.nom', l).textContent = fichiers[k].name + ' — ' + e.message;
+        }
+      }
+    };
+    await Promise.all([travailleur(), travailleur(), travailleur()]);
+    E.envois--;
+    toast(`${ok} / ${fichiers.length} fichier${fichiers.length > 1 ? 's' : ''} ajouté${ok > 1 ? 's' : ''}`);
+    const erreurs = [...file.querySelectorAll('.ligne.erreur')];
+    await ouvrirGalerie(g.id);
+    if (erreurs.length) erreurs.forEach((l) => $('#file').appendChild(l));
+  }
+
+  async function envoyerUn(gid, version, fichier, garderOriginal, maj) {
+    const video = fichier.type.startsWith('video/') || /\.(mov|mp4|m4v)$/i.test(fichier.name);
+    maj(0, 'préparation');
+    const prep = video ? await preparerVideo(fichier) : await preparerPhoto(fichier);
+    const ext = (fichier.name.split('.').pop() || '').toLowerCase();
+    const { id } = await api(`/galeries/${gid}/fichiers`, {
+      method: 'POST',
+      body: { version, nom: fichier.name, type: video ? 'video' : 'photo', ext, mime: fichier.type, largeur: prep.largeur, hauteur: prep.hauteur, duree: prep.duree || 0, taille: fichier.size },
+    });
+    const avecOriginal = video || garderOriginal;
+    const total = prep.mini.size + prep.apercu.size + (avecOriginal ? fichier.size : 0);
+    let fait = 0;
+    const suivi = (n) => maj((fait + n) / total);
+    await televerser(`/fichiers/${id}/mini`, prep.mini, 'image/jpeg', suivi); fait += prep.mini.size;
+    await televerser(`/fichiers/${id}/apercu`, prep.apercu, 'image/jpeg', suivi); fait += prep.apercu.size;
+    if (avecOriginal) {
+      const type = fichier.type || (video ? 'video/mp4' : 'application/octet-stream');
+      if (fichier.size > LIMITE_DIRECT) await televerserMorceaux(`/fichiers/${id}/original`, fichier, type, suivi);
+      else await televerser(`/fichiers/${id}/original`, fichier, type, suivi);
+    }
+    await api(`/fichiers/${id}/pret`, { method: 'POST', body: { original: avecOriginal, taille_apercu: prep.mini.size + prep.apercu.size } });
+  }
+
+  function televerser(chemin, blob, type, suivi, essai = 0) {
+    return new Promise((resolve, reject) => {
+      const x = new XMLHttpRequest();
+      x.open('PUT', API + chemin);
+      x.setRequestHeader('content-type', type);
+      x.upload.onprogress = (ev) => suivi(ev.loaded);
+      x.onload = () => {
+        let d = {};
+        try { d = JSON.parse(x.responseText); } catch { /* vide */ }
+        if (x.status >= 200 && x.status < 300) resolve(d);
+        else if (x.status >= 500 && essai < 2) setTimeout(() => televerser(chemin, blob, type, suivi, essai + 1).then(resolve, reject), 1500);
+        else reject(new Error(d.erreur || 'envoi refusé (' + x.status + ')'));
+      };
+      x.onerror = () => (essai < 2 ? setTimeout(() => televerser(chemin, blob, type, suivi, essai + 1).then(resolve, reject), 2000) : reject(new Error('connexion perdue')));
+      x.send(blob);
+    });
+  }
+
+  async function televerserMorceaux(chemin, fichier, type, suivi) {
+    const { uploadId } = await fetch(API + chemin + '/morceaux?etape=debut', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': type } }).then((r) => r.json());
+    if (!uploadId) throw new Error('envoi impossible');
+    const parts = [];
+    const q = (etape, n) => `${chemin}/morceaux?etape=${etape}&uploadId=${encodeURIComponent(uploadId)}${n ? '&n=' + n : ''}`;
+    try {
+      for (let n = 1, debut = 0; debut < fichier.size; n++, debut += MORCEAU) {
+        const morceau = fichier.slice(debut, Math.min(fichier.size, debut + MORCEAU));
+        const r = await televerser(q('morceau', n), morceau, 'application/octet-stream', (l) => suivi(debut + l));
+        parts.push({ partNumber: r.partNumber, etag: r.etag });
+      }
+      await api(q('fin'), { method: 'POST', body: { parts } });
+    } catch (e) {
+      api(q('annuler'), { method: 'POST', body: {} }).catch(() => {});
+      throw e;
+    }
+  }
+
+  // Aperçu + vignette fabriqués dans le navigateur (aucun service payant, les données GPS ne partent pas)
+  async function preparerPhoto(fichier) {
+    let source;
+    try {
+      source = await createImageBitmap(fichier, { imageOrientation: 'from-image' });
+    } catch {
+      source = await new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = () => rej(new Error('format illisible ici (exportez en JPEG)'));
+        img.src = URL.createObjectURL(fichier);
+      });
+    }
+    const largeur = source.width || source.naturalWidth, hauteur = source.height || source.naturalHeight;
+    const apercu = await reduire(source, largeur, hauteur, TAILLE_APERCU, 0.84);
+    const mini = await reduire(source, largeur, hauteur, TAILLE_MINI, 0.78);
+    source.close?.();
+    return { largeur, hauteur, apercu, mini };
+  }
+
+  async function reduire(source, w, h, max, qualite) {
+    let cw = w, ch = h, src = source;
+    const cible = Math.min(1, max / Math.max(w, h));
+    const tw = Math.round(w * cible), th = Math.round(h * cible);
+    // Réduction par paliers (plus net qu'en une fois)
+    while (cw / 2 > tw) {
+      const c = document.createElement('canvas');
+      c.width = Math.round(cw / 2); c.height = Math.round(ch / 2);
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+      x.drawImage(src, 0, 0, c.width, c.height);
+      src = c; cw = c.width; ch = c.height;
+    }
+    const c = document.createElement('canvas');
+    c.width = tw; c.height = th;
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+    x.drawImage(src, 0, 0, tw, th);
+    return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('compression impossible'))), 'image/jpeg', qualite));
+  }
+
+  function preparerVideo(fichier) {
+    return new Promise((resolve) => {
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      const adresse = URL.createObjectURL(fichier);
+      let fini = false;
+      const secours = async () => {
+        if (fini) return; fini = true;
+        // Format non lisible par ce navigateur : image neutre, la vidéo est quand même envoyée
+        const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
+        const x = c.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, 1280, 720);
+        x.fillStyle = '#fcebd5'; x.font = 'bold 48px Helvetica, Arial'; x.textAlign = 'center'; x.fillText('▶ ' + fichier.name, 640, 375);
+        const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.8));
+        toast(`${fichier.name} : format peu compatible, préférez un MP4 (H.264)`);
+        resolve({ largeur: 1920, hauteur: 1080, duree: 0, apercu: b, mini: b });
+      };
+      v.onerror = secours;
+      setTimeout(secours, 20000);
+      v.onloadedmetadata = () => {
+        if (!v.videoWidth) return secours();
+        v.currentTime = Math.min(1.5, (v.duration || 3) / 3);
+      };
+      v.onseeked = async () => {
+        if (fini) return; fini = true;
+        const w = v.videoWidth, h = v.videoHeight;
+        const apercu = await reduire(v, w, h, 1600, 0.82);
+        const mini = await reduire(v, w, h, TAILLE_MINI, 0.78);
+        URL.revokeObjectURL(adresse);
+        resolve({ largeur: w, hauteur: h, duree: v.duration, apercu, mini });
+      };
+      v.src = adresse;
+    });
+  }
+
+  // ─── Onglet sélection : listes de noms de fichiers ───
+  function listesVersion() {
+    const fs = E.g.fichiers.filter((f) => f.version === E.version && f.pret);
+    const l = { oui: [], peut: [], non: [], rien: [] };
+    for (const f of fs) l[E.g.choix.get(f.id)?.statut || 'rien'].push(f);
+    return { fs, l };
+  }
+
+  function formater(liste) {
+    const noms = liste.map((f) => f.nom);
+    if (E.format === 'lightroom') return noms.map((n) => n.replace(/\.[^.]+$/, '')).join(', ');
+    if (E.format === 'virgules') return noms.join(', ');
+    return noms.join('\n');
+  }
+
+  function ongletSelection() {
+    const g = E.g.galerie;
+    const v = E.g.versions.find((x) => x.id === E.version);
+    const { fs, l } = listesVersion();
+    const commentaires = fs.filter((f) => E.g.choix.get(f.id)?.commentaire);
+    const bloc = (k, titre) => `<div class="a-export">
+      <div class="tete"><span>${titre} (${l[k].length})</span><button class="g-btn petit" data-a="copier-export" data-k="${k}" ${l[k].length ? '' : 'disabled'}>Copier</button></div>
+      <textarea id="export-${k}" readonly rows="${Math.min(8, Math.max(2, E.format === 'ligne' ? l[k].length : 2))}">${esc(formater(l[k]))}</textarea></div>`;
+    $('#contenu').innerHTML = `
+      <div class="a-carte">
+        <h2><span>${esc(v.nom)}</span>${v.envoyee_le ? '<button class="g-btn petit" data-a="version-rouvrir" title="Le client verra de nouveau « Envoyer ma sélection »">Remettre « non envoyée »</button>' : ''}</h2>
+        ${v.envoyee_le ? `<div class="a-envoi">✓ Sélection envoyée ${quand(v.envoyee_le)}${v.envoi_nom ? ' par ' + esc(v.envoi_nom) : ''}${v.envoi_message ? '\n« ' + esc(v.envoi_message) + ' »' : ''}</div>`
+          : '<div class="a-envoi attente">Le client n’a pas encore envoyé sa sélection (ses choix s’affichent quand même ici en direct).</div>'}
+        <div class="a-chiffres">
+          <div class="oui"><b>${l.oui.length}</b>Validées${g.objectif ? ' / ' + g.objectif : ''}</div>
+          <div class="peut"><b>${l.peut.length}</b>Peut-être</div>
+          <div class="non"><b>${l.non.length}</b>Refusées</div>
+          <div><b>${l.rien.length}</b>Sans avis</div>
+        </div>
+      </div>
+      <div class="a-carte">
+        <h2><span>Noms de fichiers</span>
+          <span class="a-formats">
+            ${[['ligne', 'Un par ligne'], ['virgules', 'Avec virgules'], ['lightroom', 'Lightroom']].map(([k, n]) =>
+              `<button class="g-onglet${E.format === k ? ' actif' : ''}" data-a="format" data-f="${k}">${n}</button>`).join('')}
+            <button class="g-btn petit" data-a="csv">Tableau (.csv)</button>
+          </span></h2>
+        ${E.format === 'lightroom' ? '<p style="font-size:13px;color:var(--gris)">Dans Lightroom Classic (Bibliothèque) : filtre <b>Texte</b> › <b>Tout champ consultable</b> › <b>Contient</b>, puis collez. Les noms sont sans extension pour trouver aussi les RAW.</p>' : ''}
+        ${bloc('oui', 'Validées')}${bloc('peut', 'Peut-être')}${bloc('non', 'Refusées')}${bloc('rien', 'Sans avis')}
+      </div>
+      ${commentaires.length ? `<div class="a-carte"><h2>Commentaires (${commentaires.length})</h2><div class="a-commentaires">
+        ${commentaires.map((f) => `<div><b>${esc(f.nom)}${E.g.choix.get(f.id).statut ? ' · ' + { oui: 'validée', peut: 'peut-être', non: 'refusée' }[E.g.choix.get(f.id).statut] : ''}</b>${esc(E.g.choix.get(f.id).commentaire)}</div>`).join('')}
+      </div></div>` : ''}`;
+  }
+
+  function telechargerCsv() {
+    const lignes = [['version', 'fichier', 'choix', 'commentaire']];
+    const noms = { oui: 'validée', peut: 'peut-être', non: 'refusée' };
+    for (const v of E.g.versions) {
+      for (const f of E.g.fichiers.filter((x) => x.version === v.id && x.pret)) {
+        const c = E.g.choix.get(f.id);
+        lignes.push([v.nom, f.nom, noms[c?.statut] || 'sans avis', c?.commentaire || '']);
+      }
+    }
+    const csv = '\ufeff' + lignes.map((l) => l.map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = (E.g.galerie.titre || 'selection').replace(/[\\/:*?"<>|]+/g, '-') + ' - sélection.csv';
+    a.click();
+  }
+
+  // ─── Onglet réglages ───
+  function ongletReglages() {
+    const g = E.g.galerie;
+    const inter = (k, titre, aide) => `<label class="a-interrupteur"><input type="checkbox" name="${k}" ${g[k] ? 'checked' : ''}><span><b>${titre}</b><small>${aide}</small></span></label>`;
+    $('#contenu').innerHTML = `
+      <form class="a-carte" id="reglages">
+        <h2>Ce que voit le client</h2>
+        <div class="a-reglages">
+          <label class="g-champ"><span>Titre</span><input class="g-input" name="titre" value="${esc(g.titre)}" maxlength="160"></label>
+          <label class="g-champ"><span>Client</span><input class="g-input" name="client" value="${esc(g.client)}" maxlength="160"><small>Affiché « Bonjour … » (prénom).</small></label>
+          <label class="g-champ"><span>Date ou lieu (sous le titre)</span><input class="g-input" name="date_shooting" value="${esc(g.date_shooting)}" placeholder="12 juillet 2026 · Lausanne" maxlength="160"></label>
+          <label class="g-champ" style="grid-column:1/-1"><span>Message d’accueil</span><textarea class="g-input" name="message" maxlength="3000" placeholder="Laissé vide : un texte par défaut explique comment choisir.">${esc(g.message)}</textarea></label>
+        </div>
+        <h2 style="margin-top:8px">Accès</h2>
+        <div class="a-reglages">
+          <label class="g-champ"><span>Lien personnalisé</span><input class="g-input" name="slug" value="${esc(g.slug)}" pattern="[a-z0-9-]{3,80}"><small>${esc(location.origin)}/g/<b>${esc(g.slug)}</b> · gardez une partie difficile à deviner si vous ne mettez pas de mot de passe.</small></label>
+          <label class="g-champ"><span>Mot de passe ${g.protegee ? '(actif)' : '(aucun)'}</span><input class="g-input" name="mot_de_passe" type="text" autocomplete="off" placeholder="${g.protegee ? 'Laisser vide pour garder l’actuel' : 'Facultatif'}">
+            <small>${g.protegee ? '<button type="button" class="g-lien" data-a2="retirer-mdp">Retirer le mot de passe</button>' : 'Le client le tape une fois, son navigateur s’en souvient 30 jours.'}</small></label>
+          <label class="g-champ"><span>Expire le</span><input class="g-input" name="expire_le" type="date" value="${esc(g.expire_le)}"><small>Facultatif. Après cette date, le lien ne s’ouvre plus.</small></label>
+        </div>
+        <h2 style="margin-top:8px">Sélection et protection</h2>
+        <div class="a-reglages">
+          ${inter('choix_actifs', 'Le client peut choisir', 'Boutons Valider / Peut-être / Refuser et « Envoyer ma sélection ». Décochez pour une simple livraison.')}
+          <label class="g-champ"><span>Nombre de photos à choisir</span><input class="g-input" name="objectif" type="number" min="0" value="${g.objectif || ''}" placeholder="Pas de limite"><small>Ex. 60 pour un album. Le client voit « 34 / 60 validées ».</small></label>
+          ${inter('commentaires', 'Commentaires', 'Le client peut laisser une remarque par photo (et un minutage sur les vidéos).')}
+          ${inter('telechargement', 'Téléchargement pleine qualité', 'À activer quand c’est prêt : le client télécharge les originaux (un par un ou en .zip).')}
+          ${inter('filigrane', 'Filigrane', 'Un texte discret répété sur les photos.')}
+          <label class="g-champ"><span>Texte du filigrane</span><input class="g-input" name="filigrane_texte" value="${esc(g.filigrane_texte)}" placeholder="APERÇU · KILIAN AIELLO" maxlength="60"></label>
+          ${inter('anti_capture', 'Anti-capture', 'Masque les photos si la page perd le focus, sur Impr. écran et ⌘⇧ (Mac). Clic droit et enregistrement bloqués. Impossible à garantir à 100 % sur le web.')}
+        </div>
+        <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:8px">
+          <button type="button" class="g-btn danger" data-a="supprimer-galerie">Supprimer la galerie</button>
+          <button type="submit" class="g-btn plein">Enregistrer</button>
+        </div>
+      </form>`;
+    const form = $('#reglages');
+    form.addEventListener('click', async (ev) => {
+      if (ev.target.dataset.a2 === 'retirer-mdp' && confirm('Retirer le mot de passe ? Le lien suffira pour entrer.')) {
+        try { await api('/galeries/' + g.id, { method: 'PATCH', body: { mot_de_passe: '' } }); await ouvrirGalerie(g.id); toast('Mot de passe retiré'); } catch (e) { toast(e.message); }
+      }
+    });
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const f = form.elements;
+      const corps = {
+        titre: f.titre.value, client: f.client.value, date_shooting: f.date_shooting.value, message: f.message.value,
+        slug: f.slug.value, expire_le: f.expire_le.value, objectif: f.objectif.value, filigrane_texte: f.filigrane_texte.value,
+      };
+      for (const k of ['choix_actifs', 'commentaires', 'telechargement', 'filigrane', 'anti_capture']) corps[k] = f[k].checked;
+      if (f.mot_de_passe.value) corps.mot_de_passe = f.mot_de_passe.value;
+      try {
+        await api('/galeries/' + g.id, { method: 'PATCH', body: corps });
+        await ouvrirGalerie(g.id);
+        toast('Enregistré');
+      } catch (e) { toast(e.message); }
+    });
+  }
+
+  // ─── Démarrage ───
+  (async () => {
+    try { await api('/session'); route(); } catch { /* connexion() déjà affichée */ }
+  })();
+})();

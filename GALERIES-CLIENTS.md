@@ -1,0 +1,59 @@
+# Galeries privées pour les clients
+
+Un outil caché dans le site pour envoyer des photos et vidéos à un client avec un lien privé, le laisser choisir (valider / peut-être / refuser), puis récupérer la liste des noms de fichiers. Le client ne crée jamais de compte.
+
+- **Admin** : `https://beta.kilian-aiello.ch/g/admin` (mot de passe admin)
+- **Client** : `https://beta.kilian-aiello.ch/g/<lien-de-la-galerie>`
+
+## Pourquoi les photos ne sont pas sur GitHub
+
+Le dépôt GitHub est public : tout ce qui s'y trouve peut être vu par n'importe qui. Les photos des clients vont donc dans un **stockage privé Cloudflare R2** (comme un disque dur en ligne fermé à clé) et les infos (galeries, choix, commentaires) dans une **petite base Cloudflare D1**. Rien n'est public : chaque image passe par le serveur, qui vérifie le lien, le mot de passe et une clé temporaire (un lien d'image copié ne marche que quelques heures).
+
+**Coût** : 0 CHF tant que vous restez sous 10 Go de fichiers stockés (environ 4 000 photos en pleine qualité, ou 20 000 si vous ne gardez que les aperçus). Au-delà : environ 0,02 $ par Go et par mois. Supprimez les vieilles galeries pour rester dans le gratuit (la jauge est en haut de l'admin).
+
+## Installation (une seule fois, ~5 minutes, sur dash.cloudflare.com)
+
+1. **Créer le stockage** : menu **R2 Object Storage** › **Create bucket** › nom : `kilian-galeries` › Create. (Cloudflare peut demander d'activer R2 avec une carte : le palier gratuit n'est pas facturé.)
+2. **Créer la base** : menu **Storage & Databases** › **D1 SQL Database** › **Create** › nom : `kilian-galeries` › Create. Rien d'autre à faire : les tables se créent toutes seules.
+3. **Relier les deux au site** : **Workers & Pages** › le projet du site beta › **Settings** › **Bindings** › **Add** :
+   - **R2 bucket** : Variable name `GALERIES`, bucket `kilian-galeries`
+   - **D1 database** : Variable name `DB`, base `kilian-galeries`
+4. **Mot de passe admin** : même page **Settings** › **Variables and Secrets** › **Add** › Type **Secret**, nom `ADMIN_MOT_DE_PASSE`, valeur = un mot de passe solide que vous seul connaissez › Save.
+5. **Redéployer** : onglet **Deployments** › sur le dernier déploiement, **⋯** › **Retry deployment** (les réglages ne s'appliquent qu'au déploiement suivant).
+6. Ouvrir `https://beta.kilian-aiello.ch/g/admin` et se connecter.
+
+Tant que ces réglages manquent, `/g/admin` affiche « Pas encore configuré ».
+
+## Utilisation
+
+1. **+ Nouvelle galerie** › titre (vu par le client) et nom du client.
+2. **Glissez les photos et vidéos** dans le cadre. Le navigateur fabrique lui-même les aperçus (2048 px) et les vignettes : le client ne voit jamais la pleine qualité tant que vous ne l'autorisez pas.
+   - Photos : JPEG conseillés.
+   - Vidéos : MP4 (H.264), 1080p de préférence pour que ça se lise partout. Les gros fichiers sont envoyés en morceaux.
+   - « Garder la pleine qualité » : décochez si vous livrerez par SwissTransfer (envoi plus rapide, moins de stockage).
+   - ★ sur une vignette = photo de couverture.
+3. **Réglages** : lien personnalisé, mot de passe (facultatif), date d'expiration, nombre de photos à choisir (ex. 60), commentaires, filigrane, anti-capture.
+4. **Copier le lien** et l'envoyer au client (avec le mot de passe s'il y en a un).
+5. Le client choisit, puis clique **Envoyer ma sélection** : vous recevez un email sur contact@ (via Web3Forms) et la galerie affiche « Sélection reçue ».
+6. **Sélection du client** : listes des noms de fichiers par choix (validées, peut-être, refusées, sans avis), à copier :
+   - *Un par ligne* ou *Avec virgules*
+   - *Lightroom* : noms sans extension (trouve aussi les RAW). Dans Lightroom Classic › Bibliothèque › filtre **Texte** › **Tout champ consultable** › **Contient**, puis collez.
+   - *Tableau (.csv)* : tout, avec les commentaires, pour Excel / Numbers.
+7. **Versions** (« + Version ») : par exemple « Version 1 » pour le tri, puis « Retouches » pour les photos finales, ou « Montage V1 » / « Montage V2 » pour une vidéo. Chaque version a ses propres choix et son propre envoi. Une version peut être cachée au client.
+8. **Livraison** : dans Réglages, activez **Téléchargement pleine qualité**. Le client peut alors télécharger chaque fichier, ou tout (ou ses validées) dans un .zip.
+
+## Ce que fait la protection (et ses limites)
+
+- Les fichiers ne sont pas publics : sans le lien (et le mot de passe), impossible de les voir. Les adresses des images expirent.
+- Le client ne voit que des aperçus réduits, la pleine qualité reste fermée jusqu'à votre feu vert.
+- Clic droit, glisser-déposer, enregistrer (⌘S) et imprimer sont bloqués.
+- **Anti-capture** : les photos se masquent quand la page perd le focus (changement de fenêtre, outil de capture Windows), sur la touche Impr. écran et dès que ⌘ + ⇧ sont enfoncées sur Mac (⌘⇧3 / ⌘⇧4 / ⌘⇧5).
+- **Limite honnête** : aucun site web ne peut empêcher à 100 % une capture d'écran (surtout sur téléphone, ou une photo de l'écran). Même Snapchat ne fait que *prévenir* qu'une capture a eu lieu. C'est pour ça qu'il y a le **filigrane** (texte répété sur les photos, réglable) : la vraie protection, ce sont les aperçus réduits + le filigrane.
+
+## Côté technique (pour plus tard)
+
+- Serveur : `functions/g/[[chemin]].js` (Cloudflare Pages Functions, gratuit jusqu'à 100 000 requêtes par jour).
+- Interface : `assets/galerie/` (`client.js`, `admin.js`, `galerie.css`).
+- Fichiers dans R2 : `g/<galerie>/<fichier>/mini|apercu|original`.
+- Variables facultatives : `SECRET` (clé de signature, sinon dérivée du mot de passe admin ; changer le mot de passe admin déconnecte tout le monde), `WEB3FORMS_CLE`.
+- Les galeries vivent sur le projet Cloudflare (aujourd'hui l'adresse beta). Si un jour le site public passe aussi sur Cloudflare Pages, les liens deviennent `kilian-aiello.ch/g/...` sans rien changer d'autre.
