@@ -13,7 +13,7 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '2';
+const VERSION_FRONT = '3';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -321,8 +321,9 @@ async function apiClient(request, env, chemin) {
   if (action === 'choix' && methode === 'PUT') {
     if (!g.choix_actifs) throw new Erreur(403, 'La sélection est fermée.');
     const b = await corps(request);
-    const f = await env.DB.prepare('SELECT f.id FROM fichiers f JOIN versions v ON v.id = f.version WHERE f.id = ? AND f.galerie = ? AND v.visible = 1').bind(String(b.fichier || ''), g.id).first();
+    const f = await env.DB.prepare('SELECT f.id, f.version FROM fichiers f JOIN versions v ON v.id = f.version WHERE f.id = ? AND f.galerie = ? AND v.visible = 1').bind(String(b.fichier || ''), g.id).first();
     if (!f) throw new Erreur(404, 'Photo introuvable');
+    if (!(await versionModifiable(env, g.id, f.version))) throw new Erreur(403, 'Cette version est terminée : les choix se font dans la dernière version.');
     const actuel = await env.DB.prepare('SELECT statut, commentaire FROM choix WHERE fichier = ?').bind(f.id).first();
     const statut = b.statut !== undefined ? String(b.statut) : (actuel?.statut || '');
     if (!STATUTS.has(statut)) throw new Erreur(400, 'Choix inconnu');
@@ -336,6 +337,7 @@ async function apiClient(request, env, chemin) {
     const b = await corps(request);
     const v = await env.DB.prepare('SELECT id FROM versions WHERE id = ? AND galerie = ? AND visible = 1').bind(String(b.version || ''), g.id).first();
     if (!v) throw new Erreur(404, 'Version introuvable');
+    if (!(await versionModifiable(env, g.id, v.id))) throw new Erreur(403, 'Cette version est terminée.');
     const le = maintenant();
     await env.DB.prepare('UPDATE versions SET envoyee_le = ?, envoi_nom = ?, envoi_message = ? WHERE id = ?')
       .bind(le, texte(b.nom, 120), texte(b.message, 3000), v.id).run();
@@ -343,6 +345,12 @@ async function apiClient(request, env, chemin) {
   }
 
   throw new Erreur(404, 'Introuvable');
+}
+
+// Seule la dernière version visible accepte des choix (les anciennes sont en lecture seule)
+async function versionModifiable(env, gid, vid) {
+  const d = await env.DB.prepare('SELECT id FROM versions WHERE galerie = ? AND visible = 1 ORDER BY ordre DESC LIMIT 1').bind(gid).first();
+  return d && d.id === vid;
 }
 
 // ─── Photos et vidéos ───

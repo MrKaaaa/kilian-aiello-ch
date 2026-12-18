@@ -98,6 +98,9 @@
   }
 
   // ─── Galerie ───
+  // Seule la dernière version visible est modifiable : les anciennes restent consultables en lecture seule.
+  const derniere = () => E.data.versions[E.data.versions.length - 1];
+  const peutChoisir = () => !!E.data.galerie.choix_actifs && E.version === derniere()?.id;
   const fichiersVersion = () => E.data.fichiers.filter((f) => f.version === E.version);
   function listeFiltree() {
     const fs = fichiersVersion();
@@ -118,6 +121,8 @@
     const versions = E.data.versions;
     const sousTitre = [g.client, g.date_shooting].filter(Boolean).join(' · ');
     const telechargeable = g.telechargement && fs.some((f) => f.original);
+    const actif = peutChoisir();
+    const ancienne = g.choix_actifs && !actif;
     const texteIntro = g.message || (g.choix_actifs
       ? 'Voici vos photos. Validez celles que vous aimez, refusez les autres, puis envoyez-moi votre sélection : je m’occupe du reste.'
       : 'Voici vos photos. Bonne découverte !');
@@ -135,28 +140,29 @@
           <div class="g-actions">
             <span class="g-progression"></span>
             ${telechargeable ? '<button class="g-btn petit g-dl-haut" data-action="telecharger">Télécharger</button>' : ''}
-            ${g.choix_actifs ? '<button class="g-btn petit plein g-envoyer" data-action="envoyer">Envoyer ma sélection</button>' : ''}
+            ${actif ? '<button class="g-btn petit plein g-envoyer" data-action="envoyer">Envoyer ma sélection</button>' : ''}
           </div>
         </div>
         ${versions.length > 1 ? `<div class="g-versions" aria-label="Versions">${versions.map((v) =>
           `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" data-version="${v.id}">${esc(v.nom)}</button>`).join('')}</div>` : ''}
       </div>
+      ${ancienne ? `<div class="g-ancienne"><span><b>${esc(E.data.versions.find((v) => v.id === E.version)?.nom || '')} : version terminée.</b> Vous pouvez la regarder, mais les choix se font dans « ${esc(derniere().nom)} ».</span><button class="g-btn petit plein" data-version="${derniere().id}">Aller à « ${esc(derniere().nom)} »</button></div>` : ''}
       <section class="g-intro">
         <h2>${g.client ? 'Bonjour ' + esc(g.client) : 'Vos photos'}</h2>
         <p class="texte">${esc(texteIntro)}</p>
-        ${g.choix_actifs ? `<p class="g-aide"><span>✓ Valider · ? Peut-être · ✕ Refuser</span>
+        ${actif ? `<p class="g-aide"><span>✓ Valider · ? Peut-être · ✕ Refuser</span>
           <span>${tactile ? 'Touchez une photo pour l’ouvrir, glissez pour passer à la suivante.' : 'Survolez une photo pour choisir vite, cliquez pour l’agrandir.'}</span>
           <span class="clavier">Clavier : <kbd>←</kbd> <kbd>→</kbd> naviguer · <kbd>V</kbd> valider · <kbd>P</kbd> peut-être · <kbd>X</kbd> refuser</span></p>` : ''}
       </section>
       <main class="g-grille"></main>
-      ${g.choix_actifs || telechargeable ? `<div class="g-envoi-bas"><span class="g-progression"></span><span class="g-actions">
+      ${actif || telechargeable ? `<div class="g-envoi-bas"><span class="g-progression"></span><span class="g-actions">
         ${telechargeable ? '<button class="g-btn" data-action="telecharger" aria-label="Télécharger">↓</button>' : ''}
-        ${g.choix_actifs ? '<button class="g-btn plein" data-action="envoyer">Envoyer ma sélection</button>' : ''}</span></div>` : ''}`;
+        ${actif ? '<button class="g-btn plein" data-action="envoyer">Envoyer ma sélection</button>' : ''}</span></div>` : ''}`;
 
     if (!couv) $('.g-couverture', app).remove();
     rendreOnglets();
     rendreGrille();
-    app.addEventListener('click', clicGalerie);
+    if (!E.ecoute) { app.addEventListener('click', clicGalerie); E.ecoute = true; }
   }
 
   function rendreOnglets() {
@@ -170,7 +176,9 @@
       `<button class="g-onglet${E.filtre === k ? ' actif' : ''}" data-filtre="${k}">${couleur ? `<i class="pastille" style="background:${couleur}"></i>` : ''}${nom} <span class="n">${c[k]}</span></button>`).join('');
     const v = E.data.versions.find((x) => x.id === E.version);
     let prog = '';
-    if (g.choix_actifs) {
+    if (g.choix_actifs && !peutChoisir()) {
+      prog = 'Lecture seule · ' + pluriel(c.oui, 'validée');
+    } else if (g.choix_actifs) {
       prog = g.objectif ? `${c.oui} / ${g.objectif} validées` : pluriel(c.oui, 'validée');
       if (v?.envoyee_le) prog += (innerWidth > 760 ? ' · envoyée le ' : ', envoyée le ') + dateCourte(v.envoyee_le);
     } else {
@@ -207,7 +215,7 @@
         ${f.type === 'video' ? `<span class="g-duree">▶ ${duree(f.duree)}</span>` : ''}
         ${E.choix.get(f.id)?.commentaire ? '<span class="g-note" title="Commentaire">✎</span>' : ''}
         <span class="g-badge">${ICONES[statut(f)] || ''}</span>
-        ${g.choix_actifs ? `<span class="g-rapide">
+        ${peutChoisir() ? `<span class="g-rapide">
           <button type="button" class="non${statut(f) === 'non' ? ' actif' : ''}" data-choix="non" title="Refuser (X)">✕</button>
           <button type="button" class="peut${statut(f) === 'peut' ? ' actif' : ''}" data-choix="peut" title="Peut-être (P)">?</button>
           <button type="button" class="oui${statut(f) === 'oui' ? ' actif' : ''}" data-choix="oui" title="Valider (V)">✓</button></span>` : ''}`;
@@ -241,8 +249,8 @@
     if (t.dataset.version) {
       E.version = t.dataset.version;
       sessionStorage.setItem('ka-v-' + E.data.galerie.id, E.version);
-      app.querySelectorAll('[data-version]').forEach((b) => b.classList.toggle('actif', b === t));
-      rendreOnglets(); rendreGrille();
+      rendre();
+      $('#photos').scrollIntoView();
       return;
     }
     if (t.dataset.choix) {
@@ -291,7 +299,7 @@
     v.innerHTML = `
       <div class="g-v-haut">
         <span class="compteur"></span><span class="nom"></span>
-        ${g.commentaires && g.choix_actifs ? '<button class="g-v-btn" data-v="commenter" title="Commentaire (C)">✎ <span class="lib">Commenter</span></button>' : ''}
+        ${g.commentaires && peutChoisir() ? '<button class="g-v-btn" data-v="commenter" title="Commentaire (C)">✎ <span class="lib">Commenter</span></button>' : ''}
         ${g.telechargement ? '<a class="g-v-btn" data-v="dl" title="Télécharger en pleine qualité">↓</a>' : ''}
         <button class="g-v-btn" data-v="fermer" title="Fermer (Échap)" aria-label="Fermer">✕</button>
       </div>
@@ -300,7 +308,7 @@
         <button class="g-v-fleche prec" data-v="prec" aria-label="Précédente">←</button>
         <button class="g-v-fleche suiv" data-v="suiv" aria-label="Suivante">→</button>
       </div>
-      ${g.choix_actifs ? `<div class="g-v-bas">
+      ${peutChoisir() ? `<div class="g-v-bas">
         <div class="g-choix">
           <button class="non" data-c="non"><span class="ico">✕</span> Refuser <kbd>X</kbd></button>
           <button class="peut" data-c="peut"><span class="ico">?</span> Peut-être <kbd>P</kbd></button>
@@ -456,11 +464,11 @@
     if (k === 'arrowright') aller(1);
     else if (k === 'arrowleft') aller(-1);
     else if (k === 'escape') fermer();
-    else if (!E.data.galerie.choix_actifs) return;
+    else if (!peutChoisir()) return;
     else if (k === 'v') choixVision('oui');
     else if (k === 'p') choixVision('peut');
     else if (k === 'x') choixVision('non');
-    else if (k === 'c' && E.data.galerie.commentaires) { ev.preventDefault(); commenter(); }
+    else if (k === 'c' && E.data.galerie.commentaires && peutChoisir()) { ev.preventDefault(); commenter(); }
   });
 
   // Glisser à gauche / droite pour naviguer, vers le bas pour fermer (téléphone)

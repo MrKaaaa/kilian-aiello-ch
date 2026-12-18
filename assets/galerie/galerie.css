@@ -86,6 +86,10 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .g-progression { font-size: 14px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .g-progression.depasse { color: var(--non); }
 
+/* ---------- Ancienne version (lecture seule) ---------- */
+.g-ancienne { margin: 18px var(--marge) 0; padding: 14px 16px; border-radius: 14px; background: var(--fond-doux); display: flex; gap: 12px 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 15px; }
+.g-ancienne span { flex: 1 1 260px; }
+
 /* ---------- Intro ---------- */
 .g-intro { padding: clamp(36px, 7vw, 90px) var(--marge) clamp(26px, 4vw, 48px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 24px 48px; align-items: end; }
 .g-intro h2 { font-size: clamp(28px, 4.4vw, 60px); font-weight: 800; letter-spacing: -.04em; line-height: .95; text-transform: uppercase; }
