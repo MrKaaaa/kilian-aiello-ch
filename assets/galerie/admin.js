@@ -236,9 +236,9 @@
           ${[['fichiers', 'Fichiers'], ['selection', 'Sélection'], ['reglages', 'Réglages']].map(([k, n]) =>
             `<a class="g-onglet${E.onglet === k ? ' actif' : ''}" href="#${g.id}/${k}">${n}</a>`).join('')}
         </nav>
-        ${E.onglet !== 'reglages' ? `<nav class="a-onglets a-defile a-versions" aria-label="Versions et parties">
+        ${E.onglet !== 'reglages' ? `<nav class="a-onglets a-defile a-versions" aria-label="Versions et dossiers">
           ${versions.map((v) => `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" data-version="${v.id}">${esc(v.nom)}${v.terminee ? ' ✓' : ''}${v.visible ? '' : ' ◌'}</button>`).join('')}
-          <button class="g-onglet a-plus" data-a="version-plus" title="Nouvelle version ou nouvelle partie">＋ Ajouter</button>
+          <button class="g-onglet a-plus" data-a="version-plus" title="Nouvelle version ou nouveau dossier">＋ Ajouter</button>
         </nav>` : ''}
         <div id="contenu"></div>
       </div>`;
@@ -261,7 +261,7 @@
       if (a === 'version-renommer') {
         const v = E.g.versions.find((x) => x.id === E.version);
         const n = E.g.versions.filter((x) => (x.partie || '') === (v.partie || '')).length;
-        const nom = prompt(`Nom de la partie (ex. Ambiance, Concert)${n > 1 ? ` : ses ${n} versions seront renommées` : ''}.\nLaissez vide pour « Version 1, 2… ».`, v.partie || '');
+        const nom = prompt(`Nom du dossier (ex. Ambiance, Concert)${n > 1 ? ` : ses ${n} versions seront renommées` : ''}.\nLaissez vide pour « Version 1, 2… ».`, v.partie || '');
         if (nom !== null) { await api('/versions/' + v.id, { method: 'PATCH', body: { partie: nom.trim() } }); await ouvrirGalerie(g.id); }
       }
       if (a === 'version-menu') { const m = t.parentElement.querySelector('.a-menu'); m.hidden = !m.hidden; return; }
@@ -334,7 +334,7 @@
           <label class="a-interrupteur petit" title="Visible par le client, mais il ne peut plus y valider ou refuser"><input type="checkbox" data-a="version-terminee" ${v.terminee ? 'checked' : ''}><b>Terminée</b></label>
           <span class="a-menu-zone"><button class="g-btn petit a-rond" data-a="version-menu" aria-label="Plus d’options">⋯</button>
             <span class="a-menu" hidden>
-              <button data-a="version-renommer">Renommer la partie</button>
+              <button data-a="version-renommer">Renommer le dossier</button>
               <button data-a="version-visible">${v.visible ? 'Cacher au client' : 'Montrer au client'}</button>
               ${E.g.versions.length > 1 ? '<button data-a="version-supprimer" class="danger">Supprimer</button>' : ''}
             </span></span>
@@ -568,17 +568,17 @@
     const m = modale(`<h3>Ajouter</h3>
       <div class="a-ajout">
         <b>Nouvelle version</b>
-        <small>La suite d’une série : la version d’avant passe en « terminée » (le client la voit encore, mais ne peut plus y choisir).</small>
-        ${ps.length > 1 ? `<label class="g-champ"><span>Suite de</span><select class="g-input" name="partie">${ps.map((p) =>
-          `<option value="${esc(p)}" ${p === (actuelle.partie || '') ? 'selected' : ''}>${esc(p || 'Versions sans partie')}</option>`).join('')}</select></label>` : ''}
+        <small>La suite d’un dossier : la version d’avant passe en « terminée » (le client la voit encore, mais ne peut plus y choisir).</small>
+        ${ps.length > 1 ? `<label class="g-champ"><span>Dans le dossier</span><select class="g-input" name="partie">${ps.map((p) =>
+          `<option value="${esc(p)}" ${p === (actuelle.partie || '') ? 'selected' : ''}>${esc(p || 'Versions sans dossier')}</option>`).join('')}</select></label>` : ''}
         <p class="a-ajout-resume"></p>
         <button class="g-btn plein" data-creer="version">Créer la version</button>
       </div>
       <div class="a-ajout">
-        <b>Nouvelle partie</b>
-        <small>Une autre série en parallèle (ex. Ambiance, Concert), avec ses propres versions. Rien d’autre ne change.</small>
-        <input class="g-input" name="nom" placeholder="Nom de la partie, ex. Concert" maxlength="60">
-        <button class="g-btn" data-creer="partie">Créer la partie</button>
+        <b>Nouveau dossier</b>
+        <small>Un autre dossier en parallèle (ex. Ambiance, Concert), avec ses propres versions. Rien d’autre ne change.</small>
+        <input class="g-input" name="nom" placeholder="Nom du dossier, ex. Concert" maxlength="60">
+        <button class="g-btn" data-creer="partie">Créer le dossier</button>
       </div>
       <p class="g-erreur"></p>
       <div class="boutons"><button class="g-btn" data-fermer>Annuler</button></div>`);
@@ -594,14 +594,14 @@
       if (!b) return;
       const type = b.dataset.creer;
       const partie = type === 'partie' ? $('[name=nom]', m).value.trim() : partieChoisie();
-      if (type === 'partie' && !partie) { $('.g-erreur', m).textContent = 'Donnez un nom à la partie.'; $('[name=nom]', m).focus(); return; }
+      if (type === 'partie' && !partie) { $('.g-erreur', m).textContent = 'Donnez un nom au dossier.'; $('[name=nom]', m).focus(); return; }
       b.disabled = true;
       try {
         const r = await api(`/galeries/${g.id}/versions`, { method: 'POST', body: { type, partie } });
         m.remove();
         E.version = r.id;
         await ouvrirGalerie(g.id);
-        toast(type === 'partie' ? `Partie « ${partie} » créée : ajoutez-y les fichiers` : 'Nouvelle version créée : ajoutez-y les fichiers');
+        toast(type === 'partie' ? `Dossier « ${partie} » créé : ajoutez-y les fichiers` : 'Nouvelle version créée : ajoutez-y les fichiers');
       } catch (e) { $('.g-erreur', m).textContent = e.message; b.disabled = false; }
     });
   }
