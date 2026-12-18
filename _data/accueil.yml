@@ -5,4 +5,4 @@ apropos: >-
   montage et étalonnage.*
 lien_contact: Me contacter →
 titre_travaux: Travaux
-liste_au_defilement: false
+liste_au_defilement: true
