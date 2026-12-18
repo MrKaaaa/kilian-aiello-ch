@@ -357,7 +357,6 @@ html.curseur-actif.curseur-lien .curseur { width: 30px; height: 30px; margin: -1
 html.curseur-actif.curseur-texte .curseur { width: 3px; height: 24px; margin: -12px 0 0 -1.5px; border-radius: 2px; }
 html.curseur-actif.curseur-presse .curseur { scale: .7; }
 html.curseur-actif.curseur-dehors .curseur { opacity: 0; }
-.curseur-texte { display: none; }
 html.curseur-actif, html.curseur-actif * { cursor: none !important; }
 html.curseur-actif iframe { cursor: auto !important; }
 

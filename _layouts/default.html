@@ -46,7 +46,7 @@
       <a href="{{ '/' | relative_url }}#travaux"{% if page.collection == "projets" or page.collection == "rubriques" %} class="actif"{% endif %}>{{ site.data.fixe.menu_travaux | default: "Travaux" }}</a>
       <a href="{{ '/services/' | relative_url }}"{% if page.url == "/services/" %} class="actif"{% endif %}>Services</a>
       <a href="{{ '/a-propos/' | relative_url }}"{% if page.url == "/a-propos/" %} class="actif"{% endif %}>{{ site.data.fixe.menu_apropos | default: "À propos" }}</a>
-      {% if insta != "" %}<a href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
+      <a href="{{ '/contact/' | relative_url }}"{% if page.url == "/contact/" %} class="actif"{% endif %}>Contact</a>
     </nav>
     <div class="entete-tel">
       <a class="bouton-contact bc-haut" href="{{ bc_lien }}">{{ bc_texte }}</a>
@@ -74,7 +74,7 @@
     </span>
   </footer>
   <a class="bouton-contact bc-bas" href="{{ bc_lien }}"><span class="roule"><span>{{ bc_texte }}</span><span aria-hidden="true">{{ bc_texte }}</span></span></a>
-  <div class="curseur" aria-hidden="true"><span class="curseur-texte"></span></div>
+  <div class="curseur" aria-hidden="true"></div>
   {% if jekyll.environment == "beta" %}<a class="badge-beta" href="https://kilian-aiello.ch">Version de test</a>{% endif %}
   <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ v_icones }}" defer></script>
 </body>
