@@ -158,17 +158,16 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .g-v-btn.actif { background: #fff; color: #111; }
 .g-v-scene { min-width: 0; min-height: 0; position: relative; overflow: hidden; display: grid; place-items: center; }
 .g-v-cadre { position: relative; max-width: 100%; max-height: 100%; display: grid; place-items: center; }
-.g-v-cadre img, .g-v-cadre video { max-width: calc(100vw - 2 * var(--marge) - 120px); max-height: calc(100svh - 190px); width: auto; height: auto; object-fit: contain; pointer-events: none; -webkit-touch-callout: none; transition: opacity .25s; }
+.g-v-cadre img, .g-v-cadre video { max-width: calc(100vw - 2 * var(--marge) - 120px); max-height: calc(100svh - 250px); width: auto; height: auto; object-fit: contain; pointer-events: none; -webkit-touch-callout: none; transition: opacity .25s; }
 .g-v-cadre video { pointer-events: auto; background: #000; }
 .g-v-cadre img.flou { filter: blur(12px); }
-@media (max-width: 760px) { .g-v-cadre img, .g-v-cadre video { max-width: 100vw; max-height: calc(100svh - 210px); } }
+@media (max-width: 760px) { .g-v-cadre img, .g-v-cadre video { max-width: 100vw; max-height: calc(100svh - 270px); } }
 .g-v-bouclier { position: absolute; inset: 0; z-index: 1; }
 .g-v-fleche { position: absolute; top: 50%; z-index: 3; width: 54px; height: 54px; margin-top: -27px; border-radius: 50%; color: #fff; font-size: 24px; display: grid; place-items: center; background: rgba(255,255,255,.06); transition: background .2s, transform .15s; }
 .g-v-fleche:hover { background: rgba(255,255,255,.2); }
 .g-v-fleche:active { transform: scale(.92); }
 .g-v-fleche.prec { left: var(--marge); }
 .g-v-fleche.suiv { right: var(--marge); }
-@media (max-width: 760px) { .g-v-fleche { display: none; } }
 .g-v-bas { min-width: 0; display: grid; gap: 10px; justify-items: center; padding: 12px var(--marge); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 .g-choix { display: flex; gap: 10px; width: min(560px, 100%); }
 .g-choix button { flex: 1 1 0; min-width: 0; height: 54px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.22); color: #fff; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .2s, border-color .2s, transform .12s; }
@@ -395,3 +394,19 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .a-export .tete .g-ico { margin-right: 5px; }
 .g-v-btn .g-ico, .g-v-fleche .g-ico { width: 20px; height: 20px; stroke-width: 2; }
 .g-note .g-ico { width: 13px; height: 13px; stroke-width: 2.4; } .g-v-btn .g-ico { vertical-align: -0.25em; }
+
+/* Navigation de la visionneuse : flèches aussi sur téléphone + bande de vignettes */
+@media (max-width: 760px) {
+  .g-v-fleche { width: 44px; height: 44px; margin-top: -22px; background: rgba(14,14,14,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .g-v-fleche.prec { left: 8px; } .g-v-fleche.suiv { right: 8px; }
+}
+.g-v-bande { display: flex; gap: 6px; width: 100%; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; padding: 2px 0 4px; -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+.g-v-bande::-webkit-scrollbar { display: none; }
+.g-v-bande::before, .g-v-bande::after { content: ""; flex: 0 0 calc(50% - 30px); }
+.g-v-vignette { position: relative; flex: 0 0 auto; height: 52px; border-radius: 6px; overflow: hidden; opacity: .45; transition: opacity .2s, transform .2s var(--doux); }
+.g-v-vignette img { height: 100%; width: auto; min-width: 36px; max-width: 90px; object-fit: cover; display: block; pointer-events: none; }
+.g-v-vignette:hover { opacity: .8; }
+.g-v-vignette.actif { opacity: 1; outline: 2px solid #fff; outline-offset: -2px; }
+.g-v-vignette::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+.g-v-vignette.oui::after { background: var(--oui); } .g-v-vignette.peut::after { background: var(--peut); } .g-v-vignette.non::after { background: var(--non); }
+.g-v-vignette .lecture { position: absolute; inset: 0; margin: auto; width: 0; height: 0; border-style: solid; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent #fff; filter: drop-shadow(0 0 3px rgba(0,0,0,.6)); }

@@ -12,6 +12,7 @@
     gauche: '<path d="M19 12H5.5M11 5.8L4.8 12l6.2 6.2"/>',
     droite: '<path d="M5 12h13.5M13 5.8l6.2 6.2-6.2 6.2"/>',
     note: '<path d="M5 19.2h4L19 9.2a2.83 2.83 0 0 0-4-4L5 15.2z"/><path d="M13.5 6.7l4 4"/>',
+    telecharger: '<path d="M12 4.5v11M6.8 10.6l5.2 5.2 5.2-5.2M5 19.5h14"/>',
     fermer: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
     non: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
   };
@@ -342,7 +343,7 @@
       <div class="g-v-haut">
         <span class="compteur"></span><span class="nom"></span>
         ${g.commentaires && peutChoisir() ? `<button class="g-v-btn" data-v="commenter" title="Commentaire (C)">${ico('note')} <span class="lib">Commenter</span></button>` : ''}
-        ${g.telechargement ? '<a class="g-v-btn" data-v="dl" title="Télécharger en pleine qualité">↓</a>' : ''}
+        ${g.telechargement ? `<a class="g-v-btn" data-v="dl" title="Télécharger en pleine qualité" aria-label="Télécharger">${ico('telecharger')}</a>` : ''}
         <button class="g-v-btn" data-v="fermer" title="Fermer (Échap)" aria-label="Fermer">${ico('fermer')}</button>
       </div>
       <div class="g-v-scene">
@@ -351,13 +352,14 @@
         <button class="g-v-fleche suiv" data-v="suiv" aria-label="Suivante">${ico('droite')}</button>
       </div>
       ${peutChoisir() ? `<div class="g-v-bas">
+        <div class="g-v-bande" aria-label="Toutes les photos">${E.vision.liste.map((x, k) => `<button class="g-v-vignette ${statut(x)}" data-v="aller" data-i="${k}" aria-label="${esc(x.nom)}"><img alt="" loading="lazy" draggable="false" src="${url(x, 'mini')}">${x.type === 'video' ? '<span class="lecture"></span>' : ''}</button>`).join('')}</div>
         <div class="g-choix">
           <button class="non" data-c="non">${ico('non')} Refuser <kbd>X</kbd></button>
           <button class="peut" data-c="peut">${ico('peut')} Peut-être <kbd>P</kbd></button>
           <button class="oui" data-c="oui">${ico('oui')} Valider <kbd>V</kbd></button>
         </div>
         <div class="g-v-options"><label><input type="checkbox" data-v="avance" ${E.avance ? 'checked' : ''}> Passer à la suivante après un choix</label></div>
-      </div>` : '<div class="g-v-bas"></div>'}`;
+      </div>` : `<div class="g-v-bas"><div class="g-v-bande" aria-label="Toutes les photos">${E.vision.liste.map((x, k) => `<button class="g-v-vignette ${statut(x)}" data-v="aller" data-i="${k}" aria-label="${esc(x.nom)}"><img alt="" loading="lazy" draggable="false" src="${url(x, 'mini')}">${x.type === 'video' ? '<span class="lecture"></span>' : ''}</button>`).join('')}</div></div>`}`;
     document.body.appendChild(v);
     document.documentElement.style.overflow = 'hidden';
     E.vision.el = v;
@@ -409,6 +411,14 @@
       dl.hidden = !f.original;
       dl.href = url(f, 'original') + '&dl=1';
     }
+    // Bande de vignettes : la photo en cours est entourée et ramenée au centre
+    el.querySelectorAll('.g-v-vignette').forEach((b, k) => {
+      b.classList.toggle('actif', k === i);
+      b.className = b.className.replace(/\b(oui|peut|non)\b/g, '').trim() + (statut(liste[k]) ? ' ' + statut(liste[k]) : '');
+    });
+    const cur = el.querySelector('.g-v-vignette.actif'), bd = $('.g-v-bande', el);
+    if (cur && bd) bd.scrollTo({ left: cur.offsetLeft - bd.clientWidth / 2 + cur.offsetWidth / 2, behavior: E.vision.vu ? 'smooth' : 'instant' });
+    E.vision.vu = true;
     $('.g-v-fleche.prec', el).style.visibility = i > 0 ? '' : 'hidden';
     $('.g-v-fleche.suiv', el).style.visibility = i < liste.length - 1 ? '' : 'hidden';
     const com = $('.g-v-com', el);
@@ -430,6 +440,8 @@
     const f = E.vision.liste[E.vision.i];
     const nouveau = statut(f) === s ? '' : s;
     E.vision.el.querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('actif', b.dataset.c === nouveau));
+    const vig = E.vision.el.querySelector(`.g-v-vignette[data-i="${E.vision.i}"]`);
+    if (vig) { vig.classList.remove('oui', 'peut', 'non'); if (nouveau) vig.classList.add(nouveau); }
     if (nouveau) {
       const flash = document.createElement('div');
       flash.className = 'g-flash';
@@ -485,6 +497,7 @@
     if (v === 'fermer') return fermer();
     if (v === 'prec') return aller(-1);
     if (v === 'suiv') return aller(1);
+    if (v === 'aller') return aller(Number(t.dataset.i) - E.vision.i);
     if (v === 'commenter') return commenter();
     if (v === 'ok-com') { $('textarea', E.vision.el)?.blur(); t.closest('.g-v-com').remove(); return; }
     if (v === 'temps') {
