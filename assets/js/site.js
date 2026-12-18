@@ -217,7 +217,7 @@
       if (pile) {
         // Téléphone / tablette debout : la ligne de lecture est fixe, juste sous la photo collée en haut. Le projet allumé
         // est celui qui passe sous cette ligne, au rythme exact du doigt (sans accélération en fin de liste).
-        const ligne = (parseFloat(getComputedStyle(apercu).top) || 0) + apercu.offsetHeight + 8;
+        const ligne = ligneLecture(apercu);
         const dernier = visibles[visibles.length - 1];
         return allumer(visibles.find(s => s.getBoundingClientRect().bottom >= ligne) || dernier);
       }
@@ -231,6 +231,13 @@
       allumer(meilleur);
     };
     auDefilementListe.push(allumerSelonDefilement);
+  }
+
+  // Ligne de lecture sous la photo collée (téléphone, tablette debout) : juste sous le fondu qui prolonge la photo,
+  // pour que le projet allumé soit toujours le premier titre bien lisible, pas celui à moitié effacé par le fondu.
+  function ligneLecture(apercu) {
+    const fondu = parseFloat(getComputedStyle(apercu, '::after').height) || 0;
+    return (parseFloat(getComputedStyle(apercu).top) || 0) + apercu.offsetHeight + fondu + 4;
   }
 
   // ---------- « Voir plus » : on n'affiche que les premiers projets (nombre réglé dans le CMS) ----------
@@ -254,7 +261,7 @@
     // Téléphone : on amène ce projet juste sous la photo, là où la sélection se fait en défilant
     if (pile) {
       const apercu = $('.apercu', corps);
-      const ligne = (parseFloat(getComputedStyle(apercu).top) || 0) + apercu.offsetHeight + 8;
+      const ligne = ligneLecture(apercu);
       scrollBy({ top: nouveaux[0].getBoundingClientRect().top - ligne + 2, behavior: calme ? 'auto' : 'smooth' });
     }
   });
