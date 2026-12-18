@@ -1,13 +1,10 @@
-# Page d'accueil, dans l'ordre de la page (modifiable depuis le CMS, « 🏠 Page Accueil »).
-# Dans les phrases : *une étoile* = italique, **deux étoiles** = gras.
-video: ''
-image_repli: /assets/videos/exemple-accueil.jpg
 video_sur_telephone: false
-a_la_une: À la une
 intro: "Photographe et vidéaste à Lausanne. Je fais des images de gens, de musique et de fêtes, *au flash et en couleur.*"
-apropos: "Je photographie les gens comme ils sont, au flash et en couleur. Séries, concerts, mariages et clips, depuis Lausanne. *Photo, réalisation, cadrage, montage et étalonnage.*"
+apropos: >-
+  Je photographie les gens comme ils sont, au flash et en couleur. Séries,
+  concerts, mariages et clips, depuis Lausanne. *Photo, réalisation, cadrage,
+  montage et étalonnage.*
+lien_contact: Me contacter →
 titre_travaux: Travaux
 limite_projets: 8
 liste_au_defilement: true
-lien_contact: Me contacter →
-image_couverture: ''
