@@ -1,7 +1,6 @@
 ---
 title: Mariage
 accroche: Votre journée, racontée avec naturel.
-couleur: "#f2a7bd"
 ordre: 1
 cacher: true
 ---

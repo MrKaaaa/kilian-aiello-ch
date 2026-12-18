@@ -2,11 +2,11 @@
 {%- if chantier and jekyll.environment != "beta" -%}{% include construction.html %}{%- else -%}
 <!DOCTYPE html>
 {%- assign teinte = "" -%}
-{%- if site.data.style.teinte_projets != false and page.collection == "projets" -%}
+{%- if page.collection == "projets" -%}
   {%- assign teinte = page.couleur_titre | strip -%}
   {%- if teinte == "autre" -%}{%- assign teinte = page.couleur_titre_perso | strip -%}{%- endif -%}
 {%- endif -%}
-<html lang="{{ site.lang }}"{% if teinte != "" %} style="--teinte: {{ teinte }}"{% endif %}{% if site.data.style.teinte_projets == false %} data-sans-teinte{% endif %}>
+<html lang="{{ site.lang }}"{% if teinte != "" %} style="--teinte: {{ teinte }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -35,18 +35,17 @@
 </head>
 <body class="{{ page.classe_body | default: layout.classe_body }}">
   {%- assign insta = site.data.contact.instagram | remove: "@" | strip -%}
-  {%- assign bc = site.data.textes.bouton_contact -%}
-  {%- if page.url == "/contact/" -%}
-  {%- assign bc_texte = bc.sur_contact | default: "Écrire un email" -%}{%- capture bc_lien -%}mailto:{{ site.data.contact.email }}{%- endcapture -%}
+    {%- if page.url == "/contact/" -%}
+  {%- assign bc_texte = site.data.fixe.bouton_sur_contact | default: "Écrire un email" -%}{%- capture bc_lien -%}mailto:{{ site.data.contact.email }}{%- endcapture -%}
   {%- else -%}
-  {%- assign bc_texte = bc.texte | default: "Me contacter" -%}{%- assign bc_lien = '/contact/' | relative_url -%}
+  {%- assign bc_texte = site.data.textes.bouton_contact | default: "Me contacter" -%}{%- assign bc_lien = '/contact/' | relative_url -%}
   {%- endif %}
   <header class="entete">
     <a class="logo" href="{{ '/' | relative_url }}">{{ site.title }}</a>
     <nav class="nav" aria-label="Menu principal">
-      <a href="{{ '/' | relative_url }}#travaux"{% if page.collection == "projets" or page.collection == "rubriques" %} class="actif"{% endif %}>{{ site.data.textes.menu.series | default: "Travaux" }}</a>
+      <a href="{{ '/' | relative_url }}#travaux"{% if page.collection == "projets" or page.collection == "rubriques" %} class="actif"{% endif %}>{{ site.data.fixe.menu_travaux | default: "Travaux" }}</a>
       <a href="{{ '/services/' | relative_url }}"{% if page.url == "/services/" %} class="actif"{% endif %}>Services</a>
-      <a href="{{ '/a-propos/' | relative_url }}"{% if page.url == "/a-propos/" %} class="actif"{% endif %}>{{ site.data.textes.menu.apropos | default: "À propos" }}</a>
+      <a href="{{ '/a-propos/' | relative_url }}"{% if page.url == "/a-propos/" %} class="actif"{% endif %}>{{ site.data.fixe.menu_apropos | default: "À propos" }}</a>
       {% if insta != "" %}<a href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
     </nav>
     <div class="entete-tel">
@@ -55,9 +54,9 @@
     </div>
   </header>
   <div class="menu-tel" id="menu-tel" hidden>
-    <a href="{{ '/' | relative_url }}#travaux">{{ site.data.textes.menu.series | default: "Travaux" }}</a>
+    <a href="{{ '/' | relative_url }}#travaux">{{ site.data.fixe.menu_travaux | default: "Travaux" }}</a>
     <a href="{{ '/services/' | relative_url }}">Services</a>
-    <a href="{{ '/a-propos/' | relative_url }}">{{ site.data.textes.menu.apropos | default: "À propos" }}</a>
+    <a href="{{ '/a-propos/' | relative_url }}">{{ site.data.fixe.menu_apropos | default: "À propos" }}</a>
     <a href="{{ '/contact/' | relative_url }}">Contact</a>
   </div>
 

@@ -24,7 +24,7 @@
     <div class="rub-intro-texte">
       {% if r.accroche and r.accroche != "" %}<p class="rub-intro-accroche">{{ r.accroche }}</p>{% endif %}
       {% assign corps_r = r.content | strip %}{% if corps_r != "" %}<div class="rub-intro-corps">{{ r.content }}</div>{% endif %}
-      <a class="lien" href="mailto:{{ site.data.contact.email }}?subject={{ site.data.textes.categories.objet_mail | append: r.title | uri_escape }}">{{ site.data.textes.categories.bouton }}</a>
+      <a class="lien" href="mailto:{{ site.data.contact.email }}?subject={{ site.data.fixe.objet_mail_categorie | append: r.title | uri_escape }}">{{ site.data.textes.bouton_categorie }}</a>
     </div>
   </div>
   {%- endfor %}
@@ -61,5 +61,5 @@
 </div>
 {%- endif %}
 </div>
-<button class="voir-plus" type="button" hidden>{{ site.data.textes.categories.voir_plus | default: "Voir plus de travaux" }} <span aria-hidden="true">↓</span></button>
-<p class="vide" hidden>{{ site.data.textes.categories.aucun_projet }} <a href="{{ '/' | relative_url }}#travaux" data-rubrique="">{{ site.data.textes.categories.voir_tout }}</a>.</p>
+<button class="voir-plus" type="button" hidden>{{ site.data.textes.voir_plus | default: "Voir plus de travaux" }} <span aria-hidden="true">↓</span></button>
+<p class="vide" hidden>{{ site.data.fixe.categorie_vide }} <a href="{{ '/' | relative_url }}#travaux" data-rubrique="">{{ site.data.fixe.categorie_voir_tout }}</a>.</p>

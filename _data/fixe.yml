@@ -1,0 +1,33 @@
+# Réglages fixes, volontairement HORS du CMS (on n'y touche quasiment jamais).
+# Le CMS ne montre que ce que Kilian risque de modifier ; tout le reste vit ici.
+
+# Référencement Google (adresse pas affichée sur le site)
+lieu: Suisse romande
+ville_google: Lausanne
+ville: Penthaz
+code_postal: "1303"
+
+# Formulaire de contact (Web3Forms : les messages arrivent sur contact@kilian-aiello.ch)
+cle_web3forms: 5609e00a-398c-4a5c-9bc5-566678e92adf
+formulaire:
+  nom: Ton nom
+  email: Ton email
+  message: Ton projet en quelques mots
+  bouton: Envoyer →
+  merci: Merci ! Ton message est bien parti, je te réponds vite.
+  erreur: Oups, l'envoi n'a pas marché. Écris-moi directement à l'adresse ci-dessus.
+
+# Petits textes d'interface
+menu_travaux: Travaux
+menu_apropos: À propos
+bouton_sur_contact: Écrire un email
+objet_mail_categorie: "Demande : "
+categorie_vide: Les projets arrivent bientôt. En attendant,
+categorie_voir_tout: voir tous mes travaux
+page_introuvable:
+  titre: Page introuvable
+  texte: Cette page n'existe pas ou plus.
+  bouton: Retour aux travaux →
+construction:
+  pastille: Nouveau site en préparation
+  phrase: Mon portfolio arrive très bientôt.

@@ -9,11 +9,11 @@ classe_body: page-contact
   <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
   <a class="contact-mail" href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>
-  {% assign f = tx.formulaire %}
-  {% assign cle = f.cle_web3forms | strip %}
-  {% if f and f.actif != false and cle != "" %}
+  {% assign f = site.data.fixe.formulaire %}
+  {% assign cle = site.data.fixe.cle_web3forms | strip %}
+  {% if cle != "" %}
   <form class="formulaire" action="https://api.web3forms.com/submit" method="post" data-ok="{{ f.merci | escape }}" data-erreur="{{ f.erreur | escape }}">
-    <h2 class="formulaire-titre">{% include texte.html t=f.titre %}</h2>
+    <h2 class="formulaire-titre">{% include texte.html t=tx.formulaire_titre %}</h2>
     <div class="champs">
       <label class="champ"><span>{{ f.nom }}</span><input type="text" name="name" autocomplete="name" required></label>
       <label class="champ"><span>{{ f.email }}</span><input type="email" name="email" autocomplete="email" required></label>

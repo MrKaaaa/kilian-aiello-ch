@@ -4,9 +4,9 @@
   les textes se règlent dans _config.yml, _data/contact.yml et le CMS
   (champs « Titre pour Google » et « Description pour Google »).
 {%- endcomment -%}
-{%- assign lieu = site.data.contact.lieu | default: "Suisse romande" -%}
+{%- assign lieu = site.data.fixe.lieu | default: "Suisse romande" -%}
 {%- assign metier = "photographe et vidéaste" -%}
-{%- assign vg = site.data.contact.ville_google -%}
+{%- assign vg = site.data.fixe.ville_google -%}
 {%- if vg and vg != "" -%}
   {%- assign zone = "à " | append: vg | append: " et en " | append: lieu -%}
   {%- assign zone_courte = "à " | append: vg -%}
@@ -125,7 +125,7 @@
         "logo": {{ "/assets/logo/icone-512.png" | relative_url | prepend: site.url | jsonify }},
         {% if c.email and c.email != "" %}"email": {{ c.email | jsonify }},{% endif %}
         {% if c.telephone and c.telephone != "" %}"telephone": {{ c.telephone | jsonify }},{% endif %}
-        {% if c.ville and c.ville != "" %}"address": { "@type": "PostalAddress", "addressLocality": {{ c.ville | jsonify }},{% if c.code_postal and c.code_postal != "" %} "postalCode": {{ c.code_postal | jsonify }},{% endif %} "addressRegion": "VD", "addressCountry": "CH" },{% endif %}
+        {% if site.data.fixe.ville and site.data.fixe.ville != "" %}"address": { "@type": "PostalAddress", "addressLocality": {{ site.data.fixe.ville | jsonify }},{% if site.data.fixe.code_postal and site.data.fixe.code_postal != "" %} "postalCode": {{ site.data.fixe.code_postal | jsonify }},{% endif %} "addressRegion": "VD", "addressCountry": "CH" },{% endif %}
         "areaServed": [{% if vg and vg != "" %}{ "@type": "City", "name": {{ vg | jsonify }} }, {% endif %}{ "@type": "Place", "name": {{ lieu | jsonify }} }],
         {% if liens.size > 0 %}"sameAs": {{ liens | jsonify }},{% endif %}
         "founder": { "@id": {{ moi | jsonify }} },

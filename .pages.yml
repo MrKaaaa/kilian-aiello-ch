@@ -1,4 +1,6 @@
-# Configuration du CMS (https://pagescms.org) — interface pour ajouter des projets sans toucher au code.
+# CMS (https://pagescms.org) : seulement ce que Kilian modifie vraiment.
+# Les réglages fixes (Google, clé du formulaire, petits textes d'interface) sont dans _data/fixe.yml.
+# ATTENTION : le CMS efface d'un fichier les clés absentes de ce schéma quand on l'enregistre.
 media:
   - name: photos
     label: Photos
@@ -10,13 +12,7 @@ media:
     label: Vidéos
     input: assets/videos
     output: /assets/videos
-    extensions: [mp4, jpg, jpeg, png, webp]
-    rename: safe
-  - name: logo
-    label: Logo
-    input: assets/logo
-    output: /assets/logo
-    extensions: [png, jpg, jpeg, webp]
+    extensions: [mp4]
     rename: safe
 
 content:
@@ -26,7 +22,7 @@ content:
     path: _projets
     filename: "/{primary}/index.md"
     view:
-      fields: [title, categorie, date]
+      fields: [title, date, published]
       primary: title
       sort: [date, title]
       default:
@@ -37,25 +33,83 @@ content:
         label: Titre
         type: string
         required: true
-      - name: published
-        label: "✅ Publié"
-        type: boolean
-        default: true
-        description: "Décoche pour garder le projet en brouillon : il n'apparaît nulle part sur le site, même par son lien."
-      - name: cacher
-        label: "🙈 Masquer de la liste des travaux"
-        type: boolean
-        description: "Le projet n'apparaît pas dans la liste, mais sa page reste accessible par son lien (pratique pour l'envoyer à un client précis)."
-      - name: publier_le
-        label: "📅 Programmer la publication (facultatif)"
+      - name: date
+        label: Date
         type: date
-        description: "Le projet apparaît tout seul sur le site à partir de ce jour (dans la matinée). Laisse vide pour le montrer tout de suite."
-      - name: epingle
-        label: "📌 Épingler en haut de la liste « Tout »"
-        type: boolean
-        description: "Le projet passe en tête de la liste des travaux, avant les plus récents."
+        required: true
+        description: Les projets sont classés du plus récent au plus ancien.
+      - name: rubriques
+        label: Catégories
+        type: reference
+        description: Une ou plusieurs (Mariage, Musique…).
+        options:
+          collection: rubriques
+          multiple: true
+          label: "{fields.title}"
+          search: title
+      - name: categorie
+        label: Photo ou vidéo
+        type: select
+        required: true
+        default: photo
+        options:
+          values:
+            - { value: photo, label: Photo }
+            - { value: video, label: Vidéo }
+      - name: lieu
+        label: Lieu
+        type: string
+        description: "Ex. : Lausanne. Facultatif."
+      - name: client
+        label: Client
+        type: string
+        description: Facultatif.
+      - name: role
+        label: Mon rôle
+        type: string
+        description: "Ex. : Réalisation, cadrage, montage"
+      - name: body
+        label: Texte
+        type: rich-text
+        description: 2 à 4 phrases pour raconter le projet.
+      - name: couverture
+        label: Photo de couverture
+        type: image
+        required: true
+        description: La grande photo en haut du projet et dans la liste des travaux.
+        options:
+          media: photos
+          maxsize: 20MB
+      - name: photos
+        label: Photos
+        type: image
+        description: Dans l'ordre d'affichage. Réduites automatiquement après l'envoi.
+        options:
+          media: photos
+          multiple: true
+          maxsize: 20MB
+      - name: video
+        label: Vidéo YouTube ou Vimeo (lien)
+        type: string
+        description: "Ex. : https://vimeo.com/123456789. Vide pour un projet photo."
+      - name: video_fichier
+        label: Ou vidéo en fichier .mp4
+        type: file
+        description: Si tu n'as pas de lien YouTube ou Vimeo.
+        options:
+          media: videos
+          extensions: [mp4]
+          maxsize: 90MB
+      - name: video_banniere
+        label: Petit extrait en boucle (facultatif)
+        type: file
+        description: "5 à 15 secondes muettes en .mp4. Tourne en haut du projet et dans la liste des travaux, à la place de la photo de couverture."
+        options:
+          media: videos
+          extensions: [mp4]
+          maxsize: 90MB
       - name: couleur_titre
-        label: "🎨 Couleur du projet"
+        label: "Couleur du projet"
         type: select
         description: "Couleur du grand titre sur la photo du projet. Le fond du site prend aussi une légère teinte de cette couleur quand on passe sur le projet dans la liste, et sur sa page. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
         options:
@@ -74,92 +128,22 @@ content:
         label: "Code couleur perso (si « Autre »)"
         type: string
         description: "Ex. : #FF5A1F"
-      - name: rubriques
-        label: Catégories
-        type: reference
-        description: Une ou plusieurs (Mariage, Musique…). Chaque catégorie a sa propre page à partager.
-        options:
-          collection: rubriques
-          multiple: true
-          label: "{fields.title}"
-          search: title
-      - name: categorie
-        label: Type
-        type: select
-        required: true
-        default: photo
-        options:
-          values:
-            - { value: photo, label: Photo }
-            - { value: video, label: Vidéo }
-      - name: date
-        label: Date
-        type: date
-        required: true
-        description: Sert à trier les projets, le plus récent en premier.
-      - name: couverture
-        label: Image de couverture
-        type: image
-        required: true
-        description: Vignette sur l'accueil et grande image en haut du projet (obligatoire, même avec une vidéo de bannière). Réduite automatiquement si elle est trop grande.
-        options:
-          media: photos
-          maxsize: 20MB
-      - name: video_banniere
-        label: Vidéo de bannière (facultatif)
-        type: file
-        description: "Extrait muet de 5 à 15 secondes en .mp4. Il tourne en boucle en haut du projet, et dans la liste des travaux quand on passe la souris sur la vignette (sur téléphone, la vignette reste une photo). L'image de couverture reste obligatoire : elle s'affiche avant la vidéo. Compressée automatiquement après l'envoi."
-        options:
-          media: videos
-          extensions: [mp4]
-          maxsize: 90MB
-      - name: photos
-        label: Photos de la galerie
-        type: image
-        description: Dans l'ordre d'affichage. Les photos trop grandes sont réduites automatiquement après l'envoi (20 Mo max par photo).
-        options:
-          media: photos
-          multiple: true
-          maxsize: 20MB
-      - name: video
-        label: Lien de la vidéo (YouTube ou Vimeo)
-        type: string
-        description: "Ex. : https://vimeo.com/123456789 — laisse vide pour un projet photo."
-      - name: video_fichier
-        label: Ou vidéo complète en fichier .mp4 (facultatif)
-        type: file
-        description: "Si tu n'as pas de lien YouTube ou Vimeo. Lue directement sur le site, avec ta photo de couverture avant la lecture."
-        options:
-          media: videos
-          extensions: [mp4]
-          maxsize: 90MB
-      - name: client
-        label: Client
-        type: string
-      - name: role
-        label: Mon rôle
-        type: string
-        description: "Ex. : Réalisation, cadrage, montage"
-      - name: lieu
-        label: Lieu (facultatif)
-        type: string
-        description: "Ex. : Lausanne. Affiché sous le titre, dans le sommaire et sur la couverture du projet."
-      - name: une
-        label: Mettre à la une sur l'accueil
+      - name: published
+        label: Publié
         type: boolean
-        description: Un seul projet à la une à la fois (sinon le plus récent).
-      - name: body
-        label: Texte
-        type: rich-text
-        description: 2 à 4 phrases pour raconter le projet.
-      - name: titre_seo
-        label: Titre pour Google (facultatif)
-        type: string
-        description: "Le titre bleu affiché dans Google. Vide = titre du projet. Ex. : Clip « Nom du morceau » pour Artiste"
-      - name: description
-        label: Description pour Google (facultatif)
-        type: text
-        description: "1 à 2 phrases (160 caractères max) affichées sous le titre dans Google. Vide = début du texte du projet."
+        default: true
+        description: "Décoché = brouillon, invisible partout."
+      - name: cacher
+        label: Masquer de la liste des travaux
+        type: boolean
+        description: Le projet reste visible par son lien, pour l'envoyer à un client précis.
+      - name: epingle
+        label: Épingler en tête de liste
+        type: boolean
+      - name: publier_le
+        label: Programmer la publication
+        type: date
+        description: Le projet apparaît tout seul ce jour-là (dans la matinée). Vide = tout de suite.
 
   - name: rubriques
     label: "🏷 Catégories"
@@ -168,7 +152,7 @@ content:
     filename: "{primary}.md"
     subfolders: false
     view:
-      fields: [title, ordre, cacher]
+      fields: [title, ordre]
       primary: title
       default:
         sort: ordre
@@ -178,309 +162,143 @@ content:
         label: Nom
         type: string
         required: true
-        description: "Le lien de la page sera kilian-aiello.ch/nom (ex. /mariage). Évite de renommer après avoir partagé le lien."
+        description: "Donne aussi le lien de la page (ex. kilian-aiello.ch/mariage). Évite de le changer une fois partagé."
       - name: accroche
-        label: Accroche
+        label: Phrase d'accroche
         type: string
-        description: Une phrase courte, affichée sous le titre.
-      - name: couleur
-        label: Couleur de la catégorie
-        type: string
-        description: "Code couleur, ex. #f2a7bd (rose). Le fond de la page et du menu prend cette teinte."
-      - name: ordre
-        label: Ordre dans le menu
-        type: number
-        default: 10
-      - name: cacher
-        label: Ne pas afficher dans le menu
-        type: boolean
-        description: La page reste accessible par son lien, pratique pour l'envoyer à un client précis.
       - name: body
         label: Texte de présentation
         type: rich-text
-      - name: titre_seo
-        label: Titre pour Google (facultatif)
-        type: string
-        description: "Ce que les gens tapent dans Google. Ex. : Photographe et vidéaste de mariage en Suisse romande. Vide = « Mariage · Photo et vidéo en Suisse romande »."
-      - name: description
-        label: Description pour Google (facultatif)
-        type: text
-        description: "1 à 2 phrases (160 caractères max). Vide = accroche + texte de présentation."
+      - name: ordre
+        label: Position dans la liste des catégories
+        type: number
+        default: 10
+        description: 1 = en premier.
+      - name: cacher
+        label: Masquer des filtres
+        type: boolean
+        description: La page reste visible par son lien, pour l'envoyer à un client précis.
 
   - name: accueil
-    label: "🏠 Page Accueil"
+    label: "🏠 Accueil"
     type: file
     path: _data/accueil.yml
     fields:
       - name: image_couverture
-        label: "1. Photo de couverture"
+        label: Photo de couverture
         type: image
-        description: "La grande photo derrière ton nom. Vide = la couverture du projet coché « À la une »."
+        description: La grande photo derrière ton nom.
         options:
           media: photos
       - name: video
-        label: "   Vidéo de couverture (facultatif)"
+        label: Ou vidéo de couverture (.mp4, facultatif)
         type: file
-        description: "Remplace la photo par un extrait muet en boucle, en .mp4. Vide = la photo."
+        description: Extrait muet en boucle à la place de la photo.
         options:
           media: videos
           extensions: [mp4]
           maxsize: 90MB
       - name: video_sur_telephone
-        label: "   Lire aussi la vidéo sur téléphone"
+        label: Lire aussi la vidéo sur téléphone
         type: boolean
       - name: intro
-        label: "2. Phrase d'introduction (juste sous la photo de couverture)"
+        label: Phrase d'introduction
         type: text
-        description: "Une ou deux phrases pour dire qui tu es. *Une étoile* autour des mots = italique."
-      - name: apropos
-        label: "4. Petit texte de fin (en bas de l'accueil, comme le texte d'un zine)"
-        type: text
-        description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras."
-      - name: lien_contact
-        label: "   Lien sous le texte"
-        type: string
+        description: "Juste sous la photo. *Étoiles* autour des mots = italique."
       - name: titre_travaux
-        label: "3. Titre de la liste des travaux"
+        label: Titre de la liste des travaux
         type: string
       - name: limite_projets
-        label: "   Nombre de projets affichés avant « Voir plus »"
+        label: Nombre de projets avant « Voir plus »
         type: number
         default: 8
-        description: "Les suivants apparaissent quand on clique sur « Voir plus de travaux ». 0 = tout afficher."
+        description: 0 = tout afficher.
       - name: liste_au_defilement
-        label: "   Liste des travaux : la photo change en faisant défiler"
+        label: La photo change en faisant défiler la liste
         type: boolean
-        description: "Coché : en faisant défiler la liste, le projet au milieu de l'écran s'allume et sa photo s'affiche (ordi et téléphone). Décoché : sur ordi, la photo apparaît au passage de la souris."
+        description: "Décoché : sur ordi, la photo apparaît au passage de la souris."
+      - name: apropos
+        label: Texte de fin
+        type: text
+        description: "En bas de l'accueil. *Étoiles* = italique, **deux étoiles** = gras."
+      - name: lien_contact
+        label: Lien sous le texte de fin
+        type: string
 
   - name: apropos
-    label: "🙋 Page À propos"
+    label: "🙋 À propos"
     type: file
     path: _data/apropos.yml
     fields:
-      - { name: titre, label: "1. Grand titre", type: string, description: "*Étoiles* autour des mots = italique." }
-      - { name: photo, label: "2. Ton portrait", type: image, description: "Une photo de toi (verticale de préférence).", options: { media: photos } }
-      - { name: chapeau, label: "3. Phrase d'accroche", type: text, description: "*Une étoile* autour des mots = italique." }
-      - { name: texte, label: "4. Ton histoire", type: rich-text }
+      - { name: titre, label: Grand titre, type: string, description: "*Étoiles* autour des mots = italique." }
+      - { name: photo, label: Ton portrait, type: image, description: Verticale de préférence., options: { media: photos } }
+      - { name: chapeau, label: Phrase d'accroche, type: text, description: "*Étoiles* = italique." }
+      - { name: texte, label: Ton histoire, type: rich-text }
       - name: reperes
-        label: "5. Quelques repères"
+        label: Repères
         type: object
         list: true
-        description: "Ex. : « Basé à » → « Lausanne », « Matériel » → « Fuji, flash cobra »…"
+        description: "Ex. : « Basé à » → « Lausanne »."
         fields:
           - { name: titre, label: Titre, type: string }
           - { name: texte, label: Texte, type: string }
-      - { name: bouton, label: "6. Lien en bas de page", type: string }
+      - { name: bouton, label: Lien en bas de page, type: string }
 
   - name: services
-    label: "🛠 Page Services"
+    label: "🛠 Services"
     type: file
     path: _data/services.yml
     fields:
-      - name: titre
-        label: "1. Grand titre"
-        type: string
-        description: "*Étoiles* autour des mots = italique."
-      - name: chapeau
-        label: "2. Phrase d'introduction"
-        type: text
-        description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras."
+      - { name: titre, label: Grand titre, type: string, description: "*Étoiles* autour des mots = italique." }
+      - { name: chapeau, label: Phrase d'introduction, type: text, description: "*Étoiles* = italique, **deux étoiles** = gras." }
       - name: liste
-        label: "3. Tes services"
+        label: Tes services
         type: object
         list: true
         description: Dans l'ordre d'affichage.
         fields:
           - { name: titre, label: Titre, type: string, required: true }
           - { name: texte, label: Description, type: text }
-          - { name: image, label: Photo, type: image, description: "Une photo qui illustre ce service.", options: { media: photos } }
+          - { name: image, label: Photo, type: image, options: { media: photos } }
           - { name: details, label: "Ce qui est compris (une ligne par élément)", type: string, list: true }
-      - name: bouton
-        label: "4. Bouton en bas de page"
-        type: string
-      - name: pour_qui_titre
-        label: "5. Titre « Pour qui »"
-        type: string
-      - name: pour_qui
-        label: "   Pour qui (une ligne par type de client)"
-        type: string
-        list: true
+      - { name: pour_qui_titre, label: Titre « Pour qui », type: string }
+      - { name: pour_qui, label: "Pour qui (une ligne par type de client)", type: string, list: true }
+      - { name: bouton, label: Lien en bas de page, type: string }
 
   - name: contact
-    label: "✉️ Page Contact et coordonnées"
+    label: "✉️ Contact"
     type: file
     path: _data/contact.yml
     fields:
-      - name: titre
-        label: "1. Grand titre"
-        type: string
-        description: "*Étoiles* autour des mots = italique."
-      - name: chapeau
-        label: "2. Phrase d'introduction"
-        type: text
-        description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras."
-      - { name: email, label: "3. Email (aussi en bas de toutes les pages)", type: string, required: true }
-      - { name: telephone, label: "4. Téléphone", type: string, description: "Vide = pas affiché." }
-      - { name: instagram, label: "5. Instagram (nom d'utilisateur, sans @)", type: string, description: "Vide = pas affiché." }
-      - { name: instagram_flux, label: "   Lien du flux Behold (pour afficher tes derniers posts)", type: string, description: "Facultatif. Crée un flux gratuit sur behold.so relié à ton Instagram, puis colle ici son lien (https://feeds.behold.so/...). Vide = les couvertures de tes derniers projets." }
-      - { name: instagram_titre, label: "   Phrase au-dessus de ton Instagram (page Contact)", type: string, description: "*Étoiles* autour des mots = italique." }
-      - { name: vimeo, label: "6. Lien Vimeo", type: string, description: "Vide = pas affiché." }
-      - { name: youtube, label: "7. Lien YouTube", type: string, description: "Vide = pas affiché." }
-      - { name: lieu, label: "   Région où tu travailles", type: string, description: "Ex. : Suisse romande. Aussi affichée en haut à droite du site." }
-      - name: formulaire
-        label: "9. Formulaire de contact"
-        type: object
-        fields:
-          - { name: actif, label: "Afficher le formulaire", type: boolean, default: true }
-          - { name: titre, label: "Titre au-dessus du formulaire", type: string, description: "*Étoiles* = italique." }
-          - { name: nom, label: "Champ nom", type: string }
-          - { name: email, label: "Champ email", type: string }
-          - { name: message, label: "Champ message", type: string }
-          - { name: bouton, label: "Bouton d'envoi", type: string }
-          - { name: merci, label: "Message après l'envoi", type: string }
-          - { name: erreur, label: "Message si l'envoi échoue", type: string }
-          - { name: cle_web3forms, label: "Clé Web3Forms (obligatoire pour afficher le formulaire)", type: string, description: "Va sur web3forms.com, tape contact@kilian-aiello.ch et clique « Create Access Key ». Tu reçois une clé par mail (ex. 1a2b3c4d-...) : colle-la ici. Les messages arriveront sur cette adresse." }
-      - { name: ville_google, label: "Google : ville mise en avant", type: string, description: "Apparaît dans les titres Google : « photographe et vidéaste à Lausanne »." }
-      - { name: ville, label: "Google : ville de ton adresse (pas affichée)", type: string }
-      - { name: code_postal, label: "Google : code postal (pas affiché)", type: string }
+      - { name: titre, label: Grand titre, type: string, description: "*Étoiles* autour des mots = italique." }
+      - { name: chapeau, label: Phrase d'introduction, type: text, description: "*Étoiles* = italique." }
+      - { name: email, label: Email, type: string, required: true, description: Affiché en grand ici et en bas de toutes les pages. }
+      - { name: formulaire_titre, label: Titre au-dessus du formulaire, type: string, description: "*Étoiles* = italique." }
+      - { name: telephone, label: Téléphone, type: string, description: Vide = pas affiché. }
+      - { name: instagram, label: Instagram (sans @), type: string }
+      - { name: instagram_titre, label: Phrase au-dessus de ton Instagram, type: string, description: "*Étoiles* = italique." }
+      - { name: instagram_flux, label: Lien Behold (tes derniers posts), type: string, description: "Facultatif. Lien https://feeds.behold.so/... créé sur behold.so. Vide = les couvertures de tes projets." }
+      - { name: vimeo, label: Lien Vimeo, type: string, description: Vide = pas affiché. }
+      - { name: youtube, label: Lien YouTube, type: string, description: Vide = pas affiché. }
 
   - name: textes
-    label: "🧩 Textes communs à plusieurs pages"
+    label: "🧩 Petits textes"
     type: file
     path: _data/textes.yml
     fields:
-      - name: sous_titre
-        label: "Sous-titre sous ton nom (couverture de l'accueil)"
-        type: string
-      - name: menu
-        label: "Menu"
-        type: object
-        fields:
-          - { name: series, label: "Lien vers la liste des travaux", type: string }
-          - { name: apropos, label: "Lien vers la page À propos", type: string }
-      - name: bouton_contact
-        label: "Bouton « Contact » toujours visible (en bas à droite)"
-        type: object
-        fields:
-          - { name: texte, label: "Texte du bouton", type: string }
-          - { name: sur_contact, label: "Texte sur la page Contact (ouvre un email)", type: string }
-      - name: projet
-        label: "Pages des projets"
-        type: object
-        fields:
-          - { name: fin, label: "Mot à la fin d'une série", type: string }
-          - { name: suivant, label: "Lien vers la série suivante", type: string }
-      - name: categories
-        label: "Pages des catégories"
-        type: object
-        fields:
-          - { name: bouton, label: "Bouton de contact", type: string }
-          - { name: objet_mail, label: "Début de l'objet du mail", type: string, description: "Suivi du nom de la catégorie, ex. « Demande : Mariage »." }
-          - { name: titre_projets, label: "Titre de la liste des projets", type: string }
-          - { name: aucun_projet, label: "Message quand la catégorie est vide", type: string }
-          - { name: voir_tout, label: "Lien vers tous les travaux (après ce message)", type: string }
-          - { name: voir_plus, label: "Bouton pour afficher plus de projets", type: string }
-      - name: page_introuvable
-        label: "Page introuvable (lien cassé)"
-        type: object
-        fields:
-          - { name: titre, label: Titre, type: string, description: "*Une étoile* autour des mots = italique." }
-          - { name: texte, label: Texte, type: text, description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras." }
-          - { name: bouton, label: Bouton, type: string }
-      - name: construction
-        label: "Page « en construction »"
-        type: object
-        fields:
-          - { name: pastille, label: "Pastille en haut", type: string }
-          - { name: phrase, label: "Phrase sous le sous-titre", type: string }
-
-  - name: style
-    label: "🎨 Couleurs"
-    type: file
-    path: _data/style.yml
-    fields:
-      - name: couleur_signature
-        label: Couleur signature
-        type: select
-        description: "Couleur d'accent pour quelques petits détails. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
-        options:
-          values:
-            - { value: "#EB3F1C", label: "🟥 Rouge-orange (actuelle)" }
-            - { value: "#FF7A1A", label: "🟧 Orange" }
-            - { value: "#F2C200", label: "🟨 Jaune" }
-            - { value: "#2FB463", label: "🟩 Vert" }
-            - { value: "#6FB7F2", label: "🩵 Bleu ciel" }
-            - { value: "#2E4BFF", label: "🟦 Bleu électrique" }
-            - { value: "#F06BA8", label: "🩷 Rose" }
-            - { value: "#8B5CF6", label: "🟪 Violet" }
-            - { value: "autre", label: "🎨 Autre (code ci-dessous)" }
-      - name: couleur_perso
-        label: Code couleur perso (si « Autre »)
-        type: string
-        description: "Ex. #EB3F1C. Pour trouver un code : tape « color picker » dans Google, choisis ta couleur et copie le code qui commence par #."
-      - name: teinte_projets
-        label: Le fond prend une légère teinte de la couleur du projet
-        type: boolean
-        default: true
-        description: "Quand on passe sur un projet dans la liste, et sur la page du projet. La couleur se règle dans chaque projet (« Couleur du projet »)."
-
-  - name: logo
-    label: "🔤 Logo et icônes"
-    type: file
-    path: _data/logo.yml
-    fields:
-      - name: style_logo
-        label: Ce qui est écrit sur les icônes et l'image de partage
-        type: select
-        default: typo
-        options:
-          values:
-            - { value: typo, label: "Ton nom dans la typo du site (comme le titre de l'accueil)" }
-            - { value: image, label: "Les fichiers de logo ci-dessous" }
-      - name: logo
-        label: Logo complet
-        type: image
-        description: "PNG sur fond transparent, le plus grand possible. Sert pour l'image de partage (WhatsApp, Instagram…) et pour Google. Le logo en texte en haut du site ne change pas."
-        options:
-          media: logo
-      - name: logo_court
-        label: Logo court (ex. KA)
-        type: image
-        description: "PNG sur fond transparent. Sert pour les petites icônes : onglet du navigateur et écran d'accueil du téléphone. Vide = logo complet."
-        options:
-          media: logo
-      - name: couleur_logo
-        label: Couleur du logo sur les icônes
-        type: select
-        default: creme
-        options:
-          values:
-            - { value: creme, label: "Crème (comme le titre du zine)" }
-            - { value: noir, label: "Noir" }
-            - { value: blanc, label: "Blanc" }
-            - { value: origine, label: "Couleurs d'origine du fichier" }
-      - name: fond_icones
-        label: Fond des icônes (onglet, téléphone)
-        type: select
-        default: encre
-        options:
-          values:
-            - { value: encre, label: "Noir encre" }
-            - { value: papier, label: "Blanc papier" }
-            - { value: signature, label: "Couleur signature" }
-      - name: image_partage
-        label: Image de partage perso (facultatif)
-        type: image
-        description: "1200 × 630 px. Vide = créée automatiquement : ton logo sur ta couleur signature. Les icônes sont refaites toutes seules environ 1 minute après chaque changement du logo ou de la couleur."
-        options:
-          media: logo
+      - { name: sous_titre, label: Sous-titre sous ton nom (accueil), type: string }
+      - { name: bouton_contact, label: Bouton « Me contacter » toujours visible, type: string }
+      - { name: voir_plus, label: Bouton « Voir plus de travaux », type: string }
+      - { name: bouton_categorie, label: Lien de contact sous le texte d'une catégorie, type: string, description: "Ouvre un email avec l'objet « Demande : nom de la catégorie »." }
+      - { name: fin_serie, label: Mot à la fin d'un projet, type: string }
+      - { name: serie_suivante, label: Lien vers le projet suivant, type: string }
 
   - name: publication
-    label: "🚦 Publication"
+    label: "🚦 Mise en ligne"
     type: file
     path: _data/publication.yml
     fields:
       - name: en_construction
         label: Site en construction
         type: boolean
-        description: "Coché = le public voit la page « Nouveau site en préparation ». Décoche et enregistre pour mettre le vrai site en ligne (1 à 2 minutes). Sur beta.kilian-aiello.ch, le site complet reste toujours visible."
+        description: "Coché = le public voit la page « Nouveau site en préparation ». Décoche pour mettre le site en ligne. Sur beta.kilian-aiello.ch, le site complet reste visible."

@@ -5,16 +5,18 @@
 1. Va sur **https://app.pagescms.org** et connecte-toi avec ton compte GitHub.
 2. Ouvre le dépôt **kilian-aiello-ch**.
 3. Rubrique **Projets** → **Add an entry** (ajouter), remplis le formulaire :
-   titre, catégorie, date, image de couverture, photos, lien vidéo, texte.
+   titre, date, catégories, photo de couverture, photos, vidéo, texte.
 4. Clique **Save**. Le site se met à jour tout seul en 1 à 2 minutes.
 
-Les rubriques **Services** et **Contact** se modifient de la même façon.
+Le CMS ne contient que ce que tu risques de modifier : Projets, Catégories, Accueil, À propos,
+Services, Contact, Petits textes et Mise en ligne. Les réglages fixes (Google, clé du formulaire,
+petits textes d'interface) sont dans `_data/fixe.yml`.
 
 **Catégories** : dans un projet, choisis une ou plusieurs catégories (Mariage, Musique…).
 Chaque catégorie a sa propre page à envoyer à un client : `kilian-aiello.ch/mariage`, `kilian-aiello.ch/musique`…
 Tu crées ou modifies les catégories dans la rubrique **Catégories** du CMS (nom, accroche, texte, ordre).
 Une catégorie sans projet n'apparaît pas dans le menu, mais son lien fonctionne.
-« Ne pas afficher dans le menu » garde une page accessible seulement par son lien.
+« Masquer des filtres » garde une page accessible seulement par son lien.
 
 **Qui peut modifier ?** Seulement toi (et les personnes que tu invites). Le dépôt est public en lecture,
 comme n'importe quel site web, mais personne ne peut y écrire sans ton compte GitHub.
@@ -76,9 +78,7 @@ C'est tout. Toutes les images du dossier apparaissent automatiquement dans la pa
 | `videos` | non | voir plus bas | Plusieurs vidéos dans un même projet |
 | `client` | non | `Nina` | Affiché sous le titre |
 | `role` | non | `Cadrage et montage` | Affiché sous le titre |
-| `fond` | non | `"#e9d44c"` | Couleur de fond de la page du projet (jaune, bleu clair…) |
 | `texte` | non | `"#ffffff"` | Couleur du texte si tu choisis un fond foncé (noir par défaut avec `fond`) |
-| `une` | non | `true` | Met ce projet en grand en haut de l'accueil (un seul à la fois) |
 | `montrer_couverture` | non | `true` | Remontre l'image de couverture dans la galerie (masquée par défaut, elle est déjà en haut) |
 | `cacher` | non | `true` | Cache le projet sans le supprimer |
 

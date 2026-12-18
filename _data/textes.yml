@@ -1,29 +1,7 @@
-# Textes présents sur plusieurs pages (modifiable depuis le CMS, « 🧩 Textes communs »).
-# Dans les phrases : *une étoile* = italique, **deux étoiles** = gras.
+# Petits textes communs (CMS « Textes communs »). *une étoile* = italique.
 sous_titre: Photographe & vidéaste
-defiler: Défiler
-menu:
-  series: Travaux
-  apropos: À propos
-bouton_contact:
-  texte: Me contacter
-  sur_contact: Écrire un email
-pied:
-  appel: 'Un projet *en tête ?*'
-categories:
-  titre_projets: Projets
-  bouton: Me contacter pour votre projet →
-  objet_mail: 'Demande : '
-  aucun_projet: Les projets arrivent bientôt. En attendant,
-  voir_tout: voir tous mes travaux
-  voir_plus: Voir plus de travaux
-projet:
-  suivant: Série suivante
-  fin: Fin.
-page_introuvable:
-  titre: Page introuvable
-  texte: Cette page n'existe pas ou plus.
-  bouton: Retour au sommaire →
-construction:
-  pastille: Nouveau site en préparation
-  phrase: Mon portfolio arrive très bientôt.
+bouton_contact: Me contacter
+voir_plus: Voir plus de travaux
+bouton_categorie: Me contacter pour votre projet →
+fin_serie: Fin.
+serie_suivante: Série suivante
