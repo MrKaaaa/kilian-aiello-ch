@@ -40,12 +40,12 @@ Tant que ces réglages manquent, `/g/admin` affiche « Pas encore configuré ».
    - *Lightroom* : noms sans extension (trouve aussi les RAW). Dans Lightroom Classic › Bibliothèque › filtre **Texte** › **Tout champ consultable** › **Contient**, puis collez.
    - *Tableau (.csv)* : tout, avec les commentaires, pour Excel / Numbers.
 7. **Versions** (« + Version ») : par exemple « Version 1 » pour le tri, puis « Retouches » pour les photos finales, ou « Montage V1 » / « Montage V2 » pour une vidéo. Chaque version a ses propres choix et son propre envoi. Une version peut être cachée au client.
-8. **Livraison** : dans Réglages, activez **Téléchargement pleine qualité**. Le client peut alors télécharger chaque fichier, ou tout (ou ses validées) dans un .zip.
+8. **Livraison** : bouton **✓ Terminer et livrer** en haut de la galerie. Pour chaque version ou partie, choisissez « Seulement les validées », « Tout » ou « Ne pas livrer ». Le client retrouve, sur le même lien, uniquement ces fichiers, sans filigrane, avec un bouton « Tout télécharger » (.zip) ou un par un. Tout le reste est fermé : impossible de télécharger une photo refusée ou d'une ancienne version. « Rouvrir la sélection » annule la livraison.
 
 ## Ce que fait la protection (et ses limites)
 
 - Les fichiers ne sont pas publics : sans le lien (et le mot de passe), impossible de les voir. Les adresses des images expirent.
-- Le client ne voit que des aperçus réduits, la pleine qualité reste fermée jusqu'à votre feu vert.
+- Le client ne voit que des aperçus réduits, la pleine qualité reste fermée jusqu'à la livraison, et seulement pour les fichiers livrés.
 - Clic droit, glisser-déposer, enregistrer (⌘S) et imprimer sont bloqués.
 - **Anti-capture** : les photos se masquent quand la page perd le focus (changement de fenêtre, outil de capture Windows), sur la touche Impr. écran et dès que ⌘ + ⇧ sont enfoncées sur Mac (⌘⇧3 / ⌘⇧4 / ⌘⇧5).
 - **Limite honnête** : aucun site web ne peut empêcher à 100 % une capture d'écran (surtout sur téléphone, ou une photo de l'écran). Même Snapchat ne fait que *prévenir* qu'une capture a eu lieu. C'est pour ça qu'il y a le **filigrane** (texte répété sur les photos, réglable) : la vraie protection, ce sont les aperçus réduits + le filigrane.

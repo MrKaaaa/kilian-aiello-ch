@@ -137,7 +137,7 @@
     else if (g.vue_le) etiquettes.push(`<span class="a-etiquette">Vue ${quand(g.vue_le)}</span>`);
     else etiquettes.push('<span class="a-etiquette">Pas encore ouverte</span>');
     if (g.protegee) etiquettes.push('<span class="a-etiquette">🔒 Mot de passe</span>');
-    if (g.telechargement) etiquettes.push('<span class="a-etiquette orange">↓ Téléchargement ouvert</span>');
+    if (g.livree_le) etiquettes.push(`<span class="a-etiquette vert">↓ Livrée · ${g.nb_livres} fichier${g.nb_livres > 1 ? 's' : ''}</span>`);
     if (g.expire_le && g.expire_le < new Date().toISOString().slice(0, 10)) etiquettes.push('<span class="a-etiquette">Expirée</span>');
     const nb = [g.nb_photos && g.nb_photos + ' photo' + (g.nb_photos > 1 ? 's' : ''), g.nb_videos && g.nb_videos + ' vidéo' + (g.nb_videos > 1 ? 's' : '')].filter(Boolean).join(' · ') || 'Vide';
     return `<a class="a-galerie" href="#${g.id}">
@@ -202,10 +202,17 @@
           <div class="a-lien"><code>${esc(lienClient(g))}</code><button class="g-btn plein petit" data-a="copier-lien">Copier le lien</button></div>
           <div class="a-etiquettes" style="margin:0">
             <span class="a-etiquette">${g.protegee ? '🔒 Protégée par mot de passe' : 'Sans mot de passe (le lien suffit)'}</span>
-            <span class="a-etiquette ${g.telechargement ? 'orange' : ''}">${g.telechargement ? '↓ Téléchargement HD ouvert' : 'Téléchargement fermé'}</span>
             ${g.filigrane ? '<span class="a-etiquette">Filigrane</span>' : ''}
             ${g.vue_le ? `<span class="a-etiquette">Vue ${quand(g.vue_le)}</span>` : ''}
           </div>
+          ${(() => {
+            const livres = E.g.fichiers.filter((f) => f.livre && f.pret);
+            return g.livree_le
+              ? `<div class="a-livraison faite"><div><b>✓ Projet livré ${quand(g.livree_le)}</b><small>Le client télécharge ${livres.length} fichier${livres.length > 1 ? 's' : ''} en pleine qualité sur le même lien. Les choix sont fermés.</small></div>
+                  <span class="a-formats"><button class="g-btn petit" data-a="livrer">Modifier la livraison</button><button class="g-btn petit" data-a="rouvrir">Rouvrir la sélection</button></span></div>`
+              : `<div class="a-livraison"><div><b>Projet terminé ?</b><small>Choisissez quoi livrer : le client pourra télécharger uniquement ces fichiers, en pleine qualité, sur le même lien.</small></div>
+                  <button class="g-btn plein" data-a="livrer">✓ Terminer et livrer</button></div>`;
+          })()}
         </div>
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
           <nav class="a-onglets">
@@ -250,6 +257,13 @@
         const v = E.g.versions.find((x) => x.id === E.version);
         const nom = prompt('Nouveau nom :', v.nom);
         if (nom) { await api('/versions/' + v.id, { method: 'PATCH', body: { nom } }); await ouvrirGalerie(g.id); }
+      }
+      if (a === 'livrer') return fenetreLivraison();
+      if (a === 'rouvrir') {
+        if (!confirm('Rouvrir la sélection ? Le client ne pourra plus télécharger tant que vous ne relivrez pas. Pensez à décocher « Terminée » sur la version où il doit choisir.')) return;
+        await api(`/galeries/${g.id}/rouvrir`, { method: 'POST', body: {} });
+        await ouvrirGalerie(g.id);
+        toast('Sélection rouverte');
       }
       if (a === 'version-terminee') {
         const v = E.g.versions.find((x) => x.id === E.version);
@@ -330,6 +344,7 @@
             ${f.pret ? `<img loading="lazy" alt="" src="${media(g.id, f.id, 'mini')}">` : ''}
             ${c?.statut ? `<span class="etat ${c.statut}">${ICONES[c.statut]}</span>` : ''}
             ${f.type === 'video' ? '<span class="video">▶ vidéo</span>' : ''}
+            ${g.livree_le && f.livre ? '<span class="livre" title="Livré au client">↓</span>' : ''}
             <span class="nom">${f.pret ? '' : '⚠ incomplet · '}${esc(f.nom)}</span>
             <span class="outils">
               ${f.pret ? `<button data-a="couverture" data-id="${f.id}" title="Utiliser en couverture">★</button>` : ''}
@@ -520,6 +535,63 @@
     });
   }
 
+  // ─── Livraison : le client télécharge seulement ce que Kilian a choisi ───
+  function fenetreLivraison() {
+    const g = E.g.galerie;
+    const avecFichiers = E.g.versions.filter((v) => E.g.fichiers.some((f) => f.version === v.id && f.pret));
+    const ouvertes = avecFichiers.filter((v) => !v.terminee);
+    const defaut = (ouvertes[ouvertes.length - 1] || avecFichiers[avecFichiers.length - 1] || E.g.versions[0]).id;
+    const deja = E.g.fichiers.some((f) => f.livre);
+    const lignes = E.g.versions.map((v) => {
+      const fs = E.g.fichiers.filter((f) => f.version === v.id && f.pret);
+      const oui = fs.filter((f) => E.g.choix.get(f.id)?.statut === 'oui');
+      const livres = fs.filter((f) => f.livre);
+      let choix = 'rien';
+      if (deja) choix = livres.length === fs.length && fs.length ? 'tout' : livres.length && livres.every((f) => E.g.choix.get(f.id)?.statut === 'oui') && livres.length === oui.length ? 'oui' : livres.length ? 'garder' : 'rien';
+      else if (v.id === defaut) choix = oui.length ? 'oui' : 'tout';
+      return `<label class="g-champ"><span>${esc(v.nom)}</span><select class="g-input" data-v="${v.id}">
+        <option value="rien" ${choix === 'rien' ? 'selected' : ''}>Ne pas livrer</option>
+        <option value="oui" ${choix === 'oui' ? 'selected' : ''} ${oui.length ? '' : 'disabled'}>Seulement les validées (${oui.length})</option>
+        <option value="tout" ${choix === 'tout' ? 'selected' : ''}>Tout (${fs.length})</option>
+        ${choix === 'garder' ? `<option value="garder" selected>Garder la livraison actuelle (${livres.length})</option>` : ''}
+      </select></label>`;
+    }).join('');
+    const m = modale(`<h3>Terminer et livrer</h3>
+      <p>Le client pourra télécharger ces fichiers en pleine qualité (un par un ou tout en .zip), sur le même lien. Le reste ne sera plus visible et les choix seront fermés.</p>
+      ${lignes}
+      <p class="resume" style="font-weight:650;color:var(--encre)"></p>
+      <p class="g-erreur"></p>
+      <div class="boutons"><button class="g-btn" data-fermer>Annuler</button><button class="g-btn plein" data-ok>Livrer</button></div>`);
+    const selection = () => E.g.versions.flatMap((v) => {
+      const val = $(`select[data-v="${v.id}"]`, m).value;
+      const fs = E.g.fichiers.filter((f) => f.version === v.id && f.pret);
+      if (val === 'tout') return fs;
+      if (val === 'oui') return fs.filter((f) => E.g.choix.get(f.id)?.statut === 'oui');
+      if (val === 'garder') return fs.filter((f) => f.livre);
+      return [];
+    });
+    const resume = () => {
+      const fs = selection();
+      const sansHD = fs.filter((f) => !f.original).length;
+      const taille = fs.reduce((t, f) => t + (f.original ? f.taille : 0), 0);
+      $('.resume', m).innerHTML = `${fs.length} fichier${fs.length > 1 ? 's' : ''} à livrer${taille ? ' · ' + octets(taille) : ''}`
+        + (sansHD ? `<br><span style="color:var(--non)">⚠ ${sansHD} sans pleine qualité stockée (envoyé${sansHD > 1 ? 's' : ''} en aperçu seulement) : ${sansHD > 1 ? 'ils seront visibles mais pas téléchargeables' : 'il sera visible mais pas téléchargeable'}.</span>` : '');
+    };
+    m.addEventListener('change', resume);
+    resume();
+    $('[data-ok]', m).addEventListener('click', async (ev) => {
+      const fs = selection();
+      if (!fs.length) { $('.g-erreur', m).textContent = 'Choisissez au moins une version à livrer.'; return; }
+      ev.currentTarget.disabled = true;
+      try {
+        await api(`/galeries/${g.id}/livrer`, { method: 'POST', body: { fichiers: fs.map((f) => f.id) } });
+        m.remove();
+        await ouvrirGalerie(g.id);
+        toast('Livré ! Le client peut télécharger sur le même lien');
+      } catch (e) { $('.g-erreur', m).textContent = e.message; ev.currentTarget.disabled = false; }
+    });
+  }
+
   // ─── Onglet sélection : listes de noms de fichiers ───
   function listesVersion() {
     const fs = E.g.fichiers.filter((f) => f.version === E.version && f.pret);
@@ -611,7 +683,6 @@
           ${inter('choix_actifs', 'Le client peut choisir', 'Boutons Valider / Peut-être / Refuser et « Envoyer ma sélection ». Décochez pour une simple livraison.')}
           <label class="g-champ"><span>Nombre de photos à choisir</span><input class="g-input" name="objectif" type="number" min="0" value="${g.objectif || ''}" placeholder="Pas de limite"><small>Ex. 60 pour un album. Le client voit « 34 / 60 validées ».</small></label>
           ${inter('commentaires', 'Commentaires', 'Le client peut laisser une remarque par photo (et un minutage sur les vidéos).')}
-          ${inter('telechargement', 'Téléchargement pleine qualité', 'À activer quand c’est prêt : le client télécharge les originaux (un par un ou en .zip).')}
           ${inter('filigrane', 'Filigrane', 'Un texte discret répété sur les photos.')}
           <label class="g-champ"><span>Texte du filigrane</span><input class="g-input" name="filigrane_texte" value="${esc(g.filigrane_texte)}" placeholder="APERÇU · KILIAN AIELLO" maxlength="60"></label>
           ${inter('anti_capture', 'Anti-capture', 'Masque les photos si la page perd le focus, sur Impr. écran et ⌘⇧ (Mac). Clic droit et enregistrement bloqués. Impossible à garantir à 100 % sur le web.')}
@@ -634,7 +705,7 @@
         titre: f.titre.value, client: f.client.value, date_shooting: f.date_shooting.value, message: f.message.value,
         slug: f.slug.value, expire_le: f.expire_le.value, objectif: f.objectif.value, filigrane_texte: f.filigrane_texte.value,
       };
-      for (const k of ['choix_actifs', 'commentaires', 'telechargement', 'filigrane', 'anti_capture']) corps[k] = f[k].checked;
+      for (const k of ['choix_actifs', 'commentaires', 'filigrane', 'anti_capture']) corps[k] = f[k].checked;
       if (f.mot_de_passe.value) corps.mot_de_passe = f.mot_de_passe.value;
       try {
         await api('/galeries/' + g.id, { method: 'PATCH', body: corps });

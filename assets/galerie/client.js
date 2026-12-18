@@ -55,6 +55,13 @@
     }
     app.classList.remove('g-chargement');
     E.data.fichiers.sort(trier);
+    // Projet livré : une seule liste, les fichiers livrés, téléchargeables, sans filigrane ni choix
+    E.livree = !!E.data.galerie.livree_le;
+    if (E.livree) {
+      E.data.versions = [{ id: 'livraison', nom: 'Livraison', terminee: 1 }];
+      E.data.fichiers.forEach((f) => { f.version = 'livraison'; });
+      Object.assign(E.data.galerie, { choix_actifs: 0, commentaires: 0, filigrane: 0, anti_capture: 0, telechargement: 1 });
+    }
     E.choix = new Map(E.data.choix.map((c) => [c.fichier, c]));
     const versions = E.data.versions;
     const memo = sessionStorage.getItem('ka-v-' + E.data.galerie.id);
@@ -125,7 +132,8 @@
     const telechargeable = g.telechargement && fs.some((f) => f.original);
     const actif = peutChoisir();
     const ancienne = g.choix_actifs && !actif;
-    const texteIntro = g.message || (g.choix_actifs
+    const tailleTotale = fs.reduce((t, f) => t + (f.original ? f.taille || 0 : 0), 0);
+    const texteIntro = E.livree ? 'En pleine qualité, validées de mon côté. Téléchargez tout d’un coup, ou une par une en les ouvrant. Ce lien reste valable : vous pouvez revenir quand vous voulez.' : g.message || (g.choix_actifs
       ? 'Voici vos photos. Validez celles que vous aimez, refusez les autres, puis envoyez-moi votre sélection : je m’occupe du reste.'
       : 'Voici vos photos. Bonne découverte !');
 
@@ -153,8 +161,9 @@
         return `<div class="g-ancienne"><span><b>${esc(versionActuelle().nom)} : terminée.</b> Vous pouvez la regarder, mais plus la modifier${cible ? `. Les choix se font dans « ${esc(cible.nom)} »` : ''}.</span>${cible ? `<button class="g-btn petit plein" data-version="${cible.id}">Aller à « ${esc(cible.nom)} »</button>` : ''}</div>`;
       })() : ''}
       <section class="g-intro">
-        <h2>${g.client ? 'Bonjour ' + esc(g.client) : 'Vos photos'}</h2>
+        <h2>${E.livree ? 'Vos photos sont prêtes' : g.client ? 'Bonjour ' + esc(g.client) : 'Vos photos'}</h2>
         <p class="texte">${esc(texteIntro)}</p>
+        ${E.livree && telechargeable ? `<p class="g-livraison"><button class="g-btn plein grand" data-action="telecharger">↓ Tout télécharger · ${pluriel(fs.filter((f) => f.original).length, 'fichier')}${tailleTotale ? ' · ' + (tailleTotale > 1e9 ? (tailleTotale / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.round(tailleTotale / 1e6) + ' Mo') : ''}</button></p>` : ''}
         ${actif ? `<p class="g-aide"><span>✓ Valider · ? Peut-être · ✕ Refuser</span>
           <span>${tactile ? 'Touchez une photo pour l’ouvrir, glissez pour passer à la suivante.' : 'Survolez une photo pour choisir vite, cliquez pour l’agrandir.'}</span>
           <span class="clavier">Clavier : <kbd>←</kbd> <kbd>→</kbd> naviguer · <kbd>V</kbd> valider · <kbd>P</kbd> peut-être · <kbd>X</kbd> refuser</span></p>` : ''}
@@ -174,6 +183,7 @@
     const g = E.data.galerie;
     const c = compter();
     const nav = $('.g-onglets', app);
+    nav.hidden = !!E.livree;
     const items = g.choix_actifs
       ? [['tout', 'Toutes'], ['oui', 'Validées', 'var(--oui)'], ['peut', 'Peut-être', 'var(--peut)'], ['non', 'Refusées', 'var(--non)'], ['rien', 'Sans avis']]
       : [['tout', 'Toutes']];
@@ -568,6 +578,13 @@
   // ─── Téléchargement pleine qualité (si Kilian l'a activé) ───
   function fenetreTelechargement() {
     const fs = fichiersVersion().filter((f) => f.original);
+    if (E.livree) {
+      const m = modale(`<h3>Télécharger</h3><p>${pluriel(fs.length, 'fichier')} en pleine qualité, réunis dans un dossier .zip.</p>
+        <div class="g-barre-dl" hidden><i></i></div><p class="etat" hidden></p>
+        <div class="boutons"><button class="g-btn petit" data-fermer>Fermer</button></div>`);
+      telechargerLot(fs, m);
+      return;
+    }
     const oui = fs.filter((f) => statut(f) === 'oui');
     const g = E.data.galerie;
     const m = modale(`

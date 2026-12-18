@@ -13,7 +13,7 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '4';
+const VERSION_FRONT = '5';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -89,7 +89,13 @@ async function preparerBase(env) {
     `CREATE TABLE IF NOT EXISTS essais (cle TEXT PRIMARY KEY, n INTEGER, depuis INTEGER)`,
   ].map((sql) => env.DB.prepare(sql)));
   // Ajouts après la première version (ignorés si la colonne existe déjà)
-  try { await env.DB.prepare('ALTER TABLE versions ADD COLUMN terminee INTEGER DEFAULT 0').run(); } catch { /* déjà là */ }
+  for (const sql of [
+    'ALTER TABLE versions ADD COLUMN terminee INTEGER DEFAULT 0',
+    "ALTER TABLE galeries ADD COLUMN livree_le TEXT DEFAULT ''",
+    'ALTER TABLE fichiers ADD COLUMN livre INTEGER DEFAULT 0',
+  ]) {
+    try { await env.DB.prepare(sql).run(); } catch { /* colonne déjà là */ }
+  }
   basePrete = true;
 }
 
@@ -297,6 +303,19 @@ async function apiClient(request, env, chemin) {
   const ok = await accesClient(request, env, g);
   if (!ok) return json({ mot_de_passe: true, titre: g.titre }, 401);
 
+  if (!action && methode === 'GET' && g.livree_le) {
+    // Projet livré : uniquement les fichiers que Kilian a livrés, téléchargeables en pleine qualité
+    const fichiers = await env.DB.prepare('SELECT * FROM fichiers WHERE galerie = ? AND pret = 1 AND livre = 1').bind(g.id).all();
+    if (!(await estAdmin(request, env))) await env.DB.prepare('UPDATE galeries SET vue_le = ? WHERE id = ?').bind(maintenant(), g.id).run();
+    return json({
+      galerie: {
+        id: g.id, slug: g.slug, titre: g.titre, client: g.client, message: g.message, date_shooting: g.date_shooting,
+        couverture: g.couverture, livree_le: g.livree_le, expire_le: g.expire_le,
+      },
+      versions: [], fichiers: fichiers.results.map(fichierPublic), choix: [], jeton: await jetonMedia(env, g.id),
+    });
+  }
+
   if (!action && methode === 'GET') {
     const [versions, fichiers, choix] = await Promise.all([
       env.DB.prepare('SELECT id, nom, ordre, envoyee_le, terminee FROM versions WHERE galerie = ? AND visible = 1 ORDER BY ordre').bind(g.id).all(),
@@ -310,7 +329,7 @@ async function apiClient(request, env, chemin) {
       galerie: {
         id: g.id, slug: g.slug, titre: g.titre, client: g.client, message: g.message, date_shooting: g.date_shooting,
         choix_actifs: g.choix_actifs, commentaires: g.commentaires, objectif: g.objectif,
-        telechargement: g.telechargement, filigrane: g.filigrane, filigrane_texte: g.filigrane_texte,
+        telechargement: 0, filigrane: g.filigrane, filigrane_texte: g.filigrane_texte,
         anti_capture: g.anti_capture, couverture: g.couverture, expire_le: g.expire_le,
       },
       versions: versions.results,
@@ -321,7 +340,7 @@ async function apiClient(request, env, chemin) {
   }
 
   if (action === 'choix' && methode === 'PUT') {
-    if (!g.choix_actifs) throw new Erreur(403, 'La sélection est fermée.');
+    if (!g.choix_actifs || g.livree_le) throw new Erreur(403, 'La sélection est fermée.');
     const b = await corps(request);
     const f = await env.DB.prepare('SELECT f.id, f.version FROM fichiers f JOIN versions v ON v.id = f.version WHERE f.id = ? AND f.galerie = ? AND v.visible = 1').bind(String(b.fichier || ''), g.id).first();
     if (!f) throw new Erreur(404, 'Photo introuvable');
@@ -365,9 +384,9 @@ async function media(request, env, chemin, url) {
   let cle = `g/${gid}/${fid}/${variante}`;
   let nomTelechargement = null;
   if (variante === 'video' || variante === 'original') {
-    const f = await env.DB.prepare('SELECT f.*, g.telechargement, g.expire_le FROM fichiers f JOIN galeries g ON g.id = f.galerie WHERE f.id = ? AND f.galerie = ?').bind(fid, gid).first();
+    const f = await env.DB.prepare('SELECT f.*, g.livree_le, g.expire_le FROM fichiers f JOIN galeries g ON g.id = f.galerie WHERE f.id = ? AND f.galerie = ?').bind(fid, gid).first();
     if (!f || !f.original) throw new Erreur(404, 'Introuvable');
-    if (variante === 'original' && !admin && (!f.telechargement || expiree(f))) throw new Erreur(403, 'Le téléchargement n’est pas activé.');
+    if (variante === 'original' && !admin && (!f.livree_le || !f.livre || expiree(f))) throw new Erreur(403, 'Ce fichier n’est pas encore livré.');
     if (variante === 'video' && f.type !== 'video') throw new Erreur(404, 'Introuvable');
     cle = `g/${gid}/${fid}/original`;
     if (url.searchParams.has('dl')) nomTelechargement = f.nom;
@@ -436,6 +455,7 @@ async function apiAdmin(request, env, chemin, url) {
       (SELECT COUNT(*) FROM choix c WHERE c.galerie = g.id AND c.statut = 'oui') AS nb_oui,
       (SELECT COUNT(*) FROM choix c WHERE c.galerie = g.id AND c.statut <> '') AS nb_choix,
       (SELECT MAX(v.envoyee_le) FROM versions v WHERE v.galerie = g.id) AS envoyee_le,
+      (SELECT COUNT(*) FROM fichiers f WHERE f.galerie = g.id AND f.livre = 1 AND f.pret = 1) AS nb_livres,
       (SELECT f.id FROM fichiers f WHERE f.galerie = g.id AND f.pret = 1 ORDER BY f.nom LIMIT 1) AS premier
       FROM galeries g ORDER BY g.cree_le DESC`).all();
     const galeries = await Promise.all(r.results.map(async (g) => ({
@@ -515,6 +535,24 @@ async function apiAdmin(request, env, chemin, url) {
         env.DB.prepare('DELETE FROM versions WHERE galerie = ?').bind(g.id),
         env.DB.prepare('DELETE FROM galeries WHERE id = ?').bind(g.id),
       ]);
+      return json({ ok: true });
+    }
+    if (c === 'livrer' && m === 'POST') {
+      const x = await corps(request);
+      const ids = [...new Set((x.fichiers || []).map(String))];
+      if (!ids.length) throw new Erreur(400, 'Choisissez au moins un fichier à livrer.');
+      const reqs = [env.DB.prepare('UPDATE fichiers SET livre = 0 WHERE galerie = ?').bind(g.id)];
+      for (let i = 0; i < ids.length; i += 90) {
+        const lot = ids.slice(i, i + 90);
+        reqs.push(env.DB.prepare(`UPDATE fichiers SET livre = 1 WHERE galerie = ? AND id IN (${lot.map(() => '?').join(',')})`).bind(g.id, ...lot));
+      }
+      reqs.push(env.DB.prepare('UPDATE versions SET terminee = 1 WHERE galerie = ?').bind(g.id));
+      reqs.push(env.DB.prepare('UPDATE galeries SET livree_le = ?, maj_le = ? WHERE id = ?').bind(maintenant(), maintenant(), g.id));
+      await env.DB.batch(reqs);
+      return json({ ok: true });
+    }
+    if (c === 'rouvrir' && m === 'POST') {
+      await env.DB.prepare("UPDATE galeries SET livree_le = '', maj_le = ? WHERE id = ?").bind(maintenant(), g.id).run();
       return json({ ok: true });
     }
     if (c === 'versions' && m === 'POST') {
