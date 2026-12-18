@@ -294,7 +294,7 @@
     let i = 0;
     const charger = async k => {
       i = (k + imgsSerie.length) % imgsSerie.length;
-      vImg.src = imgsSerie[i].currentSrc || imgsSerie[i].src;
+      vImg.src = imgsSerie[i].src; // toujours la photo en pleine définition, affichée dans le même cadre
       if (compteur) compteur.textContent = (i + 1) + ' / ' + imgsSerie.length;
       try { await vImg.decode(); } catch (_) {}
     };
