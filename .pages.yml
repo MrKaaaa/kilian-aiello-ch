@@ -226,7 +226,7 @@ content:
         type: text
         description: "En bas de l'accueil. *Étoiles* = italique, **deux étoiles** = gras."
       - name: lien_contact
-        label: Lien sous le texte de fin
+        label: Lien sous le texte de fin (mène à la page Services)
         type: string
 
   - name: apropos
@@ -267,6 +267,15 @@ content:
           - { name: details, label: "Ce qui est compris (une ligne par élément)", type: string, list: true }
       - { name: pour_qui_titre, label: Titre « Pour qui », type: string }
       - { name: pour_qui, label: "Pour qui (une ligne par type de client)", type: string, list: true }
+      - { name: etapes_titre, label: Titre « Comment ça se passe », type: string }
+      - name: etapes
+        label: Comment ça se passe (étapes)
+        type: object
+        list: true
+        description: "Dans l'ordre. Vide = bloc masqué."
+        fields:
+          - { name: titre, label: Titre, type: string }
+          - { name: texte, label: Texte, type: text, description: "*Étoiles* = italique." }
       - { name: bouton, label: Lien en bas de page, type: string }
 
   - name: contact

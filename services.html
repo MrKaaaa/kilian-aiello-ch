@@ -3,6 +3,7 @@ layout: default
 title: Services
 permalink: /services/
 classe_body: page-services
+description: "Photographie, réalisation, cadrage, montage et étalonnage à Lausanne et en Suisse romande, pour artistes, marques, mariages et lieux culturels."
 ---
 {% assign tx = site.data.services %}
 <section class="page services-page">
@@ -26,6 +27,15 @@ classe_body: page-services
   <div class="pour-qui">
     <h2 class="etiquette">{{ tx.pour_qui_titre | default: "Pour qui" }}</h2>
     <p class="pour-qui-liste">{% for q in tx.pour_qui %}<span>{{ q }}</span>{% endfor %}</p>
+  </div>
+  {% endif %}
+
+  {% if tx.etapes and tx.etapes.size > 0 %}
+  <div class="etapes-bloc">
+    <h2 class="etiquette">{{ tx.etapes_titre | default: "Comment ça se passe" }}</h2>
+    <ol class="etapes">
+      {% for e in tx.etapes %}{% if e.titre and e.titre != "" %}<li class="etape"><span class="etape-num">{{ forloop.index }}</span><h3 class="etape-titre">{{ e.titre }}</h3>{% if e.texte %}<p>{% include texte.html t=e.texte %}</p>{% endif %}</li>{% endif %}{% endfor %}
+    </ol>
   </div>
   {% endif %}
 

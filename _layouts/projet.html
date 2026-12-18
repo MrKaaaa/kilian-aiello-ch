@@ -6,13 +6,26 @@ classe_body: page-projet
 {% assign cat = page.categorie | default: "photo" | downcase | replace: "é", "e" %}
 {%- assign couleur_titre = page.couleur_titre | strip -%}
 {%- if couleur_titre == "autre" -%}{%- assign couleur_titre = page.couleur_titre_perso | strip -%}{%- if couleur_titre != "" -%}{%- unless couleur_titre contains "#" -%}{%- assign couleur_titre = couleur_titre | prepend: "#" -%}{%- endunless -%}{%- endif -%}{%- endif -%}
+{%- assign a_video = false -%}
+{%- if page.video_fichier and page.video_fichier != "" -%}{%- assign a_video = true -%}{%- endif -%}
+{%- if page.video and page.video != "" -%}{%- assign a_video = true -%}{%- endif -%}
+{%- if page.videos and page.videos.size > 0 -%}{%- assign a_video = true -%}{%- endif -%}
 <article class="projet">
   <header class="couverture"{% if couleur_titre != "" %} style="--titre: {{ couleur_titre }}"{% endif %}>
     {% if couv %}{% include img-leger.html src=couv %}<img class="couverture-media" src="{{ couv | relative_url }}"{{ srcset_attr }} fetchpriority="high" alt="{{ page.title | escape }}">{% endif %}
     {% if page.video_banniere and page.video_banniere != "" %}<video class="couverture-media couverture-video" data-src="{{ page.video_banniere | relative_url }}" data-telephone muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
     <h1 class="couverture-titre"><span>{{ page.title }}</span></h1>
+    {% if a_video %}<a class="couverture-lecture" href="#video" data-lancer>{{ site.data.fixe.regarder | default: "Regarder" }} <span aria-hidden="true">▶</span></a>{% endif %}
     <p class="couverture-sig">{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.lieu %}, {{ page.lieu }}{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</p>
   </header>
+
+  {%- if a_video %}
+  <div class="videos-projet" id="video">
+    {% if page.video_fichier and page.video_fichier != "" %}{% include lecteur.html fichier=page.video_fichier poster=couv titre=page.title %}{% endif %}
+    {% if page.video %}{% include lecteur.html url=page.video poster=couv titre=page.title %}{% endif %}
+    {% if page.videos %}{% for v in page.videos %}{% include lecteur.html url=v poster=couv titre=page.title %}{% endfor %}{% endif %}
+  </div>
+  {%- endif %}
 
   <section class="colophon-projet">
     {% if content != "" %}<div class="projet-texte">{{ content }}</div>{% endif %}
@@ -25,9 +38,6 @@ classe_body: page-projet
     </dl>
   </section>
 
-  {% if page.video_fichier and page.video_fichier != "" %}{% include lecteur.html fichier=page.video_fichier poster=couv titre=page.title %}{% endif %}
-  {% if page.video %}{% include lecteur.html url=page.video poster=couv titre=page.title %}{% endif %}
-  {% if page.videos %}{% for v in page.videos %}{% include lecteur.html url=v poster=couv titre=page.title %}{% endfor %}{% endif %}
 
   {% assign montrer = photos_projet %}
   {% if page.montrer_couverture != true %}{% assign montrer = photos_projet | where_exp: "u", "u != couv" %}{% endif %}
@@ -38,15 +48,17 @@ classe_body: page-projet
     {% for url in montrer %}
     {% if sauter %}{% assign sauter = false %}{% continue %}{% endif %}
     {% assign o = site.data.orientations[url] %}{% assign url2 = montrer[forloop.index] %}{% assign o2 = "" %}{% if url2 %}{% assign o2 = site.data.orientations[url2] %}{% endif %}
+    {% assign n1 = forloop.index %}{% assign n2 = forloop.index | plus: 1 %}
+    {% capture alt_base %}{{ page.title | escape }}{% if page.lieu %} ({{ page.lieu | escape }}){% endif %}, photo{% endcapture %}
     {% if o == "v" and o2 == "v" %}
     <div class="planche paire">
-      <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 50vw, 40vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}, photo de {{ site.title }}" loading="lazy"></figure>
-      <figure class="photo">{% include img-leger.html src=url2 sizes="(max-width: 700px) 50vw, 40vw" %}<img src="{{ url2 | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}, photo de {{ site.title }}" loading="lazy"></figure>
+      <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 50vw, 40vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ n1 }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
+      <figure class="photo">{% include img-leger.html src=url2 sizes="(max-width: 700px) 50vw, 40vw" %}<img src="{{ url2 | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ n2 }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
     </div>
     {% assign sauter = true %}
     {% else %}
     <div class="planche{% if o == 'v' %} verticale{% endif %}">
-      <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 100vw, 78vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}, photo de {{ site.title }}" loading="lazy"></figure>
+      <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 100vw, 78vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ n1 }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
     </div>
     {% endif %}
     {% endfor %}

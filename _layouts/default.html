@@ -29,6 +29,7 @@
   <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 </head>
 <body class="{{ page.classe_body | default: layout.classe_body }}">
+  <a class="aller-contenu" href="#contenu">{{ site.data.fixe.aller_contenu | default: "Aller au contenu" }}</a>
   {%- assign insta = site.data.contact.instagram | remove: "@" | strip -%}
     {%- if page.url == "/contact/" -%}
   {%- assign bc_texte = site.data.fixe.bouton_sur_contact | default: "Écrire un email" -%}{%- capture bc_lien -%}mailto:{{ site.data.contact.email }}{% if site.data.textes.objet_mail and site.data.textes.objet_mail != "" %}?subject={{ site.data.textes.objet_mail | uri_escape }}{% endif %}{%- endcapture -%}

@@ -3,6 +3,7 @@ layout: default
 title: Contact
 permalink: /contact/
 classe_body: page-contact
+description: "Contacter Kilian Aiello, photographe et vidéaste à Lausanne : photo, clip, mariage, événement ou film d’entreprise. Écrivez-moi pour un devis."
 ---
 <section class="page contact">
   {% assign tx = site.data.contact %}
@@ -17,13 +18,13 @@ classe_body: page-contact
     <div class="champs">
       <label class="champ"><span>{{ f.nom }}</span><input type="text" name="name" autocomplete="name" required></label>
       <label class="champ"><span>{{ f.email }}</span><input type="email" name="email" autocomplete="email" required></label>
-      <label class="champ champ-large"><span>{{ f.message }}</span><textarea name="message" rows="5" required></textarea></label>
+      <label class="champ champ-large"><span>{{ f.message }}</span><textarea name="message" rows="5" required{% if f.aide %} placeholder="{{ f.aide | escape }}"{% endif %}></textarea></label>
     </div>
     <input type="hidden" name="access_key" value="{{ cle | escape }}">
     <input type="checkbox" name="botcheck" class="pot-de-miel" tabindex="-1" autocomplete="off" aria-hidden="true">
     <input type="hidden" name="subject" value="Nouveau message depuis le site">
     <input type="hidden" name="from_name" value="{{ site.title }}">
-    <button class="lien" type="submit">{{ f.bouton }}</button>
+    <button class="bouton-plein" type="submit">{{ f.bouton }} <span aria-hidden="true">→</span></button>
     <p class="formulaire-etat" role="status" aria-live="polite"></p>
   </form>
   {% endif %}

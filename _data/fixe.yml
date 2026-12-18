@@ -10,17 +10,20 @@ code_postal: "1303"
 # Formulaire de contact (Web3Forms : les messages arrivent sur contact@kilian-aiello.ch)
 cle_web3forms: 5609e00a-398c-4a5c-9bc5-566678e92adf
 formulaire:
-  nom: Ton nom
-  email: Ton email
-  message: Ton projet en quelques mots
-  bouton: Envoyer →
-  merci: Merci ! Ton message est bien parti, je te réponds vite.
-  erreur: Oups, l'envoi n'a pas marché. Écris-moi directement à l'adresse ci-dessus.
+  nom: Votre nom
+  email: Votre email
+  message: Votre projet en quelques mots
+  aide: "Type de projet, date, lieu, budget si vous en avez un…"
+  bouton: Envoyer le message
+  merci: Merci ! Votre message est bien parti, je vous réponds vite.
+  erreur: Oups, l'envoi n'a pas marché. Écrivez-moi directement à l'adresse ci-dessus.
 
 # Petits textes d'interface
 menu_travaux: Travaux
 menu_apropos: À propos
 bouton_sur_contact: Écrire un email
+regarder: Regarder la vidéo
+aller_contenu: Aller au contenu
 categorie_vide: Les projets arrivent bientôt. En attendant,
 categorie_voir_tout: voir tous mes travaux
 page_introuvable:

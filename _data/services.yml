@@ -34,6 +34,14 @@ liste:
   details:
   - Une couleur propre à votre projet
   - Photo et vidéo assorties
+etapes_titre: Comment ça se passe
+etapes:
+- titre: On en parle
+  texte: Vous me décrivez votre projet par email ou avec le formulaire. Je vous réponds rapidement avec mes questions.
+- titre: Je vous fais un devis
+  texte: Une proposition claire, adaptée à votre projet, à vos dates et à votre budget.
+- titre: Tournage et livraison
+  texte: Je réalise les images, puis je vous livre une sélection retouchée ou le montage final, aux formats dont vous avez besoin.
 bouton: Parler de votre projet →
 pour_qui_titre: Pour qui
 pour_qui:

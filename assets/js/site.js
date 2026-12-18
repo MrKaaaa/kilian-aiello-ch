@@ -58,7 +58,7 @@
 
   // ---------- Apparitions au défilement ----------
   const aVoir = $$('.planche');
-  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .fin > *').forEach(el => {
+  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .etape, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .fin > *').forEach(el => {
     el.classList.add('apparait');
     const freres = [...el.parentElement.children];
     el.style.setProperty('--i', Math.min(freres.indexOf(el), 8));
@@ -298,7 +298,16 @@
       }
     };
     l.addEventListener('click', lancer);
+    l.lancer = lancer;
   });
+  // Bouton « Regarder la vidéo » de la couverture : descend jusqu'au lecteur et lance la vidéo
+  $$('[data-lancer]').forEach(b => b.addEventListener('click', e => {
+    const l = $('.lecteur');
+    if (!l) return;
+    e.preventDefault();
+    l.scrollIntoView({ behavior: calme ? 'auto' : 'smooth', block: 'center' });
+    if (l.lancer) l.lancer();
+  }));
 
   // ---------- Visionneuse : la photo s'agrandit depuis sa place (ordi), et y retourne ----------
   const vis = $('.visionneuse');
