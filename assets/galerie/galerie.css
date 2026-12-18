@@ -139,6 +139,8 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   .g-barre .g-actions, .g-nom { display: none; }
   .g-barre-in { padding-top: 10px; padding-bottom: 10px; min-height: 0; }
   .g-envoi-bas { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; gap: 10px; align-items: center; justify-content: space-between; padding: 10px var(--marge) calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); border-top: 1px solid var(--gris-clair); backdrop-filter: blur(10px); }
+  /* la barre du bas ne doit pas cacher « Voir les photos » sur la couverture */
+  body:has(.g-envoi-bas) .g-couv-bas { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .g-envoi-bas .g-btn { flex: 0 0 auto; }
   .g-envoi-bas .g-progression { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; white-space: normal; line-height: 1.2; }
   .g-envoi-bas .g-actions { flex: 0 0 auto; }

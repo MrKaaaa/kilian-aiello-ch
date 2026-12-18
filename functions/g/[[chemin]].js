@@ -13,7 +13,7 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '9';
+const VERSION_FRONT = '11';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -366,7 +366,7 @@ async function apiClient(request, env, chemin, ctx) {
     const b = await corps(request);
     const f = await env.DB.prepare('SELECT f.id, f.version FROM fichiers f JOIN versions v ON v.id = f.version WHERE f.id = ? AND f.galerie = ? AND v.visible = 1').bind(String(b.fichier || ''), g.id).first();
     if (!f) throw new Erreur(404, 'Photo introuvable');
-    if (!(await versionModifiable(env, g.id, f.version))) throw new Erreur(403, 'Cette partie est terminée : les choix n’y sont plus possibles.');
+    if (!(await versionModifiable(env, g.id, f.version))) throw new Erreur(403, 'Cette partie est terminée : vous ne pouvez plus y changer vos choix.');
     const actuel = await env.DB.prepare('SELECT statut, commentaire FROM choix WHERE fichier = ?').bind(f.id).first();
     const statut = b.statut !== undefined ? String(b.statut) : (actuel?.statut || '');
     if (!STATUTS.has(statut)) throw new Erreur(400, 'Choix inconnu');

@@ -66,7 +66,7 @@
         const date = e.data?.expire_le ? new Date(e.data.expire_le + 'T12:00').toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
         return vide('Galerie expirée', `Cette galerie était disponible${date ? ' jusqu’au ' + date : ''}. Les photos ne sont plus en ligne : écrivez-moi si vous avez besoin de quelque chose.`, e.data?.contact);
       }
-      return vide('Galerie introuvable', e.message);
+      return vide('Galerie introuvable', 'Ce lien ne mène à aucune galerie, ou elle a été retirée. Vérifiez le lien que je vous ai envoyé, ou écrivez-moi.', 'contact@kilian-aiello.ch');
     }
     app.classList.remove('g-chargement');
     E.data.fichiers.sort(trier);
@@ -99,7 +99,7 @@
   }
 
   function vide(titre, texte, contact) {
-    app.innerHTML = `<main class="g-vide"><h1>${esc(titre)}</h1><p>${esc(texte)}</p>${contact ? `<p><a class="g-btn plein" href="mailto:${esc(contact)}?subject=${encodeURIComponent('Galerie expirée')}">Écrire à Kilian</a></p>` : ''}</main><p class="g-signature">Kilian Aiello</p>`;
+    app.innerHTML = `<main class="g-vide"><h1>${esc(titre)}</h1><p>${esc(texte)}</p>${contact ? `<p><a class="g-btn plein" href="mailto:${esc(contact)}?subject=${encodeURIComponent(titre)}">M’écrire</a></p>` : ''}</main><p class="g-signature">Kilian Aiello</p>`;
   }
 
   function porte(titre) {
@@ -186,7 +186,7 @@
       ${ancienne ? (() => {
         const meme = ouvertes().filter((v) => (v.partie || '') === (versionActuelle().partie || ''));
         const cible = (meme.length ? meme : ouvertes()).slice(-1)[0];
-        return `<div class="g-ancienne"><span><b>${esc(versionActuelle().nom)} : terminée.</b> Vous pouvez la regarder, mais plus la modifier${cible ? `. Les choix se font dans « ${esc(cible.nom)} »` : ''}.</span>${cible ? `<button class="g-btn petit plein" data-version="${cible.id}">Aller à « ${esc(cible.nom)} »</button>` : ''}</div>`;
+        return `<div class="g-ancienne"><span><b>${esc(versionActuelle().nom)} : terminée.</b> ${cible ? `Vous pouvez encore la regarder, mais vos choix se font maintenant dans « ${esc(cible.nom)} ».` : 'Vous pouvez encore la regarder, mais plus la modifier.'}</span>${cible ? `<button class="g-btn petit plein" data-version="${cible.id}">Aller à « ${esc(cible.nom)} »</button>` : ''}</div>`;
       })() : ''}
       <section class="g-intro">
         <h2>${E.livree ? 'Vos photos sont prêtes' : g.client ? 'Bonjour ' + esc(g.client) : 'Vos photos'}</h2>
@@ -238,7 +238,7 @@
     const liste = listeFiltree();
     grille.textContent = '';
     if (!liste.length) {
-      grille.innerHTML = `<p class="g-rien">${E.filtre === 'tout' ? 'Les photos arrivent bientôt.' : 'Aucune photo ici pour le moment.'}</p>`;
+      grille.innerHTML = `<p class="g-rien">${E.filtre === 'tout' ? 'Vos photos arrivent bientôt.' : 'Aucune photo ici pour le moment.'}</p>`;
       return;
     }
     const frag = document.createDocumentFragment();
@@ -564,10 +564,10 @@
       <div class="g-resume">
         <div><b>${c.oui}</b>Validées</div><div><b>${c.peut}</b>Peut-être</div><div><b>${c.non}</b>Refusées</div><div><b>${c.rien}</b>Sans avis</div>
       </div>
-      ${g.objectif && c.oui !== g.objectif ? `<p>Il était prévu d’en choisir <b>${g.objectif}</b>${c.oui > g.objectif ? ' : vous en avez validé ' + (c.oui - g.objectif) + ' de plus.' : '.'}</p>` : ''}
-      ${c.rien ? `<p>${pluriel(c.rien, 'photo')} sans avis${c.rien > 1 ? ' ne seront pas retenues' : ' ne sera pas retenue'}.</p>` : ''}
+      ${g.objectif && c.oui !== g.objectif ? `<p>Je vous proposais d’en choisir <b>${g.objectif}</b>${c.oui > g.objectif ? ' : vous en avez validé ' + (c.oui - g.objectif) + ' de plus.' : '.'}</p>` : ''}
+      ${c.rien ? `<p>${pluriel(c.rien, 'photo')} sans avis : je ne ${c.rien > 1 ? 'les retiendrai' : 'la retiendrai'} pas.</p>` : ''}
       <label class="g-champ"><span>Votre prénom</span><input class="g-input" name="nom" autocomplete="given-name" value="${esc(localStorage.getItem('ka-nom') || '')}"></label>
-      <label class="g-champ"><span>Un petit mot pour Kilian (facultatif)</span><textarea class="g-input" name="message" maxlength="3000"></textarea></label>
+      <label class="g-champ"><span>Un petit mot pour moi (facultatif)</span><textarea class="g-input" name="message" maxlength="3000"></textarea></label>
       <p class="g-erreur" role="alert"></p>
       <div class="boutons"><button class="g-btn" data-fermer>Pas encore</button><button class="g-btn plein" data-ok>Envoyer</button></div>
       <p style="font-size:13px">Vous pourrez encore modifier vos choix après l’envoi.</p>`);
@@ -582,7 +582,7 @@
         if (v) v.envoyee_le = r.envoyee_le;
         prevenir(nom, message, c, v);
         rendreOnglets();
-        m.querySelector('.boite').innerHTML = `<h3>Merci${nom ? ' ' + esc(nom) : ''} !</h3><p>Kilian a bien reçu votre sélection (${pluriel(c.oui, 'photo validée')}). Il revient vers vous très vite.</p><div class="boutons"><button class="g-btn plein" data-fermer>Fermer</button></div>`;
+        m.querySelector('.boite').innerHTML = `<h3>Merci${nom ? ' ' + esc(nom) : ''} !</h3><p>J’ai bien reçu votre sélection (${pluriel(c.oui, 'photo validée')}). Je reviens vers vous très vite.</p><div class="boutons"><button class="g-btn plein" data-fermer>Fermer</button></div>`;
       } catch (e) {
         $('.g-erreur', m).textContent = e.message;
         btn.disabled = false;
