@@ -247,7 +247,7 @@
       allumerSelonDefilement();
     };
     document.addEventListener('click', e => {
-      const a = e.target.closest('[data-rubrique]');
+      const a = e.target.closest('a[data-rubrique], button[data-rubrique]');
       if (!a || e.metaKey || e.ctrlKey) return;
       e.preventDefault();
       if (a.classList.contains('actif')) return;
@@ -423,6 +423,13 @@
   document.addEventListener('dragstart', e => { if (protege(e.target)) e.preventDefault(); });
 
   // ---------- Formulaire de contact (Web3Forms) : envoi sans quitter la page ----------
+  // Arrivée depuis une catégorie (/contact/?categorie=Street) : le message et l'objet sont préremplis
+  const catDemande = new URLSearchParams(location.search).get('categorie');
+  if (catDemande) $$('.formulaire').forEach(f => {
+    const m = $('textarea[name=message]', f), o = $('input[name=subject]', f);
+    if (m && !m.value) m.value = 'Bonjour, je vous contacte pour un projet ' + catDemande + '. ';
+    if (o) o.value = 'Demande : ' + catDemande;
+  });
   $$('.formulaire').forEach(f => {
     const etat = $('.formulaire-etat', f);
     f.addEventListener('submit', async e => {

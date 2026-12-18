@@ -24,7 +24,7 @@
     <div class="rub-intro-texte">
       {% if r.accroche and r.accroche != "" %}<p class="rub-intro-accroche">{{ r.accroche }}</p>{% endif %}
       {% assign corps_r = r.content | strip %}{% if corps_r != "" %}<div class="rub-intro-corps">{{ r.content }}</div>{% endif %}
-      <a class="lien" href="mailto:{{ site.data.contact.email }}?subject={{ site.data.fixe.objet_mail_categorie | append: r.title | uri_escape }}">{{ site.data.textes.bouton_categorie }}</a>
+      <a class="lien" href="{{ '/contact/' | relative_url }}?categorie={{ r.title | uri_escape }}">{{ site.data.textes.bouton_categorie }}</a>
     </div>
   </div>
   {%- endfor %}
