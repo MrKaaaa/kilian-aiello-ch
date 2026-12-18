@@ -170,16 +170,24 @@
       </div></a>`;
   }
 
+  // Combien de temps le lien reste ouvert après la livraison (0 = jamais supprimé automatiquement)
+  const choixJours = (val = 0) => `<label class="g-champ"><span>Après la livraison, supprimer la galerie</span><select class="g-input" name="jours_apres_livraison">
+    ${[[0, 'Jamais (je la supprime moi-même)'], [30, 'Après 30 jours'], [60, 'Après 60 jours'], [90, 'Après 90 jours'], [180, 'Après 6 mois'], [365, 'Après 1 an']].map(([n, t]) =>
+      `<option value="${n}" ${Number(val) === n ? 'selected' : ''}>${t}</option>`).join('')}
+    ${[0, 30, 60, 90, 180, 365].includes(Number(val)) ? '' : `<option value="${Number(val)}" selected>Après ${Number(val)} jours</option>`}
+  </select><small>Le client est prévenu de la date sur sa page. Les fichiers sont alors effacés pour libérer de la place.</small></label>`;
+
   function nouvelle() {
     const m = modale(`<h3>Nouvelle galerie</h3>
       <label class="g-champ"><span>Titre (vu par le client)</span><input class="g-input" name="titre" placeholder="Mariage Léa & Tom" required></label>
       <label class="g-champ"><span>Client</span><input class="g-input" name="client" placeholder="Léa & Tom"></label>
+      ${choixJours(0)}
       <p class="g-erreur"></p>
       <div class="boutons"><button class="g-btn" data-fermer>Annuler</button><button class="g-btn plein" data-ok>Créer</button></div>`);
     $('[name=titre]', m).focus();
     const ok = async () => {
       try {
-        const r = await api('/galeries', { method: 'POST', body: { titre: $('[name=titre]', m).value, client: $('[name=client]', m).value } });
+        const r = await api('/galeries', { method: 'POST', body: { titre: $('[name=titre]', m).value, client: $('[name=client]', m).value, jours_apres_livraison: $('[name=jours_apres_livraison]', m).value } });
         m.remove();
         E.onglet = 'fichiers';
         location.hash = r.id;
@@ -227,7 +235,7 @@
           ${g.livree_le
             ? `<div class="a-livraison faite"><div><b>✓ Livré ${quand(g.livree_le)} · ${livres.length} fichier${livres.length > 1 ? 's' : ''}</b>
                 <small class="a-telecharge${g.telecharge_dernier ? ' ok' : ''}">${telechargement(g, livres)}</small>
-                <small>${jours !== null ? (jours > 0 ? `Lien disponible encore ${jours} jour${jours > 1 ? 's' : ''} (jusqu’au ${new Date(g.expire_le).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long' })}), puis suppression automatique.` : 'Expirée : fichiers supprimés.') : ''}</small></div>
+                <small>${jours !== null ? (jours > 0 ? `Lien disponible encore ${jours} jour${jours > 1 ? 's' : ''} (jusqu’au ${new Date(g.expire_le).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long' })}), puis suppression automatique.` : 'Expirée : fichiers supprimés.') : 'Lien disponible sans limite de temps.'}</small></div>
                 <span class="a-formats"><button class="g-btn petit" data-a="livrer">Modifier</button><button class="g-btn petit" data-a="rouvrir">Rouvrir</button></span></div>`
             : `<div class="a-livraison"><div><b>Projet terminé ?</b><small>Le client télécharge seulement ce que vous livrez.</small></div>
                 <button class="g-btn plein" data-a="livrer">✓ Terminer et livrer</button></div>`}
@@ -631,7 +639,9 @@
       <p>Le client pourra télécharger ces fichiers en pleine qualité (un par un ou tout en .zip), sur le même lien. Le reste ne sera plus visible et les choix seront fermés.</p>
       ${lignes}
       <p class="resume" style="font-weight:650;color:var(--encre)"></p>
-      <p class="a-avertissement">⏳ Le lien restera disponible <b>60 jours</b>, jusqu’au <b>${new Date(Date.now() + 60 * 86400000).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' })}</b>. Ensuite, la galerie et ses fichiers sont supprimés automatiquement (prolongeable dans Réglages).</p>
+      ${g.jours_apres_livraison
+        ? `<p class="a-avertissement">⏳ Le lien restera disponible <b>${g.jours_apres_livraison} jours</b>, jusqu’au <b>${new Date(Date.now() + g.jours_apres_livraison * 86400000).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' })}</b>. Ensuite, la galerie et ses fichiers sont supprimés automatiquement (modifiable dans Réglages).</p>`
+        : '<p class="a-avertissement" style="background:var(--fond-doux);color:var(--gris)">Le lien reste disponible sans limite : pensez à supprimer la galerie vous-même pour libérer de la place (ou choisissez une durée dans Réglages).</p>'}
       <p class="g-erreur"></p>
       <div class="boutons"><button class="g-btn" data-fermer>Annuler</button><button class="g-btn plein" data-ok>Livrer</button></div>`);
     const selection = () => E.g.versions.flatMap((v) => {
@@ -748,7 +758,8 @@
           <label class="g-champ"><span>Lien personnalisé</span><input class="g-input" name="slug" value="${esc(g.slug)}" pattern="[a-z0-9-]{3,80}"><small>${esc(location.origin)}/g/<b>${esc(g.slug)}</b> · gardez une partie difficile à deviner si vous ne mettez pas de mot de passe.</small></label>
           <label class="g-champ"><span>Mot de passe ${g.protegee ? '(actif)' : '(aucun)'}</span><input class="g-input" name="mot_de_passe" type="text" autocomplete="off" placeholder="${g.protegee ? 'Laisser vide pour garder l’actuel' : 'Facultatif'}">
             <small>${g.protegee ? '<button type="button" class="g-lien" data-a2="retirer-mdp">Retirer le mot de passe</button>' : 'Le client le tape une fois, son navigateur s’en souvient 30 jours.'}</small></label>
-          <label class="g-champ"><span>Expire le</span><input class="g-input" name="expire_le" type="date" value="${esc(g.expire_le)}"><small>Après cette date, le lien ne s’ouvre plus et les fichiers sont supprimés. Réglée toute seule à 60 jours après la livraison.</small></label>
+          <label class="g-champ"><span>Expire le</span><input class="g-input" name="expire_le" type="date" value="${esc(g.expire_le)}"><small>Après cette date, le lien ne s’ouvre plus et les fichiers sont supprimés. Laissez vide pour ne jamais expirer.</small></label>
+          ${choixJours(g.jours_apres_livraison)}
         </div>
         <h2 style="margin-top:8px">Sélection et protection</h2>
         <div class="a-reglages">
@@ -774,7 +785,7 @@
       const f = form.elements;
       const corps = {
         titre: f.titre.value, client: f.client.value, date_shooting: f.date_shooting.value, message: f.message.value,
-        slug: f.slug.value, expire_le: f.expire_le.value, objectif: f.objectif.value, filigrane_texte: f.filigrane_texte.value,
+        slug: f.slug.value, expire_le: f.expire_le.value, jours_apres_livraison: f.jours_apres_livraison.value, objectif: f.objectif.value, filigrane_texte: f.filigrane_texte.value,
       };
       for (const k of ['choix_actifs', 'commentaires', 'filigrane']) corps[k] = f[k].checked;
       if (f.mot_de_passe.value) corps.mot_de_passe = f.mot_de_passe.value;

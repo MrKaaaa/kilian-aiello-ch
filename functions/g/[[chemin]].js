@@ -13,7 +13,7 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '12';
+const VERSION_FRONT = '13';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -24,7 +24,8 @@ const ESSAIS_FENETRE = 15 * 60; // …par quart d'heure et par adresse IP
 // Modifiable avec la variable LIMITE_STOCKAGE_GO (par ex. 9.5).
 const LIMITE_STOCKAGE_GO = 9.5;
 // Après la livraison, le lien reste ouvert ce nombre de jours, puis la galerie et ses fichiers sont supprimés.
-const JOURS_APRES_LIVRAISON = 60;
+// Durée du lien après la livraison : réglée par galerie (0 = pas de suppression automatique)
+const joursValides = (n) => Math.max(0, Math.min(3650, parseInt(n, 10) || 0));
 const CONTACT = 'contact@kilian-aiello.ch';
 const STATUTS = new Set(['', 'oui', 'peut', 'non']);
 // Web3Forms (même clé que le formulaire de contact, _data/fixe.yml) pour prévenir Kilian
@@ -101,6 +102,7 @@ async function preparerBase(env) {
     'ALTER TABLE versions ADD COLUMN numero INTEGER DEFAULT 0',
     "ALTER TABLE fichiers ADD COLUMN telecharge_le TEXT DEFAULT ''",
     "ALTER TABLE galeries ADD COLUMN telecharge_premier TEXT DEFAULT ''",
+    'ALTER TABLE galeries ADD COLUMN jours_apres_livraison INTEGER DEFAULT 0',
     "ALTER TABLE galeries ADD COLUMN telecharge_dernier TEXT DEFAULT ''",
   ]) {
     try { await env.DB.prepare(sql).run(); } catch { /* colonne déjà là */ }
@@ -504,7 +506,7 @@ async function apiAdmin(request, env, chemin, url) {
     const slug = await slugLibre(env, (slugifier(x.slug || titre) || 'galerie') + '-' + aleatoire(6));
     const le = maintenant();
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO galeries (id, slug, titre, client, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?)').bind(id, slug, titre, texte(x.client, 120), le, le),
+      env.DB.prepare('INSERT INTO galeries (id, slug, titre, client, jours_apres_livraison, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, slug, titre, texte(x.client, 120), joursValides(x.jours_apres_livraison), le, le),
       env.DB.prepare('INSERT INTO versions (id, galerie, nom, ordre, numero, cree_le) VALUES (?, ?, ?, 1, 1, ?)').bind(aleatoire(12), id, 'Version 1', le),
     ]);
     return json({ id, slug });
@@ -531,6 +533,7 @@ async function apiAdmin(request, env, chemin, url) {
       if (x.titre !== undefined && !champs.titre) champs.titre = 'Sans titre';
       if (x.message !== undefined) champs.message = texte(x.message, 3000);
       for (const k of ['choix_actifs', 'commentaires', 'telechargement', 'filigrane', 'anti_capture']) if (x[k] !== undefined) champs[k] = x[k] ? 1 : 0;
+      if (x.jours_apres_livraison !== undefined) champs.jours_apres_livraison = joursValides(x.jours_apres_livraison);
       if (x.objectif !== undefined) champs.objectif = Math.max(0, Math.min(100000, parseInt(x.objectif, 10) || 0));
       if (x.expire_le !== undefined) champs.expire_le = /^\d{4}-\d{2}-\d{2}$/.test(x.expire_le) ? x.expire_le : '';
       if (x.couverture !== undefined) champs.couverture = texte(x.couverture, 40);
@@ -579,14 +582,15 @@ async function apiAdmin(request, env, chemin, url) {
         reqs.push(env.DB.prepare(`UPDATE fichiers SET livre = 1 WHERE galerie = ? AND id IN (${lot.map(() => '?').join(',')})`).bind(g.id, ...lot));
       }
       reqs.push(env.DB.prepare('UPDATE versions SET terminee = 1 WHERE galerie = ?').bind(g.id));
-      const jours = Number(env.JOURS_APRES_LIVRAISON) || JOURS_APRES_LIVRAISON;
-      const fin = new Date(Date.now() + jours * 86400000).toISOString().slice(0, 10);
+      const jours = joursValides(g.jours_apres_livraison);
+      const fin = jours ? new Date(Date.now() + jours * 86400000).toISOString().slice(0, 10) : g.expire_le || '';
       reqs.push(env.DB.prepare('UPDATE galeries SET livree_le = ?, maj_le = ?, expire_le = ? WHERE id = ?').bind(maintenant(), maintenant(), fin, g.id));
       await env.DB.batch(reqs);
       return json({ ok: true });
     }
     if (c === 'rouvrir' && m === 'POST') {
-      await env.DB.prepare("UPDATE galeries SET livree_le = '', expire_le = '', maj_le = ? WHERE id = ?").bind(maintenant(), g.id).run();
+      // la date de fin posée par la livraison tombe ; une date choisie à la main (sans durée auto) reste
+      await env.DB.prepare(`UPDATE galeries SET livree_le = '', ${joursValides(g.jours_apres_livraison) ? "expire_le = ''," : ''} maj_le = ? WHERE id = ?`).bind(maintenant(), g.id).run();
       return json({ ok: true });
     }
     if (c === 'versions' && m === 'POST') {
