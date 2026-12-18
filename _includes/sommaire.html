@@ -55,7 +55,7 @@
     {%- if couv %}
     {%- assign apercu_video = "" -%}
     {%- if p.video_banniere and p.video_banniere != "" -%}{%- assign apercu_video = p.video_banniere | replace: ".mp4", "-apercu.mp4" -%}{%- assign existe = false -%}{%- for f in site.static_files -%}{%- if f.path == apercu_video -%}{%- assign existe = true -%}{%- break -%}{%- endif -%}{%- endfor -%}{%- unless existe -%}{%- assign apercu_video = p.video_banniere -%}{%- endunless -%}{%- endif %}
-  <div class="apercu-item" data-n="{{ forloop.index0 }}">{% include img-leger.html src=couv sizes="(max-width: 700px) 90vw, 36vw" %}<img src="{{ couv | relative_url }}"{{ srcset_attr }} alt="" loading="lazy">{% if apercu_video != "" %}<video data-src="{{ apercu_video | relative_url }}" muted loop playsinline preload="none"></video>{% endif %}</div>
+  <div class="apercu-item" data-n="{{ forloop.index0 }}">{% include img-leger.html src=couv sizes="(max-width: 700px) 90vw, (max-width: 1180px) and (orientation: portrait) 90vw, 36vw" %}<img src="{{ couv | relative_url }}"{{ srcset_attr }} alt="" loading="lazy">{% if apercu_video != "" %}<video data-src="{{ apercu_video | relative_url }}" muted loop playsinline preload="none"></video>{% endif %}</div>
     {%- endif -%}
   {%- endfor %}
 </div>

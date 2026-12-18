@@ -6,9 +6,14 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tel = matchMedia('(max-width: 760px)').matches;
+  // Téléphone pliant, tablette qu'on tourne, fenêtre partagée : la taille de l'écran peut changer en cours de visite,
+  // ces réglages sont donc relus à chaque changement (voir « L'écran change de forme » plus bas).
+  const mqTel = matchMedia('(max-width: 760px)');
+  // « pile » : la liste des travaux a sa photo en haut et les titres dessous (téléphone, tablette debout, pliant ouvert)
+  const mqPile = matchMedia('(max-width: 760px), (max-width: 1180px) and (orientation: portrait)');
   const souris = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const effets = !calme && !tel; // effets lourds (parallaxe, transitions d'images) : seulement sur ordi
+  let tel = mqTel.matches, pile = mqPile.matches;
+  let effets = !calme && !tel; // effets lourds (parallaxe, transitions d'images) : seulement sur ordi
   const transition = (fn, classe) => {
     if (!effets || !document.startViewTransition) { const r = fn(); return r && r.then ? (r.then(() => {}), null) : null; }
     if (classe) html.classList.add(classe);
@@ -19,6 +24,7 @@
 
   // ---------- Menu téléphone (rideau qui descend, liens qui arrivent un par un) ----------
   const bouton = $('.menu-bouton'), menu = $('#menu-tel');
+  let fermerMenu = () => {};
   if (bouton && menu) {
     let minuterie;
     const basculer = ouvrir => {
@@ -30,6 +36,7 @@
       else { menu.classList.remove('ouvert'); minuterie = setTimeout(() => { menu.hidden = true; }, calme ? 0 : 550); }
     };
     bouton.addEventListener('click', () => basculer(!menu.classList.contains('ouvert')));
+    fermerMenu = () => { if (menu.classList.contains('ouvert')) basculer(false); };
     menu.addEventListener('click', e => { if (e.target.closest('a') || e.target === menu) basculer(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('ouvert')) basculer(false); });
   }
@@ -103,13 +110,25 @@
   addEventListener('scroll', () => { if (!prevu) { prevu = true; requestAnimationFrame(auDefilement); } }, { passive: true });
   addEventListener('resize', () => requestAnimationFrame(auDefilement));
 
+  // ---------- L'écran change de forme (pliant qu'on ouvre ou ferme, tablette qu'on tourne) ----------
+  // On bascule entre mise en page téléphone et ordi sans recharger la page.
+  const changeForme = () => {
+    tel = mqTel.matches; pile = mqPile.matches; effets = !calme && !tel;
+    if (!tel) fermerMenu(); // le menu plein écran du téléphone n'existe pas sur grand écran
+    if (tel && entete) { entete.classList.remove('cachee'); html.classList.remove('entete-cachee'); }
+    requestAnimationFrame(auDefilement);
+  };
+  mqTel.addEventListener('change', changeForme);
+  mqPile.addEventListener('change', changeForme);
+
   // ---------- Bouton contact : il arrive en douceur une seule fois par visite ----------
   const btContact = $('.bc-bas');
   try { if (btContact && !sessionStorage.getItem('bouton-vu')) { btContact.classList.add('arrive'); sessionStorage.setItem('bouton-vu', '1'); } } catch (_) {}
 
   // ---------- Transitions (ordi) : la photo cliquée glisse jusqu'à la couverture de la page suivante ----------
-  if (effets) {
+  if (!calme) {
     addEventListener('click', e => {
+      if (!effets) return;
       const a = e.target.closest('.serie a, .fin-suivant');
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
       let img = $('.serie-vignette, .fin-vignette', a);
@@ -178,8 +197,8 @@
       const li = el.closest('.serie');
       return li && !li.hidden ? li : courant;
     };
-    if (souris && !tel) {
-      addEventListener('pointermove', e => { if (verrou && Math.hypot(e.clientX - mx, e.clientY - my) < 12) return; verrou = false; mx = e.clientX; my = e.clientY; const li = sousSouris(); if (li !== undefined) allumer(li); }, { passive: true });
+    if (souris) {
+      addEventListener('pointermove', e => { if (tel) return; if (verrou && Math.hypot(e.clientX - mx, e.clientY - my) < 12) return; verrou = false; mx = e.clientX; my = e.clientY; const li = sousSouris(); if (li !== undefined) allumer(li); }, { passive: true });
       document.documentElement.addEventListener('pointerleave', () => { mx = -1; });
     }
     allumerSerie = allumer;
@@ -191,12 +210,12 @@
       if (li !== undefined) return allumer(li);
       const visibles = series.filter(s => !s.hidden && !s.classList.contains('en-trop'));
       if (!visibles.length) return allumer(null);
-      if (tel && filtresEl) corps.style.setProperty('--filtres-h', filtresEl.offsetHeight + 'px');
+      if (pile && filtresEl) corps.style.setProperty('--filtres-h', filtresEl.offsetHeight + 'px');
       const h = innerHeight, rc = corps.getBoundingClientRect();
       // liste sortie de l'écran : plus rien d'allumé, le fond redevient blanc
       if (rc.bottom < h * .25 || rc.top > h * .8) return allumer(null);
-      if (tel) {
-        // Téléphone : la ligne de lecture est fixe, juste sous la photo collée en haut. Le projet allumé
+      if (pile) {
+        // Téléphone / tablette debout : la ligne de lecture est fixe, juste sous la photo collée en haut. Le projet allumé
         // est celui qui passe sous cette ligne, au rythme exact du doigt (sans accélération en fin de liste).
         const ligne = (parseFloat(getComputedStyle(apercu).top) || 0) + apercu.offsetHeight + 8;
         const dernier = visibles[visibles.length - 1];
@@ -233,7 +252,7 @@
     if (!nouveaux.length || !corps.classList.contains('au-defilement')) return;
     verrou = true; allumerSerie(nouveaux[0]);
     // Téléphone : on amène ce projet juste sous la photo, là où la sélection se fait en défilant
-    if (tel) {
+    if (pile) {
       const apercu = $('.apercu', corps);
       const ligne = (parseFloat(getComputedStyle(apercu).top) || 0) + apercu.offsetHeight + 8;
       scrollBy({ top: nouveaux[0].getBoundingClientRect().top - ligne + 2, behavior: calme ? 'auto' : 'smooth' });
