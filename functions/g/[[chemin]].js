@@ -13,7 +13,7 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '13';
+const VERSION_FRONT = '14';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -598,10 +598,10 @@ async function apiAdmin(request, env, chemin, url) {
       // type « partie » : nouvelle partie qui démarre en v1, le reste ne bouge pas
       const x = await corps(request);
       const partie = texte(x.partie, 60);
-      if (x.type === 'partie' && !partie) throw new Erreur(400, 'Donnez un nom au dossier.');
+      if (x.type === 'partie' && !partie) throw new Erreur(400, 'Donnez un nom à l’album.');
       const max = await env.DB.prepare('SELECT COALESCE(MAX(ordre), 0) AS n FROM versions WHERE galerie = ?').bind(g.id).first();
       const dans = await env.DB.prepare('SELECT COALESCE(MAX(numero), 0) AS n, COUNT(*) AS nb FROM versions WHERE galerie = ? AND partie = ?').bind(g.id, partie).first();
-      if (x.type === 'partie' && dans.nb) throw new Erreur(400, `Le dossier « ${partie} » existe déjà : ajoutez-lui plutôt une version.`);
+      if (x.type === 'partie' && dans.nb) throw new Erreur(400, `L’album « ${partie} » existe déjà : ajoutez-lui plutôt une version.`);
       const numero = Math.max(dans.n, dans.nb) + 1;
       const id = aleatoire(12);
       const reqs = [env.DB.prepare('INSERT INTO versions (id, galerie, nom, ordre, partie, numero, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?)')
@@ -643,7 +643,7 @@ async function apiAdmin(request, env, chemin, url) {
         const nouveau = texte(x.partie, 60);
         const groupe = await env.DB.prepare('SELECT id, numero FROM versions WHERE galerie = ? AND partie = ? ORDER BY ordre').bind(v.galerie, v.partie || '').all();
         const deja = nouveau === (v.partie || '') ? null : await env.DB.prepare('SELECT COUNT(*) AS n FROM versions WHERE galerie = ? AND partie = ?').bind(v.galerie, nouveau).first();
-        if (deja && deja.n) throw new Erreur(400, `Le dossier « ${nouveau || 'sans nom'} » existe déjà.`);
+        if (deja && deja.n) throw new Erreur(400, `L’album « ${nouveau || 'sans nom'} » existe déjà.`);
         await env.DB.batch(groupe.results.map((r, k) => {
           const n = r.numero || k + 1;
           return env.DB.prepare('UPDATE versions SET partie = ?, numero = ?, nom = ? WHERE id = ?').bind(nouveau, n, nomVersion(nouveau, n), r.id);
