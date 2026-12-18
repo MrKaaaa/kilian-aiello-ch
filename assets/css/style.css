@@ -505,17 +505,18 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
 @media (min-width: 761px) and (max-width: 1180px) and (orientation: portrait) {
   .au-defilement { display: flex; flex-direction: column-reverse; gap: 0; }
   .au-defilement .apercu {
-    position: sticky; top: calc(var(--entete-h) + var(--filtres-h, 56px)); z-index: 4; height: 42vh;
-    background: var(--papier); margin: 0 calc(var(--marge) * -1); padding: 6px var(--marge) 20px;
+    position: sticky; top: calc(var(--entete-h) + var(--filtres-h, 56px)); z-index: 4; height: 32vh;
+    background: var(--papier); margin: 0 calc(var(--marge) * -1); padding: 6px var(--marge) 12px;
     transition: top .5s var(--doux);
   }
   html.entete-cachee .au-defilement .apercu { top: var(--filtres-h, 56px); }
-  .au-defilement .apercu-item { inset: 6px var(--marge) 20px; justify-content: flex-end; }
-  .au-defilement .apercu::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 50px; background: linear-gradient(var(--papier) 20%, color-mix(in srgb, var(--papier) 0%, transparent)); pointer-events: none; }
+  .au-defilement .apercu-item { inset: 6px var(--marge) 12px; justify-content: flex-end; }
+  .au-defilement .apercu::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: linear-gradient(var(--papier) 20%, color-mix(in srgb, var(--papier) 0%, transparent)); pointer-events: none; }
   .filtres::after { display: none; }
-  .au-defilement .liste-series { padding: 14px 0 8vh; }
+  .au-defilement .liste-series { padding: 16px 0 8vh; }
+  .sommaire:has(.au-defilement) .filtres { margin-bottom: 8px; }
   .au-defilement .serie { margin-bottom: 10px; }
-  .au-defilement .serie-titre { font-size: clamp(36px, 5.6vw, 64px); }
+  .au-defilement .serie-titre { font-size: clamp(32px, 4.8vw, 56px); }
   .au-defilement .serie.allume .serie-titre { transform: none; }
   .rub-intro { grid-template-columns: 1fr; gap: 14px; }
   /* séries : photos horizontales presque pleine largeur, deux verticales côte à côte qui remplissent la largeur */
