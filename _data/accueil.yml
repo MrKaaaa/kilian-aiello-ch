@@ -1,12 +1,13 @@
 image_couverture: /assets/projets/eclipse/eclipse-07.jpg
-video: ""
 video_sur_telephone: false
-intro: "Photographe et vidéaste à Lausanne. Je fais des images de gens, de musique et de fêtes, *au flash et en couleur.*"
+intro: >-
+  Photographe et vidéaste à Lausanne. Je fais des images de gens, de musique et
+  de fêtes, *au flash et en couleur.*
+titre_travaux: Travaux
+limite_projets: 8
+liste_au_defilement: true
 apropos: >-
   Je photographie les gens comme ils sont, au flash et en couleur. Séries,
   concerts, mariages et clips, depuis Lausanne. *Photo, réalisation, cadrage,
   montage et étalonnage.*
 lien_contact: Me contacter →
-titre_travaux: Travaux
-limite_projets: 8
-liste_au_defilement: true
