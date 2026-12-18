@@ -139,15 +139,16 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 }
 
 /* ---------- Visionneuse ---------- */
-.g-vision { position: fixed; inset: 0; z-index: 50; background: #0e0e0e; color: #fff; display: grid; grid-template-rows: auto 1fr auto; animation: g-apparait .25s ease both; touch-action: none; user-select: none; -webkit-user-select: none; }
+.g-vision { position: fixed; inset: 0; z-index: 50; background: #0e0e0e; color: #fff; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; animation: g-apparait .25s ease both; touch-action: none; user-select: none; -webkit-user-select: none; }
 @keyframes g-apparait { from { opacity: 0; } }
-.g-v-haut { display: flex; align-items: center; gap: 14px; padding: 12px var(--marge); padding-top: max(12px, env(safe-area-inset-top)); font-size: 14px; font-weight: 650; }
-.g-v-haut .compteur { font-variant-numeric: tabular-nums; }
+.g-v-haut { min-width: 0; display: flex; align-items: center; gap: 14px; padding: 12px var(--marge); padding-top: max(12px, env(safe-area-inset-top)); font-size: 14px; font-weight: 650; }
+.g-v-haut .compteur { font-variant-numeric: tabular-nums; flex: 0 0 auto; }
+.g-v-haut .g-v-btn { flex: 0 0 auto; }
 .g-v-haut .nom { color: #9a9a9a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
 .g-v-btn { height: 38px; min-width: 38px; padding: 0 12px; border-radius: 999px; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 650; font-size: 14px; background: rgba(255,255,255,.08); transition: background .2s; text-decoration: none; }
 .g-v-btn:hover { background: rgba(255,255,255,.18); }
 .g-v-btn.actif { background: #fff; color: #111; }
-.g-v-scene { position: relative; overflow: hidden; display: grid; place-items: center; }
+.g-v-scene { min-width: 0; min-height: 0; position: relative; overflow: hidden; display: grid; place-items: center; }
 .g-v-cadre { position: relative; max-width: 100%; max-height: 100%; display: grid; place-items: center; }
 .g-v-cadre img, .g-v-cadre video { max-width: calc(100vw - 2 * var(--marge) - 120px); max-height: calc(100svh - 190px); width: auto; height: auto; object-fit: contain; pointer-events: none; -webkit-touch-callout: none; transition: opacity .25s; }
 .g-v-cadre video { pointer-events: auto; background: #000; }
@@ -160,13 +161,14 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .g-v-fleche.prec { left: var(--marge); }
 .g-v-fleche.suiv { right: var(--marge); }
 @media (max-width: 760px) { .g-v-fleche { display: none; } }
-.g-v-bas { display: grid; gap: 10px; justify-items: center; padding: 12px var(--marge); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.g-v-bas { min-width: 0; display: grid; gap: 10px; justify-items: center; padding: 12px var(--marge); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 .g-choix { display: flex; gap: 10px; width: min(560px, 100%); }
-.g-choix button { flex: 1; height: 54px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.22); color: #fff; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .2s, border-color .2s, transform .12s; }
+.g-choix button { flex: 1 1 0; min-width: 0; height: 54px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.22); color: #fff; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .2s, border-color .2s, transform .12s; }
 .g-choix button:active { transform: scale(.96); }
 .g-choix button .ico { font-size: 18px; }
 .g-choix button kbd { font: inherit; font-size: 11px; opacity: .45; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
 @media (hover: none) { .g-choix button kbd { display: none; } }
+@media (max-width: 420px) { .g-choix { gap: 8px; } .g-choix button { font-size: 14px; gap: 6px; } }
 .g-choix button.non:hover { border-color: var(--non); }
 .g-choix button.peut:hover { border-color: var(--peut); }
 .g-choix button.oui:hover { border-color: var(--oui); }
