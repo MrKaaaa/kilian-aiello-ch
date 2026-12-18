@@ -9,7 +9,7 @@ Un outil caché dans le site pour envoyer des photos et vidéos à un client ave
 
 Le dépôt GitHub est public : tout ce qui s'y trouve peut être vu par n'importe qui. Les photos des clients vont donc dans un **stockage privé Cloudflare R2** (comme un disque dur en ligne fermé à clé) et les infos (galeries, choix, commentaires) dans une **petite base Cloudflare D1**. Rien n'est public : chaque image passe par le serveur, qui vérifie le lien, le mot de passe et une clé temporaire (un lien d'image copié ne marche que quelques heures).
 
-**Coût** : 0 CHF tant que vous restez sous 10 Go de fichiers stockés (environ 4 000 photos en pleine qualité, ou 20 000 si vous ne gardez que les aperçus). Au-delà : environ 0,02 $ par Go et par mois. Supprimez les vieilles galeries pour rester dans le gratuit (la jauge est en haut de l'admin).
+**Coût** : 0 CHF tant que vous restez sous 10 Go de fichiers stockés (environ 4 000 photos en pleine qualité, ou 20 000 si vous ne gardez que les aperçus). **Garde-fou anti-frais** : l'outil refuse tout nouvel envoi dès que le stockage atteint 9,5 Go (message « Stockage plein »). Il suffit alors de supprimer une ancienne galerie. Le reste est aussi bloqué gratuitement par Cloudflare (pages et base : au-delà des quotas gratuits, ça s'arrête au lieu d'être facturé). Seul cas théorique de frais : plus d'un million d'envois de fichiers dans le même mois, hors de portée en pratique. Pour une sécurité de plus, activez une alerte de facturation dans Cloudflare (Manage Account › Billing › Notifications).
 
 ## Installation (une seule fois, ~5 minutes, sur dash.cloudflare.com)
 

@@ -20,6 +20,9 @@ const DUREE_SESSION_CLIENT = 30 * 86400;
 const DUREE_SESSION_ADMIN = 30 * 86400;
 const ESSAIS_MAX = 8; // mauvais mots de passe tolérés…
 const ESSAIS_FENETRE = 15 * 60; // …par quart d'heure et par adresse IP
+// Garde-fou : on refuse tout nouvel envoi au-delà de cette taille, pour rester dans les 10 Go gratuits de R2.
+// Modifiable avec la variable LIMITE_STOCKAGE_GO (par ex. 9.5).
+const LIMITE_STOCKAGE_GO = 9.5;
 const STATUTS = new Set(['', 'oui', 'peut', 'non']);
 // Web3Forms (même clé que le formulaire de contact, _data/fixe.yml) pour prévenir Kilian
 // quand un client envoie sa sélection. Peut être remplacée par la variable WEB3FORMS_CLE.
@@ -514,11 +517,18 @@ async function apiAdmin(request, env, chemin, url) {
       const v = await env.DB.prepare('SELECT id FROM versions WHERE id = ? AND galerie = ?').bind(String(x.version || ''), g.id).first();
       if (!v) throw new Erreur(404, 'Version introuvable');
       const type = x.type === 'video' ? 'video' : 'photo';
+      const taille = parseInt(x.taille, 10) || 0;
+      const limite = (Number(env.LIMITE_STOCKAGE_GO) || LIMITE_STOCKAGE_GO) * 1e9;
+      const occupe = (await env.DB.prepare('SELECT COALESCE(SUM(CASE WHEN pret = 1 THEN taille * original + taille_apercu ELSE taille END), 0) AS n FROM fichiers').first()).n;
+      const prevu = (type === 'video' || x.garder !== false ? taille : 0) + 3e6;
+      if (occupe + prevu > limite) {
+        throw new Erreur(507, `Stockage plein (${(occupe / 1e9).toFixed(1).replace('.', ',')} Go sur ${(limite / 1e9).toFixed(1).replace('.', ',')} Go) : supprimez une ancienne galerie pour rester gratuit.`);
+      }
       const id = aleatoire(14);
       await env.DB.prepare(`INSERT INTO fichiers (id, galerie, version, nom, type, ext, mime, largeur, hauteur, duree, taille, cree_le)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
         id, g.id, v.id, texte(x.nom, 200) || 'fichier', type, texte(x.ext, 10).toLowerCase(), texte(x.mime, 80),
-        parseInt(x.largeur, 10) || 0, parseInt(x.hauteur, 10) || 0, Number(x.duree) || 0, parseInt(x.taille, 10) || 0, maintenant(),
+        parseInt(x.largeur, 10) || 0, parseInt(x.hauteur, 10) || 0, Number(x.duree) || 0, taille, maintenant(),
       ).run();
       return json({ id });
     }

@@ -100,7 +100,7 @@
       <header class="a-entete"><h1>Galeries clients</h1>
         <div class="g-actions"><button class="g-btn petit" data-a="deconnexion">Déconnexion</button><button class="g-btn plein petit" data-a="nouvelle">+ Nouvelle galerie</button></div></header>
       <div class="a-page">
-        <div class="a-stockage"><span>Stockage : ${octets(total)} sur ${octets(GRATUIT)} gratuits</span><div class="g-barre-dl"><i style="width:${Math.min(100, total / GRATUIT * 100)}%"></i></div></div>
+        <div class="a-stockage"><span>Stockage : ${octets(total)} sur ${octets(GRATUIT)} gratuits · les envois s’arrêtent tout seuls à 9,5 Go, jamais de frais</span><div class="g-barre-dl"><i style="width:${Math.min(100, total / GRATUIT * 100)}%"></i></div></div>
         ${galeries.length ? `<div class="a-liste">${galeries.map(carte).join('')}</div>`
           : '<div class="a-carte" style="text-align:center;padding:60px 20px"><h2 style="justify-content:center">Aucune galerie pour le moment</h2><p style="color:var(--gris)">Créez-en une, glissez vos photos, envoyez le lien.</p><div><button class="g-btn plein" data-a="nouvelle">+ Nouvelle galerie</button></div></div>'}
       </div>`;
@@ -362,9 +362,10 @@
     maj(0, 'préparation');
     const prep = video ? await preparerVideo(fichier) : await preparerPhoto(fichier);
     const ext = (fichier.name.split('.').pop() || '').toLowerCase();
+    const garder = video || garderOriginal;
     const { id } = await api(`/galeries/${gid}/fichiers`, {
       method: 'POST',
-      body: { version, nom: fichier.name, type: video ? 'video' : 'photo', ext, mime: fichier.type, largeur: prep.largeur, hauteur: prep.hauteur, duree: prep.duree || 0, taille: fichier.size },
+      body: { version, nom: fichier.name, type: video ? 'video' : 'photo', ext, mime: fichier.type, largeur: prep.largeur, hauteur: prep.hauteur, duree: prep.duree || 0, taille: fichier.size, garder },
     });
     const avecOriginal = video || garderOriginal;
     const total = prep.mini.size + prep.apercu.size + (avecOriginal ? fichier.size : 0);
