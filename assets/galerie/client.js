@@ -6,7 +6,16 @@
   const app = document.getElementById('app');
   const tactile = matchMedia('(hover: none)').matches;
   const LIBELLES = { oui: 'Validée', peut: 'Peut-être', non: 'Refusée' };
-  const ICONES = { oui: '✓', peut: '?', non: '✕' };
+  const ICO = {
+    oui: '<path d="M5 12.6l4.3 4.3L19 7.2"/>',
+    peut: '<path d="M8.3 8.6a3.8 3.8 0 1 1 5.6 3.35c-1.2.65-1.9 1.45-1.9 2.75v.35"/><path d="M12 19.2h.01"/>',
+    gauche: '<path d="M19 12H5.5M11 5.8L4.8 12l6.2 6.2"/>',
+    droite: '<path d="M5 12h13.5M13 5.8l6.2 6.2-6.2 6.2"/>',
+    note: '<path d="M5 19.2h4L19 9.2a2.83 2.83 0 0 0-4-4L5 15.2z"/><path d="M13.5 6.7l4 4"/>',
+    fermer: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
+    non: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
+  };
+  const ico = (k) => (ICO[k] ? `<svg class="g-ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>` : '');
 
   const E = {
     data: null, choix: new Map(), version: null, filtre: 'tout',
@@ -24,6 +33,7 @@
   const pluriel = (n, mot) => n + ' ' + mot + (n > 1 ? 's' : '');
 
   function toast(texte) {
+    document.querySelectorAll('.g-toast').forEach((x) => x.remove());
     const t = document.createElement('div');
     t.className = 'g-toast';
     t.textContent = texte;
@@ -51,30 +61,44 @@
     } catch (e) {
       app.classList.remove('g-chargement');
       if (e.status === 401) return porte(e.data?.titre);
-      return vide(e.status === 410 ? 'Galerie expirée' : 'Galerie introuvable', e.message);
+      if (e.status === 410) {
+        const date = e.data?.expire_le ? new Date(e.data.expire_le + 'T12:00').toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+        return vide('Galerie expirée', `Cette galerie était disponible${date ? ' jusqu’au ' + date : ''}. Les photos ne sont plus en ligne : écrivez-moi si vous avez besoin de quelque chose.`, e.data?.contact);
+      }
+      return vide('Galerie introuvable', e.message);
     }
     app.classList.remove('g-chargement');
     E.data.fichiers.sort(trier);
     // Projet livré : une seule liste, les fichiers livrés, téléchargeables, sans filigrane ni choix
     E.livree = !!E.data.galerie.livree_le;
     if (E.livree) {
-      E.data.versions = [{ id: 'livraison', nom: 'Livraison', terminee: 1 }];
-      E.data.fichiers.forEach((f) => { f.version = 'livraison'; });
-      Object.assign(E.data.galerie, { choix_actifs: 0, commentaires: 0, filigrane: 0, anti_capture: 0, telechargement: 1 });
+      // Les parties livrées restent séparées (onglets + un dossier par partie dans le zip)
+      if (!E.data.versions.length) E.data.versions = [{ id: 'livraison', nom: 'Livraison' }];
+      const noms = new Map(E.data.versions.map((v) => [v.id, v.nom]));
+      E.data.fichiers.forEach((f) => { if (!noms.has(f.version)) f.version = E.data.versions[0].id; });
+      E.data.versions.forEach((v) => { v.terminee = 1; });
+      // Une seule version livrée d'une partie : l'onglet dit juste « Ambiance », pas « Ambiance v2 »
+      E.data.versions.forEach((v) => { if (v.partie && E.data.versions.filter((x) => x.partie === v.partie).length === 1) v.nom = v.partie; });
+      Object.assign(E.data.galerie, { choix_actifs: 0, commentaires: 0, filigrane: 0, telechargement: 1 });
     }
     E.choix = new Map(E.data.choix.map((c) => [c.fichier, c]));
+    // Les versions d'une même partie restent côte à côte (Ambiance v1, v2 · Concert v1, v2)
+    const premier = new Map();
+    E.data.versions.forEach((v) => { const p = v.partie || ''; if (!premier.has(p) || v.ordre < premier.get(p)) premier.set(p, v.ordre); });
+    E.data.versions.sort((a, b) => (premier.get(a.partie || '') ?? 0) - (premier.get(b.partie || '') ?? 0) || a.ordre - b.ordre);
     const versions = E.data.versions;
     const memo = sessionStorage.getItem('ka-v-' + E.data.galerie.id);
-    const ouv = versions.filter((v) => !v.terminee);
-    E.version = versions.find((v) => v.id === memo)?.id || (ouv[ouv.length - 1] || versions[versions.length - 1])?.id;
+    const pleine = (v) => E.data.fichiers.some((f) => f.version === v.id);
+    const ouv = versions.filter((v) => !v.terminee && pleine(v));
+    E.version = versions.find((v) => v.id === memo)?.id || (ouv[ouv.length - 1] || versions.filter(pleine).pop() || versions[versions.length - 1])?.id;
     document.title = E.data.galerie.titre + ' · Kilian Aiello';
-    if (E.data.galerie.anti_capture) protection();
+    if (!E.livree) protection();
     if (E.data.galerie.filigrane) filigrane(E.data.galerie.filigrane_texte || 'APERÇU · KILIAN AIELLO');
     rendre();
   }
 
-  function vide(titre, texte) {
-    app.innerHTML = `<main class="g-vide"><h1>${esc(titre)}</h1><p>${esc(texte)}</p></main><p class="g-signature">Kilian Aiello</p>`;
+  function vide(titre, texte, contact) {
+    app.innerHTML = `<main class="g-vide"><h1>${esc(titre)}</h1><p>${esc(texte)}</p>${contact ? `<p><a class="g-btn plein" href="mailto:${esc(contact)}?subject=${encodeURIComponent('Galerie expirée')}">Écrire à Kilian</a></p>` : ''}</main><p class="g-signature">Kilian Aiello</p>`;
   }
 
   function porte(titre) {
@@ -126,14 +150,16 @@
   function rendre() {
     const g = E.data.galerie;
     const fs = fichiersVersion();
-    const couv = E.data.fichiers.find((f) => f.id === g.couverture) || fs.find((f) => f.type === 'photo') || fs[0];
+    const couv = E.data.fichiers.find((f) => f.id === g.couverture) || fs.find((f) => f.type === 'photo') || E.data.fichiers.find((f) => f.type === 'photo') || E.data.fichiers[0];
     const versions = E.data.versions;
     const sousTitre = [g.client, g.date_shooting].filter(Boolean).join(' · ');
     const telechargeable = g.telechargement && fs.some((f) => f.original);
     const actif = peutChoisir();
     const ancienne = g.choix_actifs && !actif;
-    const tailleTotale = fs.reduce((t, f) => t + (f.original ? f.taille || 0 : 0), 0);
-    const texteIntro = E.livree ? 'En pleine qualité, validées de mon côté. Téléchargez tout d’un coup, ou une par une en les ouvrant. Ce lien reste valable : vous pouvez revenir quand vous voulez.' : g.message || (g.choix_actifs
+    const tousLivres = E.livree ? E.data.fichiers.filter((f) => f.original) : [];
+    const tailleTotale = tousLivres.reduce((t, f) => t + (f.taille || 0), 0);
+    const finLe = E.livree && g.expire_le ? new Date(g.expire_le + 'T12:00').toLocaleDateString('fr-CH', { day: 'numeric', month: 'long' }) : '';
+    const texteIntro = E.livree ? `En pleine qualité, validées de mon côté. Téléchargez tout d’un coup, ou une par une en les ouvrant.${finLe ? ` Ce lien reste disponible jusqu’au ${finLe} : pensez à tout télécharger avant.` : ''}` : g.message || (g.choix_actifs
       ? 'Voici vos photos. Validez celles que vous aimez, refusez les autres, puis envoyez-moi votre sélection : je m’occupe du reste.'
       : 'Voici vos photos. Bonne découverte !');
 
@@ -146,7 +172,7 @@
       <div class="g-barre" id="photos">
         <div class="g-barre-in">
           <span class="g-nom">${esc(g.titre)}</span>
-          <nav class="g-onglets" aria-label="Filtrer"></nav>
+          <nav class="g-onglets" aria-label="Filtrer" ${E.livree ? 'hidden' : ''}></nav>
           <div class="g-actions">
             <span class="g-progression"></span>
             ${telechargeable ? '<button class="g-btn petit g-dl-haut" data-action="telecharger">Télécharger</button>' : ''}
@@ -157,14 +183,15 @@
           `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" data-version="${v.id}">${esc(v.nom)}${v.terminee && g.choix_actifs ? ' <span class="n">✓ terminée</span>' : ''}</button>`).join('')}</div>` : ''}
       </div>
       ${ancienne ? (() => {
-        const cible = ouvertes()[ouvertes().length - 1];
+        const meme = ouvertes().filter((v) => (v.partie || '') === (versionActuelle().partie || ''));
+        const cible = (meme.length ? meme : ouvertes()).slice(-1)[0];
         return `<div class="g-ancienne"><span><b>${esc(versionActuelle().nom)} : terminée.</b> Vous pouvez la regarder, mais plus la modifier${cible ? `. Les choix se font dans « ${esc(cible.nom)} »` : ''}.</span>${cible ? `<button class="g-btn petit plein" data-version="${cible.id}">Aller à « ${esc(cible.nom)} »</button>` : ''}</div>`;
       })() : ''}
       <section class="g-intro">
         <h2>${E.livree ? 'Vos photos sont prêtes' : g.client ? 'Bonjour ' + esc(g.client) : 'Vos photos'}</h2>
         <p class="texte">${esc(texteIntro)}</p>
-        ${E.livree && telechargeable ? `<p class="g-livraison"><button class="g-btn plein grand" data-action="telecharger">↓ Tout télécharger · ${pluriel(fs.filter((f) => f.original).length, 'fichier')}${tailleTotale ? ' · ' + (tailleTotale > 1e9 ? (tailleTotale / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.round(tailleTotale / 1e6) + ' Mo') : ''}</button></p>` : ''}
-        ${actif ? `<p class="g-aide"><span>✓ Valider · ? Peut-être · ✕ Refuser</span>
+        ${E.livree && tousLivres.length ? `<p class="g-livraison"><button class="g-btn plein grand" data-action="telecharger">↓ Tout télécharger · ${pluriel(tousLivres.length, 'fichier')}${tailleTotale ? ' · ' + (tailleTotale > 1e9 ? (tailleTotale / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.round(tailleTotale / 1e6) + ' Mo') : ''}</button></p>` : ''}
+        ${actif ? `<p class="g-aide"><span class="g-legende"><span style="color:var(--oui)">${ico('oui')}</span>Valider <span style="color:var(--peut)">${ico('peut')}</span>Peut-être <span style="color:var(--non)">${ico('non')}</span>Refuser</span>
           <span>${tactile ? 'Touchez une photo pour l’ouvrir, glissez pour passer à la suivante.' : 'Survolez une photo pour choisir vite, cliquez pour l’agrandir.'}</span>
           <span class="clavier">Clavier : <kbd>←</kbd> <kbd>→</kbd> naviguer · <kbd>V</kbd> valider · <kbd>P</kbd> peut-être · <kbd>X</kbd> refuser</span></p>` : ''}
       </section>
@@ -188,7 +215,7 @@
       ? [['tout', 'Toutes'], ['oui', 'Validées', 'var(--oui)'], ['peut', 'Peut-être', 'var(--peut)'], ['non', 'Refusées', 'var(--non)'], ['rien', 'Sans avis']]
       : [['tout', 'Toutes']];
     nav.innerHTML = items.map(([k, nom, couleur]) =>
-      `<button class="g-onglet${E.filtre === k ? ' actif' : ''}" data-filtre="${k}">${couleur ? `<i class="pastille" style="background:${couleur}"></i>` : ''}${nom} <span class="n">${c[k]}</span></button>`).join('');
+      `<button class="g-onglet${E.filtre === k ? ' actif' : ''}" data-filtre="${k}">${couleur ? `<span class="g-ico-filtre" style="color:${couleur}">${ico(k)}</span>` : ''}${nom} <span class="n">${c[k]}</span></button>`).join('');
     const v = E.data.versions.find((x) => x.id === E.version);
     let prog = '';
     if (g.choix_actifs && !peutChoisir()) {
@@ -228,12 +255,12 @@
       el.innerHTML = `<img alt="" loading="lazy" decoding="async" draggable="false" src="${url(f, 'mini')}">
         ${g.filigrane ? '<i class="g-filigrane"></i>' : ''}
         ${f.type === 'video' ? `<span class="g-duree">▶ ${duree(f.duree)}</span>` : ''}
-        ${E.choix.get(f.id)?.commentaire ? '<span class="g-note" title="Commentaire">✎</span>' : ''}
-        <span class="g-badge">${ICONES[statut(f)] || ''}</span>
+        ${E.choix.get(f.id)?.commentaire ? `<span class="g-note" title="Commentaire">${ico('note')}</span>` : ''}
+        <span class="g-badge">${ico(statut(f))}</span>
         ${peutChoisir() ? `<span class="g-rapide">
-          <button type="button" class="non${statut(f) === 'non' ? ' actif' : ''}" data-choix="non" title="Refuser (X)">✕</button>
-          <button type="button" class="peut${statut(f) === 'peut' ? ' actif' : ''}" data-choix="peut" title="Peut-être (P)">?</button>
-          <button type="button" class="oui${statut(f) === 'oui' ? ' actif' : ''}" data-choix="oui" title="Valider (V)">✓</button></span>` : ''}`;
+          <button type="button" class="non${statut(f) === 'non' ? ' actif' : ''}" data-choix="non" title="Refuser (X)" aria-label="Refuser">${ico('non')}</button>
+          <button type="button" class="peut${statut(f) === 'peut' ? ' actif' : ''}" data-choix="peut" title="Peut-être (P)" aria-label="Peut-être">${ico('peut')}</button>
+          <button type="button" class="oui${statut(f) === 'oui' ? ' actif' : ''}" data-choix="oui" title="Valider (V)" aria-label="Valider">${ico('oui')}</button></span>` : ''}`;
       const img = el.firstElementChild;
       img.onload = () => img.classList.add('ok');
       frag.appendChild(el);
@@ -246,11 +273,11 @@
     if (!el) return;
     const s = statut(f);
     el.className = 'g-case ' + s;
-    $('.g-badge', el).textContent = ICONES[s] || '';
+    $('.g-badge', el).innerHTML = ico(s);
     el.querySelectorAll('.g-rapide button').forEach((b) => b.classList.toggle('actif', b.dataset.choix === s));
     const note = $('.g-note', el);
     const com = E.choix.get(f.id)?.commentaire;
-    if (com && !note) $('.g-badge', el).insertAdjacentHTML('beforebegin', '<span class="g-note" title="Commentaire">✎</span>');
+    if (com && !note) $('.g-badge', el).insertAdjacentHTML('beforebegin', `<span class="g-note" title="Commentaire">${ico('note')}</span>`);
     if (!com && note) note.remove();
   }
 
@@ -314,20 +341,20 @@
     v.innerHTML = `
       <div class="g-v-haut">
         <span class="compteur"></span><span class="nom"></span>
-        ${g.commentaires && peutChoisir() ? '<button class="g-v-btn" data-v="commenter" title="Commentaire (C)">✎ <span class="lib">Commenter</span></button>' : ''}
+        ${g.commentaires && peutChoisir() ? `<button class="g-v-btn" data-v="commenter" title="Commentaire (C)">${ico('note')} <span class="lib">Commenter</span></button>` : ''}
         ${g.telechargement ? '<a class="g-v-btn" data-v="dl" title="Télécharger en pleine qualité">↓</a>' : ''}
-        <button class="g-v-btn" data-v="fermer" title="Fermer (Échap)" aria-label="Fermer">✕</button>
+        <button class="g-v-btn" data-v="fermer" title="Fermer (Échap)" aria-label="Fermer">${ico('fermer')}</button>
       </div>
       <div class="g-v-scene">
         <div class="g-v-cadre"></div>
-        <button class="g-v-fleche prec" data-v="prec" aria-label="Précédente">←</button>
-        <button class="g-v-fleche suiv" data-v="suiv" aria-label="Suivante">→</button>
+        <button class="g-v-fleche prec" data-v="prec" aria-label="Précédente">${ico('gauche')}</button>
+        <button class="g-v-fleche suiv" data-v="suiv" aria-label="Suivante">${ico('droite')}</button>
       </div>
       ${peutChoisir() ? `<div class="g-v-bas">
         <div class="g-choix">
-          <button class="non" data-c="non"><span class="ico">✕</span> Refuser <kbd>X</kbd></button>
-          <button class="peut" data-c="peut"><span class="ico">?</span> Peut-être <kbd>P</kbd></button>
-          <button class="oui" data-c="oui"><span class="ico">✓</span> Valider <kbd>V</kbd></button>
+          <button class="non" data-c="non">${ico('non')} Refuser <kbd>X</kbd></button>
+          <button class="peut" data-c="peut">${ico('peut')} Peut-être <kbd>P</kbd></button>
+          <button class="oui" data-c="oui">${ico('oui')} Valider <kbd>V</kbd></button>
         </div>
         <div class="g-v-options"><label><input type="checkbox" data-v="avance" ${E.avance ? 'checked' : ''}> Passer à la suivante après un choix</label></div>
       </div>` : '<div class="g-v-bas"></div>'}`;
@@ -406,7 +433,7 @@
     if (nouveau) {
       const flash = document.createElement('div');
       flash.className = 'g-flash';
-      flash.innerHTML = `<span style="background:var(--${nouveau})">${ICONES[nouveau]}</span>`;
+      flash.innerHTML = `<span style="background:var(--${nouveau})">${ico(nouveau)}</span>`;
       $('.g-v-scene', E.vision.el).appendChild(flash);
       setTimeout(() => flash.remove(), 600);
     }
@@ -579,10 +606,12 @@
   function fenetreTelechargement() {
     const fs = fichiersVersion().filter((f) => f.original);
     if (E.livree) {
-      const m = modale(`<h3>Télécharger</h3><p>${pluriel(fs.length, 'fichier')} en pleine qualité, réunis dans un dossier .zip.</p>
+      const tous = E.data.fichiers.filter((f) => f.original);
+      const parties = new Set(tous.map((f) => f.version)).size;
+      const m = modale(`<h3>Télécharger</h3><p>${pluriel(tous.length, 'fichier')} en pleine qualité, réunis dans un dossier .zip${parties > 1 ? `, rangés en ${parties} dossiers` : ''}.</p>
         <div class="g-barre-dl" hidden><i></i></div><p class="etat" hidden></p>
         <div class="boutons"><button class="g-btn petit" data-fermer>Fermer</button></div>`);
-      telechargerLot(fs, m);
+      telechargerLot(tous, m);
       return;
     }
     const oui = fs.filter((f) => statut(f) === 'oui');
@@ -621,6 +650,12 @@
       etat.textContent = 'Terminé.';
       return;
     }
+    // Un dossier par partie (Ambiance, Concert…), ou par version si une partie en a plusieurs livrées
+    const livreesParPartie = new Map();
+    E.data.versions.forEach((v) => { if (v.partie && liste.some((f) => f.version === v.id)) livreesParPartie.set(v.partie, (livreesParPartie.get(v.partie) || 0) + 1); });
+    const nomsV = new Map(E.data.versions.map((v) => [v.id, v.partie && livreesParPartie.get(v.partie) === 1 ? v.partie : v.nom]));
+    const dossier = (f) => (nomsV.get(f.version) || 'Photos').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Photos';
+    const dossiers = new Set(liste.map((f) => f.version)).size > 1;
     try {
       const zip = new Zip();
       let fait = 0;
@@ -637,7 +672,7 @@
           fait += value.length;
           $('i', barre).style.width = Math.min(100, fait / (total || 1) * 100) + '%';
         }
-        zip.ajouter(f.nom, morceaux);
+        zip.ajouter(dossiers ? `${dossier(f)}/${f.nom}` : f.nom, morceaux);
       }
       etat.textContent = 'Préparation du dossier…';
       const blob = zip.fin();
@@ -690,34 +725,17 @@
   }
 
   // ─── Protection : pas de clic droit, pas d'enregistrement, captures découragées ───
+  // Protection simple : pas de clic droit, pas de glisser, pas d'enregistrement ni d'impression (les aperçus restent réduits)
   function protection() {
     document.body.classList.add('g-protege');
-    const ecran = document.createElement('div');
-    ecran.className = 'g-masque-ecran';
-    ecran.innerHTML = '<p>Photos masquées<br><small>Revenez sur la page pour les revoir.</small></p>';
-    document.body.appendChild(ecran);
-    const html = document.documentElement;
-    let minuteur;
-    const masquer = (ms) => { html.classList.add('g-masque'); clearTimeout(minuteur); if (ms) minuteur = setTimeout(() => html.classList.remove('g-masque'), ms); };
-    const montrer = () => { clearTimeout(minuteur); html.classList.remove('g-masque'); };
     document.addEventListener('contextmenu', (ev) => { if (!ev.target.closest('input, textarea')) ev.preventDefault(); });
     document.addEventListener('dragstart', (ev) => { if (ev.target.tagName === 'IMG' || ev.target.tagName === 'VIDEO') ev.preventDefault(); });
     document.addEventListener('keydown', (ev) => {
       const k = ev.key.toLowerCase();
-      if (k === 'printscreen') { masquer(1500); navigator.clipboard?.writeText?.('').catch(() => {}); }
       if ((ev.metaKey || ev.ctrlKey) && (k === 's' || k === 'p')) ev.preventDefault();
-      // Mac : ⌘⇧3 / ⌘⇧4 / ⌘⇧5 — Windows : ⊞⇧S. On masque dès que ⌘/⊞ + ⇧ sont enfoncées.
-      if (ev.metaKey && ev.shiftKey) masquer();
     }, true);
-    document.addEventListener('keyup', (ev) => {
-      if (ev.key === 'PrintScreen') { navigator.clipboard?.writeText?.('').catch(() => {}); masquer(1200); return; }
-      if (!ev.metaKey || !ev.shiftKey) setTimeout(montrer, 250);
-    }, true);
-    addEventListener('blur', () => masquer());
-    addEventListener('focus', montrer);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) masquer(); else if (document.hasFocus()) montrer(); });
-    ecran.addEventListener('click', montrer);
   }
+
 
   function filigrane(texte) {
     const t = esc(texte.toUpperCase()).slice(0, 60);
