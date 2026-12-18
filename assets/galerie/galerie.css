@@ -79,7 +79,6 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .g-onglet:hover { color: var(--encre); }
 .g-onglet.actif { background: var(--encre); color: #fff; }
 .g-onglet .n { font-variant-numeric: tabular-nums; opacity: .65; }
-.g-onglet .pastille { width: 9px; height: 9px; border-radius: 50%; }
 .g-versions { display: flex; gap: 4px; padding: 0 var(--marge) 10px; overflow-x: auto; }
 .g-versions .g-onglet { border: 1.5px solid var(--gris-clair); }
 .g-versions .g-onglet.actif { border-color: var(--encre); }
@@ -377,3 +376,22 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .a-export.vide .tete span { color: var(--gris); font-weight: 650; }
 .a-pied { text-align: center; margin: 8px 0 0; }
 .a-lien-texte { background: none; border: 0; color: var(--gris); font: inherit; font-size: 14px; font-weight: 650; text-decoration: underline; cursor: pointer; padding: 8px; }
+
+/* Icônes Valider / Peut-être / Refuser : trait fin arrondi, comme le reste du site */
+.g-ico { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+.g-ico-filtre { display: inline-flex; }
+.g-ico-filtre .g-ico { width: 1.05em; height: 1.05em; stroke-width: 2.6; }
+.g-onglet.actif .g-ico-filtre { color: inherit !important; }
+.g-legende { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.g-legende > span { display: inline-flex; margin-left: 10px; }
+.g-legende > span:first-child { margin-left: 0; }
+.g-badge .g-ico { width: 16px; height: 16px; stroke-width: 2.8; }
+.g-rapide button .g-ico { width: 18px; height: 18px; stroke-width: 2.4; }
+.g-choix button .g-ico { width: 20px; height: 20px; }
+.g-flash span .g-ico { width: 46px; height: 46px; stroke-width: 2.2; }
+.a-fichier .etat .g-ico { width: 14px; height: 14px; stroke-width: 2.8; }
+.a-chiffres .lib { display: inline-flex; align-items: center; gap: 5px; }
+.a-chiffres .oui .lib { color: var(--oui); } .a-chiffres .peut .lib { color: var(--peut); } .a-chiffres .non .lib { color: var(--non); }
+.a-export .tete .g-ico { margin-right: 5px; }
+.g-v-btn .g-ico, .g-v-fleche .g-ico { width: 20px; height: 20px; stroke-width: 2; }
+.g-note .g-ico { width: 13px; height: 13px; stroke-width: 2.4; } .g-v-btn .g-ico { vertical-align: -0.25em; }

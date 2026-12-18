@@ -6,7 +6,16 @@
   const app = document.getElementById('app');
   const tactile = matchMedia('(hover: none)').matches;
   const LIBELLES = { oui: 'Validée', peut: 'Peut-être', non: 'Refusée' };
-  const ICONES = { oui: '✓', peut: '?', non: '✕' };
+  const ICO = {
+    oui: '<path d="M5 12.6l4.3 4.3L19 7.2"/>',
+    peut: '<path d="M8.3 8.6a3.8 3.8 0 1 1 5.6 3.35c-1.2.65-1.9 1.45-1.9 2.75v.35"/><path d="M12 19.2h.01"/>',
+    gauche: '<path d="M19 12H5.5M11 5.8L4.8 12l6.2 6.2"/>',
+    droite: '<path d="M5 12h13.5M13 5.8l6.2 6.2-6.2 6.2"/>',
+    note: '<path d="M5 19.2h4L19 9.2a2.83 2.83 0 0 0-4-4L5 15.2z"/><path d="M13.5 6.7l4 4"/>',
+    fermer: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
+    non: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
+  };
+  const ico = (k) => (ICO[k] ? `<svg class="g-ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>` : '');
 
   const E = {
     data: null, choix: new Map(), version: null, filtre: 'tout',
@@ -182,7 +191,7 @@
         <h2>${E.livree ? 'Vos photos sont prêtes' : g.client ? 'Bonjour ' + esc(g.client) : 'Vos photos'}</h2>
         <p class="texte">${esc(texteIntro)}</p>
         ${E.livree && tousLivres.length ? `<p class="g-livraison"><button class="g-btn plein grand" data-action="telecharger">↓ Tout télécharger · ${pluriel(tousLivres.length, 'fichier')}${tailleTotale ? ' · ' + (tailleTotale > 1e9 ? (tailleTotale / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.round(tailleTotale / 1e6) + ' Mo') : ''}</button></p>` : ''}
-        ${actif ? `<p class="g-aide"><span>✓ Valider · ? Peut-être · ✕ Refuser</span>
+        ${actif ? `<p class="g-aide"><span class="g-legende"><span style="color:var(--oui)">${ico('oui')}</span>Valider <span style="color:var(--peut)">${ico('peut')}</span>Peut-être <span style="color:var(--non)">${ico('non')}</span>Refuser</span>
           <span>${tactile ? 'Touchez une photo pour l’ouvrir, glissez pour passer à la suivante.' : 'Survolez une photo pour choisir vite, cliquez pour l’agrandir.'}</span>
           <span class="clavier">Clavier : <kbd>←</kbd> <kbd>→</kbd> naviguer · <kbd>V</kbd> valider · <kbd>P</kbd> peut-être · <kbd>X</kbd> refuser</span></p>` : ''}
       </section>
@@ -206,7 +215,7 @@
       ? [['tout', 'Toutes'], ['oui', 'Validées', 'var(--oui)'], ['peut', 'Peut-être', 'var(--peut)'], ['non', 'Refusées', 'var(--non)'], ['rien', 'Sans avis']]
       : [['tout', 'Toutes']];
     nav.innerHTML = items.map(([k, nom, couleur]) =>
-      `<button class="g-onglet${E.filtre === k ? ' actif' : ''}" data-filtre="${k}">${couleur ? `<i class="pastille" style="background:${couleur}"></i>` : ''}${nom} <span class="n">${c[k]}</span></button>`).join('');
+      `<button class="g-onglet${E.filtre === k ? ' actif' : ''}" data-filtre="${k}">${couleur ? `<span class="g-ico-filtre" style="color:${couleur}">${ico(k)}</span>` : ''}${nom} <span class="n">${c[k]}</span></button>`).join('');
     const v = E.data.versions.find((x) => x.id === E.version);
     let prog = '';
     if (g.choix_actifs && !peutChoisir()) {
@@ -246,12 +255,12 @@
       el.innerHTML = `<img alt="" loading="lazy" decoding="async" draggable="false" src="${url(f, 'mini')}">
         ${g.filigrane ? '<i class="g-filigrane"></i>' : ''}
         ${f.type === 'video' ? `<span class="g-duree">▶ ${duree(f.duree)}</span>` : ''}
-        ${E.choix.get(f.id)?.commentaire ? '<span class="g-note" title="Commentaire">✎</span>' : ''}
-        <span class="g-badge">${ICONES[statut(f)] || ''}</span>
+        ${E.choix.get(f.id)?.commentaire ? `<span class="g-note" title="Commentaire">${ico('note')}</span>` : ''}
+        <span class="g-badge">${ico(statut(f))}</span>
         ${peutChoisir() ? `<span class="g-rapide">
-          <button type="button" class="non${statut(f) === 'non' ? ' actif' : ''}" data-choix="non" title="Refuser (X)">✕</button>
-          <button type="button" class="peut${statut(f) === 'peut' ? ' actif' : ''}" data-choix="peut" title="Peut-être (P)">?</button>
-          <button type="button" class="oui${statut(f) === 'oui' ? ' actif' : ''}" data-choix="oui" title="Valider (V)">✓</button></span>` : ''}`;
+          <button type="button" class="non${statut(f) === 'non' ? ' actif' : ''}" data-choix="non" title="Refuser (X)" aria-label="Refuser">${ico('non')}</button>
+          <button type="button" class="peut${statut(f) === 'peut' ? ' actif' : ''}" data-choix="peut" title="Peut-être (P)" aria-label="Peut-être">${ico('peut')}</button>
+          <button type="button" class="oui${statut(f) === 'oui' ? ' actif' : ''}" data-choix="oui" title="Valider (V)" aria-label="Valider">${ico('oui')}</button></span>` : ''}`;
       const img = el.firstElementChild;
       img.onload = () => img.classList.add('ok');
       frag.appendChild(el);
@@ -264,11 +273,11 @@
     if (!el) return;
     const s = statut(f);
     el.className = 'g-case ' + s;
-    $('.g-badge', el).textContent = ICONES[s] || '';
+    $('.g-badge', el).innerHTML = ico(s);
     el.querySelectorAll('.g-rapide button').forEach((b) => b.classList.toggle('actif', b.dataset.choix === s));
     const note = $('.g-note', el);
     const com = E.choix.get(f.id)?.commentaire;
-    if (com && !note) $('.g-badge', el).insertAdjacentHTML('beforebegin', '<span class="g-note" title="Commentaire">✎</span>');
+    if (com && !note) $('.g-badge', el).insertAdjacentHTML('beforebegin', `<span class="g-note" title="Commentaire">${ico('note')}</span>`);
     if (!com && note) note.remove();
   }
 
@@ -332,20 +341,20 @@
     v.innerHTML = `
       <div class="g-v-haut">
         <span class="compteur"></span><span class="nom"></span>
-        ${g.commentaires && peutChoisir() ? '<button class="g-v-btn" data-v="commenter" title="Commentaire (C)">✎ <span class="lib">Commenter</span></button>' : ''}
+        ${g.commentaires && peutChoisir() ? `<button class="g-v-btn" data-v="commenter" title="Commentaire (C)">${ico('note')} <span class="lib">Commenter</span></button>` : ''}
         ${g.telechargement ? '<a class="g-v-btn" data-v="dl" title="Télécharger en pleine qualité">↓</a>' : ''}
-        <button class="g-v-btn" data-v="fermer" title="Fermer (Échap)" aria-label="Fermer">✕</button>
+        <button class="g-v-btn" data-v="fermer" title="Fermer (Échap)" aria-label="Fermer">${ico('fermer')}</button>
       </div>
       <div class="g-v-scene">
         <div class="g-v-cadre"></div>
-        <button class="g-v-fleche prec" data-v="prec" aria-label="Précédente">←</button>
-        <button class="g-v-fleche suiv" data-v="suiv" aria-label="Suivante">→</button>
+        <button class="g-v-fleche prec" data-v="prec" aria-label="Précédente">${ico('gauche')}</button>
+        <button class="g-v-fleche suiv" data-v="suiv" aria-label="Suivante">${ico('droite')}</button>
       </div>
       ${peutChoisir() ? `<div class="g-v-bas">
         <div class="g-choix">
-          <button class="non" data-c="non"><span class="ico">✕</span> Refuser <kbd>X</kbd></button>
-          <button class="peut" data-c="peut"><span class="ico">?</span> Peut-être <kbd>P</kbd></button>
-          <button class="oui" data-c="oui"><span class="ico">✓</span> Valider <kbd>V</kbd></button>
+          <button class="non" data-c="non">${ico('non')} Refuser <kbd>X</kbd></button>
+          <button class="peut" data-c="peut">${ico('peut')} Peut-être <kbd>P</kbd></button>
+          <button class="oui" data-c="oui">${ico('oui')} Valider <kbd>V</kbd></button>
         </div>
         <div class="g-v-options"><label><input type="checkbox" data-v="avance" ${E.avance ? 'checked' : ''}> Passer à la suivante après un choix</label></div>
       </div>` : '<div class="g-v-bas"></div>'}`;
@@ -424,7 +433,7 @@
     if (nouveau) {
       const flash = document.createElement('div');
       flash.className = 'g-flash';
-      flash.innerHTML = `<span style="background:var(--${nouveau})">${ICONES[nouveau]}</span>`;
+      flash.innerHTML = `<span style="background:var(--${nouveau})">${ico(nouveau)}</span>`;
       $('.g-v-scene', E.vision.el).appendChild(flash);
       setTimeout(() => flash.remove(), 600);
     }

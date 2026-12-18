@@ -7,7 +7,12 @@
   const TAILLE_MINI = 640; // vignettes de la grille
   const MORCEAU = 50 * 1024 * 1024; // gros fichiers envoyés par morceaux de 50 Mo
   const LIMITE_DIRECT = 90 * 1024 * 1024;
-    const ICONES = { oui: '✓', peut: '?', non: '✕' };
+  const ICO = {
+    oui: '<path d="M5 12.6l4.3 4.3L19 7.2"/>',
+    peut: '<path d="M8.3 8.6a3.8 3.8 0 1 1 5.6 3.35c-1.2.65-1.9 1.45-1.9 2.75v.35"/><path d="M12 19.2h.01"/>',
+    non: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
+  };
+  const ico = (k) => (ICO[k] ? `<svg class="g-ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>` : '');
 
   let E = { liste: null, g: null, onglet: 'fichiers', version: null, envois: 0, format: 'ligne' };
 
@@ -345,7 +350,7 @@
           const c = E.g.choix.get(f.id);
           return `<div class="a-fichier${g.couverture === f.id ? ' couv' : ''}${f.pret ? '' : ' incomplet'}" title="${esc(f.nom)}">
             ${f.pret ? `<img loading="lazy" alt="" src="${media(g.id, f.id, 'mini')}">` : ''}
-            ${c?.statut ? `<span class="etat ${c.statut}">${ICONES[c.statut]}</span>` : ''}
+            ${c?.statut ? `<span class="etat ${c.statut}">${ico(c.statut)}</span>` : ''}
             ${f.type === 'video' ? '<span class="video">▶</span>' : ''}
             ${g.livree_le && f.livre ? '<span class="livre" title="Livré au client">↓</span>' : ''}
             ${f.pret ? '' : '<span class="nom">⚠ incomplet</span>'}
@@ -688,9 +693,9 @@
         ${v.envoyee_le ? `<div class="a-envoi">✓ Sélection envoyée ${quand(v.envoyee_le)}${v.envoi_nom ? ' par ' + esc(v.envoi_nom) : ''}${v.envoi_message ? '\n« ' + esc(v.envoi_message) + ' »' : ''}</div>`
           : '<div class="a-envoi attente">Le client n’a pas encore envoyé sa sélection (ses choix s’affichent quand même ici en direct).</div>'}
         <div class="a-chiffres">
-          <div class="oui"><b>${l.oui.length}</b>Validées${g.objectif ? ' / ' + g.objectif : ''}</div>
-          <div class="peut"><b>${l.peut.length}</b>Peut-être</div>
-          <div class="non"><b>${l.non.length}</b>Refusées</div>
+          <div class="oui"><b>${l.oui.length}</b><span class="lib">${ico('oui')}Validées${g.objectif ? ' / ' + g.objectif : ''}</span></div>
+          <div class="peut"><b>${l.peut.length}</b><span class="lib">${ico('peut')}Peut-être</span></div>
+          <div class="non"><b>${l.non.length}</b><span class="lib">${ico('non')}Refusées</span></div>
           <div><b>${l.rien.length}</b>Sans avis</div>
         </div>
       </div>
@@ -702,7 +707,7 @@
             <button class="g-btn petit" data-a="csv">Tableau (.csv)</button>
           </span></h2>
         ${E.format === 'lightroom' ? '<p style="font-size:13px;color:var(--gris)">Dans Lightroom Classic (Bibliothèque) : filtre <b>Texte</b> › <b>Tout champ consultable</b> › <b>Contient</b>, puis collez. Les noms sont sans extension pour trouver aussi les RAW.</p>' : ''}
-        ${bloc('oui', 'Validées')}${bloc('peut', 'Peut-être')}${bloc('non', 'Refusées')}${bloc('rien', 'Sans avis')}
+        ${bloc('oui', ico('oui') + 'Validées')}${bloc('peut', ico('peut') + 'Peut-être')}${bloc('non', ico('non') + 'Refusées')}${bloc('rien', 'Sans avis')}
       </div>
       ${commentaires.length ? `<div class="a-carte"><h2>Commentaires (${commentaires.length})</h2><div class="a-commentaires">
         ${commentaires.map((f) => `<div><b>${esc(f.nom)}${E.g.choix.get(f.id).statut ? ' · ' + { oui: 'validée', peut: 'peut-être', non: 'refusée' }[E.g.choix.get(f.id).statut] : ''}</b>${esc(E.g.choix.get(f.id).commentaire)}</div>`).join('')}
