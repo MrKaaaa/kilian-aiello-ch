@@ -13,7 +13,7 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '5';
+const VERSION_FRONT = '6';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -23,6 +23,9 @@ const ESSAIS_FENETRE = 15 * 60; // …par quart d'heure et par adresse IP
 // Garde-fou : on refuse tout nouvel envoi au-delà de cette taille, pour rester dans les 10 Go gratuits de R2.
 // Modifiable avec la variable LIMITE_STOCKAGE_GO (par ex. 9.5).
 const LIMITE_STOCKAGE_GO = 9.5;
+// Après la livraison, le lien reste ouvert ce nombre de jours, puis la galerie et ses fichiers sont supprimés.
+const JOURS_APRES_LIVRAISON = 60;
+const CONTACT = 'contact@kilian-aiello.ch';
 const STATUTS = new Set(['', 'oui', 'peut', 'non']);
 // Web3Forms (même clé que le formulaire de contact, _data/fixe.yml) pour prévenir Kilian
 // quand un client envoie sa sélection. Peut être remplacée par la variable WEB3FORMS_CLE.
@@ -47,14 +50,14 @@ export async function onRequest(ctx) {
     if (chemin[0] === 'm') return await media(request, env, chemin.slice(1), url);
     if (chemin[0] === 'api') {
       if (chemin[1] === 'admin') return await apiAdmin(request, env, chemin.slice(2), url);
-      if (chemin[1] === 'c') return await apiClient(request, env, chemin.slice(2));
+      if (chemin[1] === 'c') return await apiClient(request, env, chemin.slice(2), ctx);
       throw new Erreur(404, 'Introuvable');
     }
     return pageClient(env, chemin[0]);
   } catch (e) {
     const status = e.status || 500;
     if (status === 500) console.error(e);
-    return json({ erreur: status === 500 ? 'Erreur du serveur, réessayez.' : e.message }, status);
+    return json({ erreur: status === 500 ? 'Erreur du serveur, réessayez.' : e.message, ...(e.data || {}) }, status);
   }
 }
 
@@ -93,6 +96,7 @@ async function preparerBase(env) {
     'ALTER TABLE versions ADD COLUMN terminee INTEGER DEFAULT 0',
     "ALTER TABLE galeries ADD COLUMN livree_le TEXT DEFAULT ''",
     'ALTER TABLE fichiers ADD COLUMN livre INTEGER DEFAULT 0',
+    'ALTER TABLE galeries ADD COLUMN purgee INTEGER DEFAULT 0',
   ]) {
     try { await env.DB.prepare(sql).run(); } catch { /* colonne déjà là */ }
   }
@@ -276,13 +280,17 @@ function fichierPublic(f) {
 // ─── API client (pas de compte : le lien + éventuellement un mot de passe) ───
 async function accesClient(request, env, g) {
   if (!g) throw new Erreur(404, 'Cette galerie n’existe pas ou plus.');
-  if (expiree(g)) throw new Erreur(410, 'Cette galerie a expiré. Écrivez à Kilian pour la rouvrir.');
+  if (expiree(g)) {
+    const e = new Erreur(410, 'Cette galerie a expiré.');
+    e.data = { expire_le: g.expire_le, contact: CONTACT };
+    throw e;
+  }
   if (!g.mdp_hash) return true;
   if (await estAdmin(request, env)) return true;
   return jetonValide(env, 'g:' + g.id + ':' + g.mdp_sel, cookies(request)['ka_g_' + g.id]);
 }
 
-async function apiClient(request, env, chemin) {
+async function apiClient(request, env, chemin, ctx) {
   const [slug, action] = chemin;
   const g = await galerieParSlug(env, slug || '');
   const methode = request.method;
@@ -300,6 +308,7 @@ async function apiClient(request, env, chemin) {
     return json({ ok: true }, 200, { 'set-cookie': cookie('ka_g_' + g.id, valeur, DUREE_SESSION_CLIENT) });
   }
 
+  if (g && expiree(g) && !g.purgee) ctx.waitUntil(purgerExpirees(env).catch(() => {}));
   const ok = await accesClient(request, env, g);
   if (!ok) return json({ mot_de_passe: true, titre: g.titre }, 401);
 
@@ -312,7 +321,8 @@ async function apiClient(request, env, chemin) {
         id: g.id, slug: g.slug, titre: g.titre, client: g.client, message: g.message, date_shooting: g.date_shooting,
         couverture: g.couverture, livree_le: g.livree_le, expire_le: g.expire_le,
       },
-      versions: [], fichiers: fichiers.results.map(fichierPublic), choix: [], jeton: await jetonMedia(env, g.id),
+      versions: (await env.DB.prepare('SELECT id, nom, ordre FROM versions WHERE galerie = ? AND id IN (SELECT version FROM fichiers WHERE galerie = ? AND livre = 1 AND pret = 1) ORDER BY ordre').bind(g.id, g.id).all()).results,
+      fichiers: fichiers.results.map(fichierPublic), choix: [], jeton: await jetonMedia(env, g.id),
     });
   }
 
@@ -448,6 +458,7 @@ async function apiAdmin(request, env, chemin, url) {
 
   // Liste des galeries
   if (a === 'galeries' && !b && m === 'GET') {
+    try { await purgerExpirees(env); } catch (e) { console.error('purge', e); }
     const r = await env.DB.prepare(`SELECT g.*,
       (SELECT COUNT(*) FROM fichiers f WHERE f.galerie = g.id AND f.pret = 1 AND f.type = 'photo') AS nb_photos,
       (SELECT COUNT(*) FROM fichiers f WHERE f.galerie = g.id AND f.pret = 1 AND f.type = 'video') AS nb_videos,
@@ -547,12 +558,14 @@ async function apiAdmin(request, env, chemin, url) {
         reqs.push(env.DB.prepare(`UPDATE fichiers SET livre = 1 WHERE galerie = ? AND id IN (${lot.map(() => '?').join(',')})`).bind(g.id, ...lot));
       }
       reqs.push(env.DB.prepare('UPDATE versions SET terminee = 1 WHERE galerie = ?').bind(g.id));
-      reqs.push(env.DB.prepare('UPDATE galeries SET livree_le = ?, maj_le = ? WHERE id = ?').bind(maintenant(), maintenant(), g.id));
+      const jours = Number(env.JOURS_APRES_LIVRAISON) || JOURS_APRES_LIVRAISON;
+      const fin = new Date(Date.now() + jours * 86400000).toISOString().slice(0, 10);
+      reqs.push(env.DB.prepare('UPDATE galeries SET livree_le = ?, maj_le = ?, expire_le = ? WHERE id = ?').bind(maintenant(), maintenant(), fin, g.id));
       await env.DB.batch(reqs);
       return json({ ok: true });
     }
     if (c === 'rouvrir' && m === 'POST') {
-      await env.DB.prepare("UPDATE galeries SET livree_le = '', maj_le = ? WHERE id = ?").bind(maintenant(), g.id).run();
+      await env.DB.prepare("UPDATE galeries SET livree_le = '', expire_le = '', maj_le = ? WHERE id = ?").bind(maintenant(), g.id).run();
       return json({ ok: true });
     }
     if (c === 'versions' && m === 'POST') {
@@ -684,6 +697,20 @@ const cles = (gid, fid) => ['mini', 'apercu', 'original'].map((v) => `g/${gid}/$
 
 async function supprimerObjets(env, liste) {
   for (let i = 0; i < liste.length; i += 1000) await env.GALERIES.delete(liste.slice(i, i + 1000));
+}
+
+// Supprime les fichiers des galeries expirées (la galerie reste pour afficher « expirée » au client)
+async function purgerExpirees(env) {
+  const aujourdhui = maintenant().slice(0, 10);
+  const r = await env.DB.prepare("SELECT id FROM galeries WHERE expire_le <> '' AND expire_le < ? AND COALESCE(purgee, 0) = 0 LIMIT 3").bind(aujourdhui).all();
+  for (const { id } of r.results) {
+    await viderStockage(env, `g/${id}/`);
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM choix WHERE galerie = ?').bind(id),
+      env.DB.prepare('DELETE FROM fichiers WHERE galerie = ?').bind(id),
+      env.DB.prepare('UPDATE galeries SET purgee = 1 WHERE id = ?').bind(id),
+    ]);
+  }
 }
 
 async function viderStockage(env, prefixe) {

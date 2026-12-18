@@ -51,30 +51,38 @@
     } catch (e) {
       app.classList.remove('g-chargement');
       if (e.status === 401) return porte(e.data?.titre);
-      return vide(e.status === 410 ? 'Galerie expirée' : 'Galerie introuvable', e.message);
+      if (e.status === 410) {
+        const date = e.data?.expire_le ? new Date(e.data.expire_le + 'T12:00').toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+        return vide('Galerie expirée', `Cette galerie était disponible${date ? ' jusqu’au ' + date : ''}. Les photos ne sont plus en ligne : écrivez-moi si vous avez besoin de quelque chose.`, e.data?.contact);
+      }
+      return vide('Galerie introuvable', e.message);
     }
     app.classList.remove('g-chargement');
     E.data.fichiers.sort(trier);
     // Projet livré : une seule liste, les fichiers livrés, téléchargeables, sans filigrane ni choix
     E.livree = !!E.data.galerie.livree_le;
     if (E.livree) {
-      E.data.versions = [{ id: 'livraison', nom: 'Livraison', terminee: 1 }];
-      E.data.fichiers.forEach((f) => { f.version = 'livraison'; });
-      Object.assign(E.data.galerie, { choix_actifs: 0, commentaires: 0, filigrane: 0, anti_capture: 0, telechargement: 1 });
+      // Les parties livrées restent séparées (onglets + un dossier par partie dans le zip)
+      if (!E.data.versions.length) E.data.versions = [{ id: 'livraison', nom: 'Livraison' }];
+      const noms = new Map(E.data.versions.map((v) => [v.id, v.nom]));
+      E.data.fichiers.forEach((f) => { if (!noms.has(f.version)) f.version = E.data.versions[0].id; });
+      E.data.versions.forEach((v) => { v.terminee = 1; });
+      Object.assign(E.data.galerie, { choix_actifs: 0, commentaires: 0, filigrane: 0, telechargement: 1 });
     }
     E.choix = new Map(E.data.choix.map((c) => [c.fichier, c]));
     const versions = E.data.versions;
     const memo = sessionStorage.getItem('ka-v-' + E.data.galerie.id);
-    const ouv = versions.filter((v) => !v.terminee);
-    E.version = versions.find((v) => v.id === memo)?.id || (ouv[ouv.length - 1] || versions[versions.length - 1])?.id;
+    const pleine = (v) => E.data.fichiers.some((f) => f.version === v.id);
+    const ouv = versions.filter((v) => !v.terminee && pleine(v));
+    E.version = versions.find((v) => v.id === memo)?.id || (ouv[ouv.length - 1] || versions.filter(pleine).pop() || versions[versions.length - 1])?.id;
     document.title = E.data.galerie.titre + ' · Kilian Aiello';
-    if (E.data.galerie.anti_capture) protection();
+    if (!E.livree) protection();
     if (E.data.galerie.filigrane) filigrane(E.data.galerie.filigrane_texte || 'APERÇU · KILIAN AIELLO');
     rendre();
   }
 
-  function vide(titre, texte) {
-    app.innerHTML = `<main class="g-vide"><h1>${esc(titre)}</h1><p>${esc(texte)}</p></main><p class="g-signature">Kilian Aiello</p>`;
+  function vide(titre, texte, contact) {
+    app.innerHTML = `<main class="g-vide"><h1>${esc(titre)}</h1><p>${esc(texte)}</p>${contact ? `<p><a class="g-btn plein" href="mailto:${esc(contact)}?subject=${encodeURIComponent('Galerie expirée')}">Écrire à Kilian</a></p>` : ''}</main><p class="g-signature">Kilian Aiello</p>`;
   }
 
   function porte(titre) {
@@ -126,14 +134,16 @@
   function rendre() {
     const g = E.data.galerie;
     const fs = fichiersVersion();
-    const couv = E.data.fichiers.find((f) => f.id === g.couverture) || fs.find((f) => f.type === 'photo') || fs[0];
+    const couv = E.data.fichiers.find((f) => f.id === g.couverture) || fs.find((f) => f.type === 'photo') || E.data.fichiers.find((f) => f.type === 'photo') || E.data.fichiers[0];
     const versions = E.data.versions;
     const sousTitre = [g.client, g.date_shooting].filter(Boolean).join(' · ');
     const telechargeable = g.telechargement && fs.some((f) => f.original);
     const actif = peutChoisir();
     const ancienne = g.choix_actifs && !actif;
-    const tailleTotale = fs.reduce((t, f) => t + (f.original ? f.taille || 0 : 0), 0);
-    const texteIntro = E.livree ? 'En pleine qualité, validées de mon côté. Téléchargez tout d’un coup, ou une par une en les ouvrant. Ce lien reste valable : vous pouvez revenir quand vous voulez.' : g.message || (g.choix_actifs
+    const tousLivres = E.livree ? E.data.fichiers.filter((f) => f.original) : [];
+    const tailleTotale = tousLivres.reduce((t, f) => t + (f.taille || 0), 0);
+    const finLe = E.livree && g.expire_le ? new Date(g.expire_le + 'T12:00').toLocaleDateString('fr-CH', { day: 'numeric', month: 'long' }) : '';
+    const texteIntro = E.livree ? `En pleine qualité, validées de mon côté. Téléchargez tout d’un coup, ou une par une en les ouvrant.${finLe ? ` Ce lien reste disponible jusqu’au ${finLe} : pensez à tout télécharger avant.` : ''}` : g.message || (g.choix_actifs
       ? 'Voici vos photos. Validez celles que vous aimez, refusez les autres, puis envoyez-moi votre sélection : je m’occupe du reste.'
       : 'Voici vos photos. Bonne découverte !');
 
@@ -163,7 +173,7 @@
       <section class="g-intro">
         <h2>${E.livree ? 'Vos photos sont prêtes' : g.client ? 'Bonjour ' + esc(g.client) : 'Vos photos'}</h2>
         <p class="texte">${esc(texteIntro)}</p>
-        ${E.livree && telechargeable ? `<p class="g-livraison"><button class="g-btn plein grand" data-action="telecharger">↓ Tout télécharger · ${pluriel(fs.filter((f) => f.original).length, 'fichier')}${tailleTotale ? ' · ' + (tailleTotale > 1e9 ? (tailleTotale / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.round(tailleTotale / 1e6) + ' Mo') : ''}</button></p>` : ''}
+        ${E.livree && tousLivres.length ? `<p class="g-livraison"><button class="g-btn plein grand" data-action="telecharger">↓ Tout télécharger · ${pluriel(tousLivres.length, 'fichier')}${tailleTotale ? ' · ' + (tailleTotale > 1e9 ? (tailleTotale / 1e9).toFixed(1).replace('.', ',') + ' Go' : Math.round(tailleTotale / 1e6) + ' Mo') : ''}</button></p>` : ''}
         ${actif ? `<p class="g-aide"><span>✓ Valider · ? Peut-être · ✕ Refuser</span>
           <span>${tactile ? 'Touchez une photo pour l’ouvrir, glissez pour passer à la suivante.' : 'Survolez une photo pour choisir vite, cliquez pour l’agrandir.'}</span>
           <span class="clavier">Clavier : <kbd>←</kbd> <kbd>→</kbd> naviguer · <kbd>V</kbd> valider · <kbd>P</kbd> peut-être · <kbd>X</kbd> refuser</span></p>` : ''}
@@ -579,10 +589,12 @@
   function fenetreTelechargement() {
     const fs = fichiersVersion().filter((f) => f.original);
     if (E.livree) {
-      const m = modale(`<h3>Télécharger</h3><p>${pluriel(fs.length, 'fichier')} en pleine qualité, réunis dans un dossier .zip.</p>
+      const tous = E.data.fichiers.filter((f) => f.original);
+      const parties = new Set(tous.map((f) => f.version)).size;
+      const m = modale(`<h3>Télécharger</h3><p>${pluriel(tous.length, 'fichier')} en pleine qualité, réunis dans un dossier .zip${parties > 1 ? `, rangés en ${parties} dossiers` : ''}.</p>
         <div class="g-barre-dl" hidden><i></i></div><p class="etat" hidden></p>
         <div class="boutons"><button class="g-btn petit" data-fermer>Fermer</button></div>`);
-      telechargerLot(fs, m);
+      telechargerLot(tous, m);
       return;
     }
     const oui = fs.filter((f) => statut(f) === 'oui');
@@ -621,6 +633,9 @@
       etat.textContent = 'Terminé.';
       return;
     }
+    const nomsV = new Map(E.data.versions.map((v) => [v.id, v.nom]));
+    const dossier = (f) => (nomsV.get(f.version) || 'Photos').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Photos';
+    const dossiers = new Set(liste.map((f) => f.version)).size > 1;
     try {
       const zip = new Zip();
       let fait = 0;
@@ -637,7 +652,7 @@
           fait += value.length;
           $('i', barre).style.width = Math.min(100, fait / (total || 1) * 100) + '%';
         }
-        zip.ajouter(f.nom, morceaux);
+        zip.ajouter(dossiers ? `${dossier(f)}/${f.nom}` : f.nom, morceaux);
       }
       etat.textContent = 'Préparation du dossier…';
       const blob = zip.fin();
@@ -690,34 +705,17 @@
   }
 
   // ─── Protection : pas de clic droit, pas d'enregistrement, captures découragées ───
+  // Protection simple : pas de clic droit, pas de glisser, pas d'enregistrement ni d'impression (les aperçus restent réduits)
   function protection() {
     document.body.classList.add('g-protege');
-    const ecran = document.createElement('div');
-    ecran.className = 'g-masque-ecran';
-    ecran.innerHTML = '<p>Photos masquées<br><small>Revenez sur la page pour les revoir.</small></p>';
-    document.body.appendChild(ecran);
-    const html = document.documentElement;
-    let minuteur;
-    const masquer = (ms) => { html.classList.add('g-masque'); clearTimeout(minuteur); if (ms) minuteur = setTimeout(() => html.classList.remove('g-masque'), ms); };
-    const montrer = () => { clearTimeout(minuteur); html.classList.remove('g-masque'); };
     document.addEventListener('contextmenu', (ev) => { if (!ev.target.closest('input, textarea')) ev.preventDefault(); });
     document.addEventListener('dragstart', (ev) => { if (ev.target.tagName === 'IMG' || ev.target.tagName === 'VIDEO') ev.preventDefault(); });
     document.addEventListener('keydown', (ev) => {
       const k = ev.key.toLowerCase();
-      if (k === 'printscreen') { masquer(1500); navigator.clipboard?.writeText?.('').catch(() => {}); }
       if ((ev.metaKey || ev.ctrlKey) && (k === 's' || k === 'p')) ev.preventDefault();
-      // Mac : ⌘⇧3 / ⌘⇧4 / ⌘⇧5 — Windows : ⊞⇧S. On masque dès que ⌘/⊞ + ⇧ sont enfoncées.
-      if (ev.metaKey && ev.shiftKey) masquer();
     }, true);
-    document.addEventListener('keyup', (ev) => {
-      if (ev.key === 'PrintScreen') { navigator.clipboard?.writeText?.('').catch(() => {}); masquer(1200); return; }
-      if (!ev.metaKey || !ev.shiftKey) setTimeout(montrer, 250);
-    }, true);
-    addEventListener('blur', () => masquer());
-    addEventListener('focus', montrer);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) masquer(); else if (document.hasFocus()) montrer(); });
-    ecran.addEventListener('click', montrer);
   }
+
 
   function filigrane(texte) {
     const t = esc(texte.toUpperCase()).slice(0, 60);

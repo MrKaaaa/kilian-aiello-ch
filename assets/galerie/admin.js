@@ -125,7 +125,7 @@
     el.innerHTML = `<div class="a-jauge ${niveau}">
       <div class="ligne"><b>Stockage : ${octets(d.occupe)} / ${octets(d.limite)}</b><span>${Math.round(p * 100)} %</span></div>
       <div class="barre"><i style="width:${Math.min(100, p * 100)}%"></i></div>
-      <small>${niveau === 'rouge' ? `⚠ Presque plein : il reste ${octets(reste)} (≈ ${photos} photos). Supprimez une ancienne galerie, les envois s’arrêteront à ${octets(d.limite)}.`
+      <small ${!niveau && el.classList.contains('compacte') ? 'hidden' : ''}>${niveau === 'rouge' ? `⚠ Presque plein : il reste ${octets(reste)} (≈ ${photos} photos). Supprimez une ancienne galerie, les envois s’arrêteront à ${octets(d.limite)}.`
         : niveau === 'orange' ? `Bientôt plein : il reste ${octets(reste)} (≈ ${photos} photos en pleine qualité). Pensez à supprimer les galeries déjà livrées.`
         : `Il reste ${octets(reste)} (≈ ${photos} photos en pleine qualité). Gratuit jusqu’au bout : les envois s’arrêtent tout seuls avant les 10 Go, jamais de frais.`}</small></div>`;
   }
@@ -137,7 +137,8 @@
     else if (g.vue_le) etiquettes.push(`<span class="a-etiquette">Vue ${quand(g.vue_le)}</span>`);
     else etiquettes.push('<span class="a-etiquette">Pas encore ouverte</span>');
     if (g.protegee) etiquettes.push('<span class="a-etiquette">🔒 Mot de passe</span>');
-    if (g.livree_le) etiquettes.push(`<span class="a-etiquette vert">↓ Livrée · ${g.nb_livres} fichier${g.nb_livres > 1 ? 's' : ''}</span>`);
+    if (g.purgee) etiquettes.push('<span class="a-etiquette">Expirée · fichiers supprimés</span>');
+    else if (g.livree_le) etiquettes.push(`<span class="a-etiquette vert">↓ Livrée · ${g.nb_livres} fichier${g.nb_livres > 1 ? 's' : ''}</span>`);
     if (g.expire_le && g.expire_le < new Date().toISOString().slice(0, 10)) etiquettes.push('<span class="a-etiquette">Expirée</span>');
     const nb = [g.nb_photos && g.nb_photos + ' photo' + (g.nb_photos > 1 ? 's' : ''), g.nb_videos && g.nb_videos + ' vidéo' + (g.nb_videos > 1 ? 's' : '')].filter(Boolean).join(' · ') || 'Vide';
     return `<a class="a-galerie" href="#${g.id}">
@@ -192,38 +193,32 @@
   function rendreGalerie() {
     const { galerie: g, versions } = E.g;
     app.className = '';
+    const livres = E.g.fichiers.filter((f) => f.livre && f.pret);
+    const jours = g.expire_le ? Math.round((new Date(g.expire_le + 'T12:00') - new Date(new Date().toISOString().slice(0, 10) + 'T12:00')) / 86400000) : null;
     app.innerHTML = `
       <header class="a-entete">
-        <h1><a href="#">← Galeries</a><span>${esc(g.titre)}</span></h1>
-        <div class="g-actions"><a class="g-btn petit" href="${esc(lienClient(g))}" target="_blank" rel="noopener">Voir comme le client ↗</a></div>
+        <h1><a href="#" aria-label="Retour aux galeries">←</a><span>${esc(g.titre)}</span></h1>
+        <a class="g-btn petit" href="${esc(lienClient(g))}" target="_blank" rel="noopener" title="Voir comme le client">Aperçu ↗</a>
       </header>
       <div class="a-page">
-        <div class="a-carte">
-          <div class="a-lien"><code>${esc(lienClient(g))}</code><button class="g-btn plein petit" data-a="copier-lien">Copier le lien</button></div>
-          <div class="a-etiquettes" style="margin:0">
-            <span class="a-etiquette">${g.protegee ? '🔒 Protégée par mot de passe' : 'Sans mot de passe (le lien suffit)'}</span>
-            ${g.filigrane ? '<span class="a-etiquette">Filigrane</span>' : ''}
-            ${g.vue_le ? `<span class="a-etiquette">Vue ${quand(g.vue_le)}</span>` : ''}
-          </div>
-          ${(() => {
-            const livres = E.g.fichiers.filter((f) => f.livre && f.pret);
-            return g.livree_le
-              ? `<div class="a-livraison faite"><div><b>✓ Projet livré ${quand(g.livree_le)}</b><small>Le client télécharge ${livres.length} fichier${livres.length > 1 ? 's' : ''} en pleine qualité sur le même lien. Les choix sont fermés.</small></div>
-                  <span class="a-formats"><button class="g-btn petit" data-a="livrer">Modifier la livraison</button><button class="g-btn petit" data-a="rouvrir">Rouvrir la sélection</button></span></div>`
-              : `<div class="a-livraison"><div><b>Projet terminé ?</b><small>Choisissez quoi livrer : le client pourra télécharger uniquement ces fichiers, en pleine qualité, sur le même lien.</small></div>
-                  <button class="g-btn plein" data-a="livrer">✓ Terminer et livrer</button></div>`;
-          })()}
+        <div class="a-carte a-tete">
+          <div class="a-lien"><code>${esc(lienClient(g).replace(/^https?:\/\//, ''))}</code><button class="g-btn plein petit" data-a="copier-lien">Copier</button></div>
+          <p class="a-infos">${[g.protegee ? '🔒 Mot de passe' : 'Sans mot de passe', g.filigrane && !g.livree_le ? 'Filigrane' : '', g.vue_le ? 'Vue ' + quand(g.vue_le) : 'Pas encore ouverte'].filter(Boolean).join(' · ')}</p>
+          ${g.livree_le
+            ? `<div class="a-livraison faite"><div><b>✓ Livré ${quand(g.livree_le)} · ${livres.length} fichier${livres.length > 1 ? 's' : ''}</b>
+                <small>${jours !== null ? (jours > 0 ? `Lien disponible encore ${jours} jour${jours > 1 ? 's' : ''} (jusqu’au ${new Date(g.expire_le).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long' })}), puis suppression automatique.` : 'Expirée : fichiers supprimés.') : ''}</small></div>
+                <span class="a-formats"><button class="g-btn petit" data-a="livrer">Modifier</button><button class="g-btn petit" data-a="rouvrir">Rouvrir</button></span></div>`
+            : `<div class="a-livraison"><div><b>Projet terminé ?</b><small>Le client télécharge seulement ce que vous livrez.</small></div>
+                <button class="g-btn plein" data-a="livrer">✓ Terminer et livrer</button></div>`}
         </div>
-        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
-          <nav class="a-onglets">
-            ${[['fichiers', 'Photos & vidéos'], ['selection', 'Sélection du client'], ['reglages', 'Réglages']].map(([k, n]) =>
-              `<a class="g-onglet${E.onglet === k ? ' actif' : ''}" href="#${g.id}/${k}">${n}</a>`).join('')}
-          </nav>
-          ${E.onglet !== 'reglages' ? `<nav class="a-onglets" aria-label="Versions">
-            ${versions.map((v) => `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" style="border:1.5px solid var(--gris-clair)" data-version="${v.id}">${esc(v.nom)}${v.visible ? '' : ' (cachée)'}${v.terminee ? ' ✓' : ''}</button>`).join('')}
-            <button class="g-onglet" data-a="version-plus" title="Ajouter une version ou une partie (ex. Retouches, Montage V2, Ambiance)">+ Version / partie</button>
-          </nav>` : ''}
-        </div>
+        <nav class="a-onglets a-defile">
+          ${[['fichiers', 'Fichiers'], ['selection', 'Sélection'], ['reglages', 'Réglages']].map(([k, n]) =>
+            `<a class="g-onglet${E.onglet === k ? ' actif' : ''}" href="#${g.id}/${k}">${n}</a>`).join('')}
+        </nav>
+        ${E.onglet !== 'reglages' ? `<nav class="a-onglets a-defile a-versions" aria-label="Versions et parties">
+          ${versions.map((v) => `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" data-version="${v.id}">${esc(v.nom)}${v.terminee ? ' ✓' : ''}${v.visible ? '' : ' ◌'}</button>`).join('')}
+          <button class="g-onglet a-plus" data-a="version-plus" title="Ajouter une version ou une partie">＋</button>
+        </nav>` : ''}
         <div id="contenu"></div>
       </div>`;
     app.onclick = clicGalerie;
@@ -258,6 +253,7 @@
         const nom = prompt('Nouveau nom :', v.nom);
         if (nom) { await api('/versions/' + v.id, { method: 'PATCH', body: { nom } }); await ouvrirGalerie(g.id); }
       }
+      if (a === 'version-menu') { const m = t.parentElement.querySelector('.a-menu'); m.hidden = !m.hidden; return; }
       if (a === 'livrer') return fenetreLivraison();
       if (a === 'rouvrir') {
         if (!confirm('Rouvrir la sélection ? Le client ne pourra plus télécharger tant que vous ne relivrez pas. Pensez à décocher « Terminée » sur la version où il doit choisir.')) return;
@@ -322,35 +318,37 @@
     const garder = localStorage.getItem('ka-garder-originaux') !== '0';
     $('#contenu').innerHTML = `
       <div class="a-carte">
-        <h2><span>${esc(v.nom)} · ${prets.length} fichier${prets.length > 1 ? 's' : ''}${v.visible ? '' : ' · cachée au client'}${v.terminee ? ' · terminée' : ''}</span>
-          <span class="a-formats">
-            <label class="a-interrupteur" style="align-items:center" title="Visible par le client, mais il ne peut plus y valider ou refuser"><input type="checkbox" data-a="version-terminee" ${v.terminee ? 'checked' : ''}><span><b style="font-size:14px">Terminée</b></span></label>
-            <button class="g-btn petit" data-a="version-renommer">Renommer</button>
-            <button class="g-btn petit" data-a="version-visible">${v.visible ? 'Cacher au client' : 'Montrer au client'}</button>
-            ${E.g.versions.length > 1 ? '<button class="g-btn petit danger" data-a="version-supprimer">Supprimer</button>' : ''}
-          </span></h2>
+        <div class="a-barre-version">
+          <span class="titre">${esc(v.nom)} <small>${prets.length} fichier${prets.length > 1 ? 's' : ''}${v.visible ? '' : ' · cachée'}</small></span>
+          <label class="a-interrupteur petit" title="Visible par le client, mais il ne peut plus y valider ou refuser"><input type="checkbox" data-a="version-terminee" ${v.terminee ? 'checked' : ''}><b>Terminée</b></label>
+          <span class="a-menu-zone"><button class="g-btn petit a-rond" data-a="version-menu" aria-label="Plus d’options">⋯</button>
+            <span class="a-menu" hidden>
+              <button data-a="version-renommer">Renommer</button>
+              <button data-a="version-visible">${v.visible ? 'Cacher au client' : 'Montrer au client'}</button>
+              ${E.g.versions.length > 1 ? '<button data-a="version-supprimer" class="danger">Supprimer</button>' : ''}
+            </span></span>
+        </div>
         <label class="a-depot" id="depot">
           <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/avif,video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v" hidden>
-          <b>Glissez vos photos et vidéos ici</b>
-          <small>ou cliquez pour les choisir · JPEG conseillés · vidéos en MP4 (H.264) pour qu'elles se lisent partout</small>
+          <b>＋ Ajouter des photos et vidéos</b>
+          <small class="ordi">Glissez-les ici ou cliquez · JPEG, vidéos en MP4</small>
         </label>
-        <label class="a-interrupteur"><input type="checkbox" id="garder" ${garder ? 'checked' : ''}>
-          <span><b>Garder la pleine qualité des photos</b><small>Nécessaire pour que le client puisse télécharger en HD plus tard. Décochez pour n'envoyer que des aperçus (plus rapide, moins de stockage) si vous livrez par SwissTransfer.</small></span></label>
-        <div id="jauge"></div>
+        <label class="a-case"><input type="checkbox" id="garder" ${garder ? 'checked' : ''}> Garder la pleine qualité <small>(pour la livraison en HD)</small></label>
         <div class="a-file" id="file"></div>
         ${fs.length ? `<div class="a-grille">${fs.map((f) => {
           const c = E.g.choix.get(f.id);
           return `<div class="a-fichier${g.couverture === f.id ? ' couv' : ''}${f.pret ? '' : ' incomplet'}" title="${esc(f.nom)}">
             ${f.pret ? `<img loading="lazy" alt="" src="${media(g.id, f.id, 'mini')}">` : ''}
             ${c?.statut ? `<span class="etat ${c.statut}">${ICONES[c.statut]}</span>` : ''}
-            ${f.type === 'video' ? '<span class="video">▶ vidéo</span>' : ''}
+            ${f.type === 'video' ? '<span class="video">▶</span>' : ''}
             ${g.livree_le && f.livre ? '<span class="livre" title="Livré au client">↓</span>' : ''}
-            <span class="nom">${f.pret ? '' : '⚠ incomplet · '}${esc(f.nom)}</span>
+            ${f.pret ? '' : '<span class="nom">⚠ incomplet</span>'}
             <span class="outils">
               ${f.pret ? `<button data-a="couverture" data-id="${f.id}" title="Utiliser en couverture">★</button>` : ''}
               <button data-a="supprimer-fichier" data-id="${f.id}" title="Supprimer">✕</button></span>
           </div>`;
         }).join('')}</div>` : ''}
+        <div id="jauge" class="compacte"></div>
       </div>`;
     const depot = $('#depot');
     const input = $('input[type=file]', depot);
@@ -560,6 +558,7 @@
       <p>Le client pourra télécharger ces fichiers en pleine qualité (un par un ou tout en .zip), sur le même lien. Le reste ne sera plus visible et les choix seront fermés.</p>
       ${lignes}
       <p class="resume" style="font-weight:650;color:var(--encre)"></p>
+      <p class="a-avertissement">⏳ Le lien restera disponible <b>60 jours</b>, jusqu’au <b>${new Date(Date.now() + 60 * 86400000).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' })}</b>. Ensuite, la galerie et ses fichiers sont supprimés automatiquement (prolongeable dans Réglages).</p>
       <p class="g-erreur"></p>
       <div class="boutons"><button class="g-btn" data-fermer>Annuler</button><button class="g-btn plein" data-ok>Livrer</button></div>`);
     const selection = () => E.g.versions.flatMap((v) => {
@@ -676,7 +675,7 @@
           <label class="g-champ"><span>Lien personnalisé</span><input class="g-input" name="slug" value="${esc(g.slug)}" pattern="[a-z0-9-]{3,80}"><small>${esc(location.origin)}/g/<b>${esc(g.slug)}</b> · gardez une partie difficile à deviner si vous ne mettez pas de mot de passe.</small></label>
           <label class="g-champ"><span>Mot de passe ${g.protegee ? '(actif)' : '(aucun)'}</span><input class="g-input" name="mot_de_passe" type="text" autocomplete="off" placeholder="${g.protegee ? 'Laisser vide pour garder l’actuel' : 'Facultatif'}">
             <small>${g.protegee ? '<button type="button" class="g-lien" data-a2="retirer-mdp">Retirer le mot de passe</button>' : 'Le client le tape une fois, son navigateur s’en souvient 30 jours.'}</small></label>
-          <label class="g-champ"><span>Expire le</span><input class="g-input" name="expire_le" type="date" value="${esc(g.expire_le)}"><small>Facultatif. Après cette date, le lien ne s’ouvre plus.</small></label>
+          <label class="g-champ"><span>Expire le</span><input class="g-input" name="expire_le" type="date" value="${esc(g.expire_le)}"><small>Après cette date, le lien ne s’ouvre plus et les fichiers sont supprimés. Réglée toute seule à 60 jours après la livraison.</small></label>
         </div>
         <h2 style="margin-top:8px">Sélection et protection</h2>
         <div class="a-reglages">
@@ -685,7 +684,6 @@
           ${inter('commentaires', 'Commentaires', 'Le client peut laisser une remarque par photo (et un minutage sur les vidéos).')}
           ${inter('filigrane', 'Filigrane', 'Un texte discret répété sur les photos.')}
           <label class="g-champ"><span>Texte du filigrane</span><input class="g-input" name="filigrane_texte" value="${esc(g.filigrane_texte)}" placeholder="APERÇU · KILIAN AIELLO" maxlength="60"></label>
-          ${inter('anti_capture', 'Anti-capture', 'Masque les photos si la page perd le focus, sur Impr. écran et ⌘⇧ (Mac). Clic droit et enregistrement bloqués. Impossible à garantir à 100 % sur le web.')}
         </div>
         <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:8px">
           <button type="button" class="g-btn danger" data-a="supprimer-galerie">Supprimer la galerie</button>
@@ -705,7 +703,7 @@
         titre: f.titre.value, client: f.client.value, date_shooting: f.date_shooting.value, message: f.message.value,
         slug: f.slug.value, expire_le: f.expire_le.value, objectif: f.objectif.value, filigrane_texte: f.filigrane_texte.value,
       };
-      for (const k of ['choix_actifs', 'commentaires', 'filigrane', 'anti_capture']) corps[k] = f[k].checked;
+      for (const k of ['choix_actifs', 'commentaires', 'filigrane']) corps[k] = f[k].checked;
       if (f.mot_de_passe.value) corps.mot_de_passe = f.mot_de_passe.value;
       try {
         await api('/galeries/' + g.id, { method: 'PATCH', body: corps });

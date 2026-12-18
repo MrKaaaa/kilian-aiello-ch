@@ -32,7 +32,7 @@ Tant que ces réglages manquent, `/g/admin` affiche « Pas encore configuré ».
    - Vidéos : MP4 (H.264), 1080p de préférence pour que ça se lise partout. Les gros fichiers sont envoyés en morceaux.
    - « Garder la pleine qualité » : décochez si vous livrerez par SwissTransfer (envoi plus rapide, moins de stockage).
    - ★ sur une vignette = photo de couverture.
-3. **Réglages** : lien personnalisé, mot de passe (facultatif), date d'expiration, nombre de photos à choisir (ex. 60), commentaires, filigrane, anti-capture.
+3. **Réglages** : lien personnalisé, mot de passe (facultatif), date d'expiration, nombre de photos à choisir (ex. 60), commentaires, filigrane.
 4. **Copier le lien** et l'envoyer au client (avec le mot de passe s'il y en a un).
 5. Le client choisit, puis clique **Envoyer ma sélection** : vous recevez un email sur contact@ (via Web3Forms) et la galerie affiche « Sélection reçue ».
 6. **Sélection du client** : listes des noms de fichiers par choix (validées, peut-être, refusées, sans avis), à copier :
@@ -40,15 +40,15 @@ Tant que ces réglages manquent, `/g/admin` affiche « Pas encore configuré ».
    - *Lightroom* : noms sans extension (trouve aussi les RAW). Dans Lightroom Classic › Bibliothèque › filtre **Texte** › **Tout champ consultable** › **Contient**, puis collez.
    - *Tableau (.csv)* : tout, avec les commentaires, pour Excel / Numbers.
 7. **Versions** (« + Version ») : par exemple « Version 1 » pour le tri, puis « Retouches » pour les photos finales, ou « Montage V1 » / « Montage V2 » pour une vidéo. Chaque version a ses propres choix et son propre envoi. Une version peut être cachée au client.
-8. **Livraison** : bouton **✓ Terminer et livrer** en haut de la galerie. Pour chaque version ou partie, choisissez « Seulement les validées », « Tout » ou « Ne pas livrer ». Le client retrouve, sur le même lien, uniquement ces fichiers, sans filigrane, avec un bouton « Tout télécharger » (.zip) ou un par un. Tout le reste est fermé : impossible de télécharger une photo refusée ou d'une ancienne version. « Rouvrir la sélection » annule la livraison.
+8. **Livraison** : bouton **✓ Terminer et livrer** en haut de la galerie. Pour chaque version ou partie, choisissez « Seulement les validées », « Tout » ou « Ne pas livrer ». Le client retrouve, sur le même lien, uniquement ces fichiers, sans filigrane, avec un bouton « Tout télécharger » (.zip) ou un par un. Tout le reste est fermé : impossible de télécharger une photo refusée ou d'une ancienne version. Avec plusieurs versions ou parties livrées, le .zip contient un dossier par partie. « Rouvrir » annule la livraison.
+9. **Expiration** : après la livraison, le lien reste ouvert **60 jours** (la date est affichée au client et dans l'admin). Ensuite les fichiers sont supprimés automatiquement (au prochain passage dans l'admin ou d'un visiteur) et le client voit « Galerie expirée » avec un bouton pour vous écrire. Pour prolonger : Réglages › Expire le.
 
 ## Ce que fait la protection (et ses limites)
 
 - Les fichiers ne sont pas publics : sans le lien (et le mot de passe), impossible de les voir. Les adresses des images expirent.
 - Le client ne voit que des aperçus réduits, la pleine qualité reste fermée jusqu'à la livraison, et seulement pour les fichiers livrés.
 - Clic droit, glisser-déposer, enregistrer (⌘S) et imprimer sont bloqués.
-- **Anti-capture** : les photos se masquent quand la page perd le focus (changement de fenêtre, outil de capture Windows), sur la touche Impr. écran et dès que ⌘ + ⇧ sont enfoncées sur Mac (⌘⇧3 / ⌘⇧4 / ⌘⇧5).
-- **Limite honnête** : aucun site web ne peut empêcher à 100 % une capture d'écran (surtout sur téléphone, ou une photo de l'écran). Même Snapchat ne fait que *prévenir* qu'une capture a eu lieu. C'est pour ça qu'il y a le **filigrane** (texte répété sur les photos, réglable) : la vraie protection, ce sont les aperçus réduits + le filigrane.
+- **Captures d'écran** : aucun site ne peut les empêcher (même Snapchat ne fait que prévenir). La vraie protection, ce sont les aperçus réduits + le **filigrane** (texte répété sur les photos, réglable).
 
 ## Côté technique (pour plus tard)
 
