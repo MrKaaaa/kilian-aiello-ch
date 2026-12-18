@@ -13,7 +13,7 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '3';
+const VERSION_FRONT = '4';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -88,6 +88,8 @@ async function preparerBase(env) {
     `CREATE INDEX IF NOT EXISTS choix_galerie ON choix(galerie)`,
     `CREATE TABLE IF NOT EXISTS essais (cle TEXT PRIMARY KEY, n INTEGER, depuis INTEGER)`,
   ].map((sql) => env.DB.prepare(sql)));
+  // Ajouts après la première version (ignorés si la colonne existe déjà)
+  try { await env.DB.prepare('ALTER TABLE versions ADD COLUMN terminee INTEGER DEFAULT 0').run(); } catch { /* déjà là */ }
   basePrete = true;
 }
 
@@ -297,7 +299,7 @@ async function apiClient(request, env, chemin) {
 
   if (!action && methode === 'GET') {
     const [versions, fichiers, choix] = await Promise.all([
-      env.DB.prepare('SELECT id, nom, ordre, envoyee_le FROM versions WHERE galerie = ? AND visible = 1 ORDER BY ordre').bind(g.id).all(),
+      env.DB.prepare('SELECT id, nom, ordre, envoyee_le, terminee FROM versions WHERE galerie = ? AND visible = 1 ORDER BY ordre').bind(g.id).all(),
       env.DB.prepare('SELECT f.* FROM fichiers f JOIN versions v ON v.id = f.version WHERE f.galerie = ? AND f.pret = 1 AND v.visible = 1').bind(g.id).all(),
       env.DB.prepare('SELECT fichier, statut, commentaire FROM choix WHERE galerie = ?').bind(g.id).all(),
     ]);
@@ -323,7 +325,7 @@ async function apiClient(request, env, chemin) {
     const b = await corps(request);
     const f = await env.DB.prepare('SELECT f.id, f.version FROM fichiers f JOIN versions v ON v.id = f.version WHERE f.id = ? AND f.galerie = ? AND v.visible = 1').bind(String(b.fichier || ''), g.id).first();
     if (!f) throw new Erreur(404, 'Photo introuvable');
-    if (!(await versionModifiable(env, g.id, f.version))) throw new Erreur(403, 'Cette version est terminée : les choix se font dans la dernière version.');
+    if (!(await versionModifiable(env, g.id, f.version))) throw new Erreur(403, 'Cette partie est terminée : les choix n’y sont plus possibles.');
     const actuel = await env.DB.prepare('SELECT statut, commentaire FROM choix WHERE fichier = ?').bind(f.id).first();
     const statut = b.statut !== undefined ? String(b.statut) : (actuel?.statut || '');
     if (!STATUTS.has(statut)) throw new Erreur(400, 'Choix inconnu');
@@ -347,10 +349,10 @@ async function apiClient(request, env, chemin) {
   throw new Erreur(404, 'Introuvable');
 }
 
-// Seule la dernière version visible accepte des choix (les anciennes sont en lecture seule)
+// Une version « terminée » (case cochée par Kilian) reste visible mais n'accepte plus de choix
 async function versionModifiable(env, gid, vid) {
-  const d = await env.DB.prepare('SELECT id FROM versions WHERE galerie = ? AND visible = 1 ORDER BY ordre DESC LIMIT 1').bind(gid).first();
-  return d && d.id === vid;
+  const v = await env.DB.prepare('SELECT terminee FROM versions WHERE id = ? AND galerie = ? AND visible = 1').bind(vid, gid).first();
+  return !!v && !v.terminee;
 }
 
 // ─── Photos et vidéos ───
@@ -552,6 +554,7 @@ async function apiAdmin(request, env, chemin, url) {
       const x = await corps(request);
       if (x.nom !== undefined) await env.DB.prepare('UPDATE versions SET nom = ? WHERE id = ?').bind(texte(x.nom, 80) || v.nom, v.id).run();
       if (x.visible !== undefined) await env.DB.prepare('UPDATE versions SET visible = ? WHERE id = ?').bind(x.visible ? 1 : 0, v.id).run();
+      if (x.terminee !== undefined) await env.DB.prepare('UPDATE versions SET terminee = ? WHERE id = ?').bind(x.terminee ? 1 : 0, v.id).run();
       if (x.rouvrir) await env.DB.prepare("UPDATE versions SET envoyee_le = '' WHERE id = ?").bind(v.id).run();
       return json({ ok: true });
     }

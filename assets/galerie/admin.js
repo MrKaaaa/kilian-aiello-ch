@@ -213,8 +213,8 @@
               `<a class="g-onglet${E.onglet === k ? ' actif' : ''}" href="#${g.id}/${k}">${n}</a>`).join('')}
           </nav>
           ${E.onglet !== 'reglages' ? `<nav class="a-onglets" aria-label="Versions">
-            ${versions.map((v) => `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" style="border:1.5px solid var(--gris-clair)" data-version="${v.id}">${esc(v.nom)}${v.visible ? '' : ' (cachée)'}</button>`).join('')}
-            <button class="g-onglet" data-a="version-plus" title="Ajouter une version (ex. retouches, montage V2)">+ Version</button>
+            ${versions.map((v) => `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" style="border:1.5px solid var(--gris-clair)" data-version="${v.id}">${esc(v.nom)}${v.visible ? '' : ' (cachée)'}${v.terminee ? ' ✓' : ''}</button>`).join('')}
+            <button class="g-onglet" data-a="version-plus" title="Ajouter une version ou une partie (ex. Retouches, Montage V2, Ambiance)">+ Version / partie</button>
           </nav>` : ''}
         </div>
         <div id="contenu"></div>
@@ -235,8 +235,12 @@
     try {
       if (a === 'copier-lien') copier(lienClient(g), 'Lien copié');
       if (a === 'version-plus') {
-        const nom = prompt('Nom de la nouvelle version (ex. « Retouches », « Montage V2 ») :', 'Version ' + (E.g.versions.length + 1));
+        const nom = prompt('Nom de la nouvelle version ou partie (ex. « Retouches », « Montage V2 », « Ambiance ») :', 'Version ' + (E.g.versions.length + 1));
         if (nom === null) return;
+        const ouvertes = E.g.versions.filter((v) => !v.terminee);
+        if (ouvertes.length && confirm(`C'est une nouvelle VERSION qui remplace ${ouvertes.length > 1 ? 'les précédentes' : '« ' + ouvertes[0].nom + ' »'} ?\n\nOK : ${ouvertes.length > 1 ? 'elles passent' : 'elle passe'} en « terminée » (visible, mais le client ne peut plus y choisir).\nAnnuler : c'est juste une PARTIE de plus (ex. Ambiance), tout reste ouvert.`)) {
+          for (const v of ouvertes) await api('/versions/' + v.id, { method: 'PATCH', body: { terminee: true } });
+        }
         const r = await api(`/galeries/${g.id}/versions`, { method: 'POST', body: { nom } });
         E.version = r.id;
         await ouvrirGalerie(g.id);
@@ -246,6 +250,12 @@
         const v = E.g.versions.find((x) => x.id === E.version);
         const nom = prompt('Nouveau nom :', v.nom);
         if (nom) { await api('/versions/' + v.id, { method: 'PATCH', body: { nom } }); await ouvrirGalerie(g.id); }
+      }
+      if (a === 'version-terminee') {
+        const v = E.g.versions.find((x) => x.id === E.version);
+        await api('/versions/' + v.id, { method: 'PATCH', body: { terminee: !v.terminee } });
+        await ouvrirGalerie(g.id);
+        toast(v.terminee ? 'Rouverte : le client peut de nouveau choisir' : 'Terminée : le client peut regarder, plus choisir');
       }
       if (a === 'version-visible') {
         const v = E.g.versions.find((x) => x.id === E.version);
@@ -298,8 +308,9 @@
     const garder = localStorage.getItem('ka-garder-originaux') !== '0';
     $('#contenu').innerHTML = `
       <div class="a-carte">
-        <h2><span>${esc(v.nom)} · ${prets.length} fichier${prets.length > 1 ? 's' : ''}${v.visible ? '' : ' · cachée au client'}</span>
+        <h2><span>${esc(v.nom)} · ${prets.length} fichier${prets.length > 1 ? 's' : ''}${v.visible ? '' : ' · cachée au client'}${v.terminee ? ' · terminée' : ''}</span>
           <span class="a-formats">
+            <label class="a-interrupteur" style="align-items:center" title="Visible par le client, mais il ne peut plus y valider ou refuser"><input type="checkbox" data-a="version-terminee" ${v.terminee ? 'checked' : ''}><span><b style="font-size:14px">Terminée</b></span></label>
             <button class="g-btn petit" data-a="version-renommer">Renommer</button>
             <button class="g-btn petit" data-a="version-visible">${v.visible ? 'Cacher au client' : 'Montrer au client'}</button>
             ${E.g.versions.length > 1 ? '<button class="g-btn petit danger" data-a="version-supprimer">Supprimer</button>' : ''}

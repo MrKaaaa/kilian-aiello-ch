@@ -58,7 +58,8 @@
     E.choix = new Map(E.data.choix.map((c) => [c.fichier, c]));
     const versions = E.data.versions;
     const memo = sessionStorage.getItem('ka-v-' + E.data.galerie.id);
-    E.version = versions.find((v) => v.id === memo)?.id || versions[versions.length - 1]?.id;
+    const ouv = versions.filter((v) => !v.terminee);
+    E.version = versions.find((v) => v.id === memo)?.id || (ouv[ouv.length - 1] || versions[versions.length - 1])?.id;
     document.title = E.data.galerie.titre + ' · Kilian Aiello';
     if (E.data.galerie.anti_capture) protection();
     if (E.data.galerie.filigrane) filigrane(E.data.galerie.filigrane_texte || 'APERÇU · KILIAN AIELLO');
@@ -98,9 +99,10 @@
   }
 
   // ─── Galerie ───
-  // Seule la dernière version visible est modifiable : les anciennes restent consultables en lecture seule.
-  const derniere = () => E.data.versions[E.data.versions.length - 1];
-  const peutChoisir = () => !!E.data.galerie.choix_actifs && E.version === derniere()?.id;
+  // Une version cochée « terminée » par Kilian reste consultable, mais en lecture seule.
+  const versionActuelle = () => E.data.versions.find((v) => v.id === E.version);
+  const ouvertes = () => E.data.versions.filter((v) => !v.terminee);
+  const peutChoisir = () => !!E.data.galerie.choix_actifs && !!versionActuelle() && !versionActuelle().terminee;
   const fichiersVersion = () => E.data.fichiers.filter((f) => f.version === E.version);
   function listeFiltree() {
     const fs = fichiersVersion();
@@ -144,9 +146,12 @@
           </div>
         </div>
         ${versions.length > 1 ? `<div class="g-versions" aria-label="Versions">${versions.map((v) =>
-          `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" data-version="${v.id}">${esc(v.nom)}</button>`).join('')}</div>` : ''}
+          `<button class="g-onglet${v.id === E.version ? ' actif' : ''}" data-version="${v.id}">${esc(v.nom)}${v.terminee && g.choix_actifs ? ' <span class="n">✓ terminée</span>' : ''}</button>`).join('')}</div>` : ''}
       </div>
-      ${ancienne ? `<div class="g-ancienne"><span><b>${esc(E.data.versions.find((v) => v.id === E.version)?.nom || '')} : version terminée.</b> Vous pouvez la regarder, mais les choix se font dans « ${esc(derniere().nom)} ».</span><button class="g-btn petit plein" data-version="${derniere().id}">Aller à « ${esc(derniere().nom)} »</button></div>` : ''}
+      ${ancienne ? (() => {
+        const cible = ouvertes()[ouvertes().length - 1];
+        return `<div class="g-ancienne"><span><b>${esc(versionActuelle().nom)} : terminée.</b> Vous pouvez la regarder, mais plus la modifier${cible ? `. Les choix se font dans « ${esc(cible.nom)} »` : ''}.</span>${cible ? `<button class="g-btn petit plein" data-version="${cible.id}">Aller à « ${esc(cible.nom)} »</button>` : ''}</div>`;
+      })() : ''}
       <section class="g-intro">
         <h2>${g.client ? 'Bonjour ' + esc(g.client) : 'Vos photos'}</h2>
         <p class="texte">${esc(texteIntro)}</p>
