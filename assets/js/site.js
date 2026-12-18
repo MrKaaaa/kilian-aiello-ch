@@ -167,7 +167,24 @@
         } else v.pause();
       });
     };
+    // Ordi : quand la souris est sur la liste, c'est le projet sous la souris qui s'allume
+    // (en faisant défiler, il change tout seul puisque la liste glisse sous la souris).
+    // Souris sortie de la liste : le projet reste allumé, puis au défilement c'est celui du milieu de l'écran.
+    let mx = -1, my = -1;
+    const sousSouris = () => {
+      if (!souris || tel || mx < 0) return undefined;
+      const el = document.elementFromPoint(mx, my);
+      if (!el || !liste.contains(el)) return undefined;
+      const li = el.closest('.serie');
+      return li && !li.hidden ? li : courant;
+    };
+    if (souris && !tel) {
+      addEventListener('pointermove', e => { mx = e.clientX; my = e.clientY; const li = sousSouris(); if (li !== undefined) allumer(li); }, { passive: true });
+      document.documentElement.addEventListener('pointerleave', () => { mx = -1; });
+    }
     allumerSelonDefilement = () => {
+      const li = sousSouris();
+      if (li !== undefined) return allumer(li);
       const visibles = series.filter(s => !s.hidden && !s.classList.contains('en-trop'));
       if (!visibles.length) return allumer(null);
       if (tel && filtresEl) corps.style.setProperty('--filtres-h', filtresEl.offsetHeight + 'px');
