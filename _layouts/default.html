@@ -1,7 +1,12 @@
 {%- assign chantier = site.data.publication.en_construction -%}{%- if chantier == nil -%}{%- assign chantier = site.en_construction -%}{%- endif -%}
 {%- if chantier and jekyll.environment != "beta" -%}{% include construction.html %}{%- else -%}
 <!DOCTYPE html>
-<html lang="{{ site.lang }}">
+{%- assign teinte = "" -%}
+{%- if site.data.style.teinte_projets != false and page.collection == "projets" -%}
+  {%- assign teinte = page.couleur_titre | strip -%}
+  {%- if teinte == "autre" -%}{%- assign teinte = page.couleur_titre_perso | strip -%}{%- endif -%}
+{%- endif -%}
+<html lang="{{ site.lang }}"{% if teinte != "" %} style="--teinte: {{ teinte }}"{% endif %}{% if site.data.style.teinte_projets == false %} data-sans-teinte{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -41,6 +46,7 @@
     <nav class="nav" aria-label="Menu principal">
       <a href="{{ '/' | relative_url }}#travaux"{% if page.collection == "projets" or page.collection == "rubriques" %} class="actif"{% endif %}>{{ site.data.textes.menu.series | default: "Travaux" }}</a>
       <a href="{{ '/services/' | relative_url }}"{% if page.url == "/services/" %} class="actif"{% endif %}>Services</a>
+      <a href="{{ '/a-propos/' | relative_url }}"{% if page.url == "/a-propos/" %} class="actif"{% endif %}>{{ site.data.textes.menu.apropos | default: "À propos" }}</a>
       {% if insta != "" %}<a href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
     </nav>
     <div class="entete-tel">
@@ -51,8 +57,8 @@
   <div class="menu-tel" id="menu-tel" hidden>
     <a href="{{ '/' | relative_url }}#travaux">{{ site.data.textes.menu.series | default: "Travaux" }}</a>
     <a href="{{ '/services/' | relative_url }}">Services</a>
+    <a href="{{ '/a-propos/' | relative_url }}">{{ site.data.textes.menu.apropos | default: "À propos" }}</a>
     <a href="{{ '/contact/' | relative_url }}">Contact</a>
-    {% if insta != "" %}<a class="menu-insta" href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener">{% include icone-insta.html %}<span>@{{ insta }}</span></a>{% endif %}
   </div>
 
   <main id="contenu">

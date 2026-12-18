@@ -4,6 +4,7 @@ sous_titre: Photographe & vidéaste
 defiler: Défiler
 menu:
   series: Travaux
+  apropos: À propos
 bouton_contact:
   texte: Me contacter
   sur_contact: Écrire un email
@@ -15,6 +16,7 @@ categories:
   objet_mail: 'Demande : '
   aucun_projet: Les projets arrivent bientôt. En attendant,
   voir_tout: voir tous mes travaux
+  voir_plus: Voir plus de travaux
 projet:
   suivant: Série suivante
   fin: Fin.
@@ -22,21 +24,6 @@ page_introuvable:
   titre: Page introuvable
   texte: Cette page n'existe pas ou plus.
   bouton: Retour au sommaire →
-  bulle: Hmm… elle était là, je te jure
-bonhomme:
-  fin: ['Fin de la série. On en regarde une autre ?', 'Déjà fini ? La suite est juste en dessous.', "C'était bien, hein ?"]
-  contact_signature: Écris-moi, je réponds vite.
-  contact: ['Écris-moi !', 'On en parle ?', 'Promis je réponds vite', 'Un café ?']
-  contact_tap: ['Yes !']
-  photo: ['Zoom']
-  video: ['Lecture ▶', 'Clique pour lancer']
-  fleche: ['Par là ↓']
-  insta: ['Insta !']
-  reveil: ['Hein ?']
-  reveil_tap: ['Hein ?! Je dormais pas', 'Quoi ? Où ?', 'Oups, réveillé !']
-  vertige: ["Wouah, doucement !", "J'ai le tournis…", "On n'est pas sur un manège !", "Mes moustaches !", "Encore ! Encore !", "Je vais être malade", "Tu cherches quelque chose ?", "Ça décoiffe !"]
-  tap: ['Salut !', 'Hé !', 'Bonne visite', 'Ça chatouille']
-  ouvre: ['On y va !', 'Viens voir !']
 construction:
   pastille: Nouveau site en préparation
   phrase: Mon portfolio arrive très bientôt.

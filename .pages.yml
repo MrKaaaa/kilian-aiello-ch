@@ -55,12 +55,12 @@ content:
         type: boolean
         description: "Le projet passe en tête de la liste des travaux, avant les plus récents."
       - name: couleur_titre
-        label: "🎨 Couleur du titre"
+        label: "🎨 Couleur du projet"
         type: select
-        description: "Couleur du grand titre sur la photo du projet, et du titre dans la liste quand il est choisi. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
+        description: "Couleur du grand titre sur la photo du projet. Le fond du site prend aussi une légère teinte de cette couleur quand on passe sur le projet dans la liste, et sur sa page. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
         options:
           values:
-            - { value: "", label: "Crème (par défaut)" }
+            - { value: "", label: "Aucune (titre crème, fond blanc)" }
             - { value: "#FFFFFF", label: "⬜ Blanc" }
             - { value: "#FF5A1F", label: "🟧 Orange" }
             - { value: "#EB3F1C", label: "🟥 Rouge-orange" }
@@ -229,20 +229,48 @@ content:
       - name: video_sur_telephone
         label: "   Lire aussi la vidéo sur téléphone"
         type: boolean
+      - name: intro
+        label: "2. Phrase d'introduction (juste sous la photo de couverture)"
+        type: text
+        description: "Une ou deux phrases pour dire qui tu es. *Une étoile* autour des mots = italique."
       - name: apropos
-        label: "3. Petit texte de présentation (en bas, comme le texte d'un zine)"
+        label: "4. Petit texte de fin (en bas de l'accueil, comme le texte d'un zine)"
         type: text
         description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras."
       - name: lien_contact
         label: "   Lien sous le texte"
         type: string
       - name: titre_travaux
-        label: "2. Titre de la liste des travaux"
+        label: "3. Titre de la liste des travaux"
         type: string
+      - name: limite_projets
+        label: "   Nombre de projets affichés avant « Voir plus »"
+        type: number
+        default: 8
+        description: "Les suivants apparaissent quand on clique sur « Voir plus de travaux ». 0 = tout afficher."
       - name: liste_au_defilement
         label: "   Liste des travaux : la photo change en faisant défiler"
         type: boolean
         description: "Coché : en faisant défiler la liste, le projet au milieu de l'écran s'allume et sa photo s'affiche (ordi et téléphone). Décoché : sur ordi, la photo apparaît au passage de la souris."
+
+  - name: apropos
+    label: "🙋 Page À propos"
+    type: file
+    path: _data/apropos.yml
+    fields:
+      - { name: titre, label: "1. Grand titre", type: string, description: "*Étoiles* autour des mots = italique." }
+      - { name: photo, label: "2. Ton portrait", type: image, description: "Une photo de toi (verticale de préférence).", options: { media: photos } }
+      - { name: chapeau, label: "3. Phrase d'accroche", type: text, description: "*Une étoile* autour des mots = italique." }
+      - { name: texte, label: "4. Ton histoire", type: rich-text }
+      - name: reperes
+        label: "5. Quelques repères"
+        type: object
+        list: true
+        description: "Ex. : « Basé à » → « Lausanne », « Matériel » → « Fuji, flash cobra »…"
+        fields:
+          - { name: titre, label: Titre, type: string }
+          - { name: texte, label: Texte, type: string }
+      - { name: bouton, label: "6. Lien en bas de page", type: string }
 
   - name: services
     label: "🛠 Page Services"
@@ -294,10 +322,10 @@ content:
       - { name: email, label: "3. Email (aussi en bas de toutes les pages)", type: string, required: true }
       - { name: telephone, label: "4. Téléphone", type: string, description: "Vide = pas affiché." }
       - { name: instagram, label: "5. Instagram (nom d'utilisateur, sans @)", type: string, description: "Vide = pas affiché." }
+      - { name: instagram_flux, label: "   Lien du flux Behold (pour afficher tes derniers posts)", type: string, description: "Facultatif. Crée un flux gratuit sur behold.so relié à ton Instagram, puis colle ici son lien (https://feeds.behold.so/...). Vide = les couvertures de tes derniers projets." }
       - { name: instagram_titre, label: "   Phrase au-dessus de ton Instagram (page Contact)", type: string, description: "*Étoiles* autour des mots = italique." }
       - { name: vimeo, label: "6. Lien Vimeo", type: string, description: "Vide = pas affiché." }
       - { name: youtube, label: "7. Lien YouTube", type: string, description: "Vide = pas affiché." }
-      - { name: base_en, label: "8. Libellé devant ta région", type: string, description: "Ex. : Basé en" }
       - { name: lieu, label: "   Région où tu travailles", type: string, description: "Ex. : Suisse romande. Aussi affichée en haut à droite du site." }
       - name: formulaire
         label: "9. Formulaire de contact"
@@ -328,7 +356,8 @@ content:
         label: "Menu"
         type: object
         fields:
-          - { name: series, label: "Lien vers le sommaire", type: string }
+          - { name: series, label: "Lien vers la liste des travaux", type: string }
+          - { name: apropos, label: "Lien vers la page À propos", type: string }
       - name: bouton_contact
         label: "Bouton « Contact » toujours visible (en bas à droite)"
         type: object
@@ -350,6 +379,7 @@ content:
           - { name: titre_projets, label: "Titre de la liste des projets", type: string }
           - { name: aucun_projet, label: "Message quand la catégorie est vide", type: string }
           - { name: voir_tout, label: "Lien vers tous les travaux (après ce message)", type: string }
+          - { name: voir_plus, label: "Bouton pour afficher plus de projets", type: string }
       - name: page_introuvable
         label: "Page introuvable (lien cassé)"
         type: object
@@ -357,14 +387,6 @@ content:
           - { name: titre, label: Titre, type: string, description: "*Une étoile* autour des mots = italique." }
           - { name: texte, label: Texte, type: text, description: "*Une étoile* autour des mots = italique, **deux étoiles** = gras." }
           - { name: bouton, label: Bouton, type: string }
-          - { name: bulle, label: "Ce que dit le bonhomme perdu", type: string, description: "Le bonhomme est mis de côté pour l'instant : cette phrase ne s'affiche pas." }
-      - name: bonhomme
-        label: "✏️ Phrases du bonhomme"
-        type: object
-        description: "Le bonhomme est mis de côté pour l'instant : ces phrases ne s'affichent nulle part sur le site."
-        fields:
-          - { name: fin, label: "À la fin d'une série (une phrase au choix selon la série)", type: string, list: true }
-          - { name: contact_signature, label: "Sur la page Contact", type: string }
       - name: construction
         label: "Page « en construction »"
         type: object
@@ -380,7 +402,7 @@ content:
       - name: couleur_signature
         label: Couleur signature
         type: select
-        description: "Utilisée pour le bonhomme, le rideau, les mots au feutre, les soulignés et les points des titres. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
+        description: "Couleur d'accent pour quelques petits détails. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
         options:
           values:
             - { value: "#EB3F1C", label: "🟥 Rouge-orange (actuelle)" }
@@ -397,9 +419,10 @@ content:
         type: string
         description: "Ex. #EB3F1C. Pour trouver un code : tape « color picker » dans Google, choisis ta couleur et copie le code qui commence par #."
       - name: teinte_projets
-        label: Le fond prend la couleur du projet survolé
+        label: Le fond prend une légère teinte de la couleur du projet
         type: boolean
         default: true
+        description: "Quand on passe sur un projet dans la liste, et sur la page du projet. La couleur se règle dans chaque projet (« Couleur du projet »)."
 
   - name: logo
     label: "🔤 Logo et icônes"

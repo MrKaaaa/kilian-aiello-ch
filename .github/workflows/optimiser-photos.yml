@@ -49,6 +49,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A assets/projets assets/leger assets/videos assets/logo assets/*.png _projets
+          git add -A assets/projets assets/leger assets/videos assets/logo assets/*.png _projets _data/orientations.yml
           git commit -m "Photos, vidéos et icônes mises à jour automatiquement"
           for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done

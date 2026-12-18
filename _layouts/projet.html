@@ -33,11 +33,22 @@ classe_body: page-projet
   {% if page.montrer_couverture != true %}{% assign montrer = photos_projet | where_exp: "u", "u != couv" %}{% endif %}
   {% if montrer.size > 0 %}
   <div class="pages">
+    {%- comment -%} Photos les unes sous les autres, centrées ; deux photos verticales qui se suivent sont mises côte à côte. {%- endcomment -%}
+    {% assign sauter = false %}
     {% for url in montrer %}
-    {% assign m = forloop.index0 | modulo: 7 %}
-    <figure class="planche p{{ m }}" data-curseur="Agrandir">
-      {% include img-leger.html src=url sizes="(max-width: 700px) 100vw, 60vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}, photo de {{ site.title }}" loading="lazy">
-    </figure>
+    {% if sauter %}{% assign sauter = false %}{% continue %}{% endif %}
+    {% assign o = site.data.orientations[url] %}{% assign url2 = montrer[forloop.index] %}{% assign o2 = "" %}{% if url2 %}{% assign o2 = site.data.orientations[url2] %}{% endif %}
+    {% if o == "v" and o2 == "v" %}
+    <div class="planche paire">
+      <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 50vw, 40vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}, photo de {{ site.title }}" loading="lazy"></figure>
+      <figure class="photo">{% include img-leger.html src=url2 sizes="(max-width: 700px) 50vw, 40vw" %}<img src="{{ url2 | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}, photo de {{ site.title }}" loading="lazy"></figure>
+    </div>
+    {% assign sauter = true %}
+    {% else %}
+    <div class="planche{% if o == 'v' %} verticale{% endif %}">
+      <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 100vw, 78vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ page.title | escape }}, photo de {{ site.title }}" loading="lazy"></figure>
+    </div>
+    {% endif %}
     {% endfor %}
   </div>
   <nav class="feuilleter" aria-label="Photos de la série">
@@ -55,7 +66,7 @@ classe_body: page-projet
     <p class="fin-mot">{{ site.data.textes.projet.fin | default: "Fin." }}</p>
     {% if suivant and suivant.url != page.url %}
     {% include photos-projet.html projet=suivant %}
-    <a class="fin-suivant" href="{{ suivant.url | replace: 'index.html', '' | relative_url }}" data-curseur="Voir">
+    <a class="fin-suivant" href="{{ suivant.url | replace: 'index.html', '' | relative_url }}">
       {% if couv %}{% include img-leger.html src=couv sizes="(max-width: 700px) 60vw, 24vw" %}<img class="fin-vignette" src="{{ couv | relative_url }}"{{ srcset_attr }} alt="" loading="lazy">{% endif %}
       <span>{{ site.data.textes.projet.suivant }}</span><strong>{{ suivant.title }}</strong>
     </a>
@@ -67,6 +78,6 @@ classe_body: page-projet
   <p class="v-compteur" aria-live="polite"></p>
   <button class="v-fermer" type="button" aria-label="Fermer">Fermer</button>
   <img alt="">
-  <button class="v-prec" type="button" aria-label="Image précédente" data-curseur="←"></button>
-  <button class="v-suiv" type="button" aria-label="Image suivante" data-curseur="→"></button>
+  <button class="v-prec" type="button" aria-label="Image précédente"></button>
+  <button class="v-suiv" type="button" aria-label="Image suivante"></button>
 </div>

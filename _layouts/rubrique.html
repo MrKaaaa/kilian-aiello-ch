@@ -4,6 +4,6 @@ classe_body: page-rubrique
 ---
 {%- comment -%} Une catégorie = la liste des travaux de l'accueil, déjà triée sur cette catégorie (même affichage que quand on clique sur un filtre). {%- endcomment -%}
 <section class="sommaire sommaire-rubrique" id="travaux">
-  <p class="etiquette">{{ site.data.accueil.titre_travaux | default: "Travaux" }}</p>
+  <p class="titre-travaux">{{ site.data.accueil.titre_travaux | default: "Travaux" }}</p>
   {% include sommaire.html active=page %}
 </section>

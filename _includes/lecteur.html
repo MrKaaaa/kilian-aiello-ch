@@ -5,9 +5,9 @@
 {%- assign embed = "" -%}
 {%- if include.url -%}{%- include video-embed.html url=include.url -%}{%- endif -%}
 {%- if include.fichier or embed != "" -%}
-<div class="lecteur" data-curseur="Lecture"{% if embed != "" %} data-embed="{{ embed }}{% if embed contains '?' %}&{% else %}?{% endif %}autoplay=1"{% endif %}>
+<div class="lecteur"{% if embed != "" %} data-embed="{{ embed }}{% if embed contains '?' %}&{% else %}?{% endif %}autoplay=1"{% endif %}>
   {% if include.fichier %}<video src="{{ include.fichier | relative_url }}" preload="none" playsinline controlslist="nodownload noplaybackrate" disablepictureinpicture{% if include.poster %} poster="{{ include.poster | relative_url }}"{% endif %}></video>{% endif %}
   {% if include.poster %}<img class="lecteur-affiche" src="{{ include.poster | relative_url }}" alt="" loading="lazy">{% elsif video_vignette != "" %}<img class="lecteur-affiche" src="{{ video_vignette }}" alt="" loading="lazy">{% endif %}
-  <button class="lecteur-bouton" type="button" aria-label="Lire la vidéo {{ include.titre | escape }}"><span class="lecteur-rond">▶</span><span>{{ site.data.textes.projet.lecture | default: "Lecture" }}</span></button>
+  <button class="lecteur-bouton" type="button" aria-label="Lire la vidéo {{ include.titre | escape }}"><span class="lecteur-rond"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8v12.4L16.2 10z" fill="currentColor"/></svg></span><span>{{ site.data.textes.projet.lecture | default: "Lecture" }}</span></button>
 </div>
 {%- endif -%}

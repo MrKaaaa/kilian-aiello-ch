@@ -15,8 +15,14 @@ classe_body: accueil
   <p class="couverture-sig">{{ site.data.textes.sous_titre | default: site.sous_titre }}</p>
 </section>
 
+{% if acc.intro and acc.intro != "" %}
+<section class="intro">
+  <p>{% include texte.html t=acc.intro %}</p>
+</section>
+{% endif %}
+
 <section class="sommaire" id="travaux">
-  <h2 class="etiquette">{{ acc.titre_travaux | default: "Travaux" }}</h2>
+  <h2 class="titre-travaux">{{ acc.titre_travaux | default: "Travaux" }}</h2>
   {% include sommaire.html %}
 </section>
 

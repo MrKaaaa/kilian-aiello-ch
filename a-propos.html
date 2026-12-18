@@ -1,0 +1,25 @@
+---
+layout: default
+title: À propos
+permalink: /a-propos/
+classe_body: page-apropos
+---
+{% assign tx = site.data.apropos %}
+<section class="page apropos">
+  <div class="apropos-haut">
+    <div>
+      <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
+      <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
+    </div>
+    {% if tx.photo and tx.photo != "" %}<figure class="apropos-photo">{% include img-leger.html src=tx.photo sizes="(max-width: 700px) 80vw, 30vw" %}<img src="{{ tx.photo | relative_url }}"{{ srcset_attr }} alt="Portrait de {{ site.title }}"></figure>{% endif %}
+  </div>
+  <div class="apropos-corps">
+    <div class="apropos-texte">{{ tx.texte }}</div>
+    {% if tx.reperes and tx.reperes.size > 0 %}
+    <dl class="reperes">
+      {% for r in tx.reperes %}{% if r.titre and r.titre != "" %}<div><dt>{{ r.titre }}</dt><dd>{{ r.texte }}</dd></div>{% endif %}{% endfor %}
+    </dl>
+    {% endif %}
+  </div>
+  <a class="grand-lien" href="{{ '/contact/' | relative_url }}">{{ tx.bouton | default: "Travailler ensemble →" }}</a>
+</section>

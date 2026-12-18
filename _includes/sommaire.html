@@ -30,7 +30,7 @@
   {%- endfor %}
 </div>
 {%- assign au_defilement = site.data.accueil.liste_au_defilement -%}
-<div class="travaux-corps{% if au_defilement %} au-defilement{% endif %}">
+<div class="travaux-corps{% if au_defilement %} au-defilement{% endif %}" data-limite="{{ site.data.accueil.limite_projets | default: 0 }}">
 <ol class="liste-series">
   {%- for p in tous -%}
     {%- assign dedans = true -%}
@@ -38,7 +38,8 @@
     {%- assign slugs = "" -%}{%- for r in p.rubriques -%}{%- assign s = r | split: "/" | last | replace: ".md", "" -%}{%- assign slugs = slugs | append: " " | append: s -%}{%- endfor -%}
     {%- include photos-projet.html projet=p -%}
     {%- assign cat = p.categorie | default: "photo" | downcase | replace: "é", "e" %}
-  <li class="serie" data-rubriques="{{ slugs | strip }}" data-n="{{ forloop.index0 }}"{% unless dedans %} hidden{% endunless %}>
+    {%- assign coul = p.couleur_titre | strip -%}{%- if coul == "autre" -%}{%- assign coul = p.couleur_titre_perso | strip -%}{%- endif %}
+  <li class="serie" data-rubriques="{{ slugs | strip }}" data-n="{{ forloop.index0 }}"{% if coul != "" %} data-couleur="{{ coul }}"{% endif %}{% unless dedans %} hidden{% endunless %}>
     <a href="{{ p.url | replace: 'index.html', '' | relative_url }}">
       <span class="serie-titre">{{ p.title }}</span>
       <span class="serie-info">{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if p.lieu %}, {{ p.lieu }}{% endif %}{% if p.date %}, {{ p.date | date: "%Y" }}{% endif %}</span>
@@ -60,4 +61,5 @@
 </div>
 {%- endif %}
 </div>
+<button class="voir-plus" type="button" hidden>{{ site.data.textes.categories.voir_plus | default: "Voir plus de travaux" }} <span aria-hidden="true">↓</span></button>
 <p class="vide" hidden>{{ site.data.textes.categories.aucun_projet }} <a href="{{ '/' | relative_url }}#travaux" data-rubrique="">{{ site.data.textes.categories.voir_tout }}</a>.</p>

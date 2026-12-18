@@ -70,16 +70,14 @@
     aVoir.forEach(el => io.observe(el));
   } else aVoir.forEach(vu);
 
-  // ---------- Photos verticales : mise en page adaptée ----------
-  $$('.planche img').forEach(img => {
+  // ---------- Photo verticale seule pas encore connue du site (photo toute neuve) : mise en page adaptée ----------
+  $$('.planche:not(.paire):not(.verticale) img').forEach(img => {
     const marquer = () => { if (img.naturalHeight > img.naturalWidth * 1.05) img.closest('.planche').classList.add('verticale'); };
     img.complete ? marquer() : img.addEventListener('load', marquer, { once: true });
   });
 
   // ---------- Défilement : en-tête, couverture, parallaxe, liste des travaux, feuilleter ----------
   const entete = $('.entete'), couv = $('.couverture');
-  const vitesses = { p0: 0, p1: -.14, p2: .07, p3: 0, p4: -.1, p5: .05, p6: -.12 };
-  const planches = effets ? $$('.planche').map(p => ({ el: p, img: $('img', p), v: vitesses[[...p.classList].find(c => c in vitesses)] || 0 })).filter(p => p.v) : [];
   const auDefilementListe = [];
   let yAvant = scrollY, prevu = false;
   const auDefilement = () => {
@@ -100,11 +98,6 @@
       couv.style.setProperty('--fuite', (y * .32).toFixed(1) + 'px');
       couv.style.setProperty('--voile', Math.max(0, 1 - y / (h * .6)).toFixed(3));
     }
-    planches.forEach(p => {
-      const r = p.el.getBoundingClientRect();
-      if (r.bottom < -200 || r.top > h + 200) return;
-      p.img.style.setProperty('--para', ((r.top + r.height / 2 - h / 2) * p.v).toFixed(1) + 'px');
-    });
     auDefilementListe.forEach(f => f());
   };
   addEventListener('scroll', () => { if (!prevu) { prevu = true; requestAnimationFrame(auDefilement); } }, { passive: true });
@@ -133,9 +126,17 @@
     addEventListener('pageshow', e => { if (e.persisted) $$('[data-vt]').forEach(el => { el.style.viewTransitionName = ''; el.removeAttribute('data-vt'); }); });
   }
 
+  // ---------- Teinte du fond : légère couleur du projet survolé (réglée dans le CMS) ----------
+  const teinteOk = !html.hasAttribute('data-sans-teinte');
+  const teinter = c => { if (teinteOk) html.style.setProperty('--teinte', c || '#fff'); };
+
   // ---------- Liste des travaux ----------
   const corps = $('.travaux-corps'), liste = $('.liste-series');
   const series = $$('.serie');
+  if (corps && !corps.classList.contains('au-defilement') && souris) {
+    series.forEach(s => s.addEventListener('pointerenter', () => teinter(s.dataset.couleur)));
+    liste.addEventListener('pointerleave', () => teinter());
+  }
   // Mode souris (ordi) : la photo survolée suit doucement la souris
   if (corps && !corps.classList.contains('au-defilement') && souris) {
     let cible = innerHeight / 2, actuel = cible, anim = 0;
@@ -150,6 +151,7 @@
     const allumer = li => {
       if (li === courant) return;
       courant = li;
+      teinter(li && li.dataset.couleur);
       series.forEach(s => s.classList.toggle('allume', s === li));
       items.forEach(it => {
         const on = li && it.dataset.n === li.dataset.n;
@@ -166,20 +168,42 @@
       });
     };
     allumerSelonDefilement = () => {
-      const visibles = series.filter(s => !s.hidden);
+      const visibles = series.filter(s => !s.hidden && !s.classList.contains('en-trop'));
       if (!visibles.length) return allumer(null);
       if (tel && filtresEl) corps.style.setProperty('--filtres-h', filtresEl.offsetHeight + 'px');
-      const ligne = tel && apercu ? apercu.getBoundingClientRect().bottom + innerHeight * .12 : innerHeight * .5;
+      const h = innerHeight, rc = corps.getBoundingClientRect();
+      // liste sortie de l'écran : plus rien d'allumé, le fond redevient blanc
+      if (rc.bottom < h * .25 || rc.top > h * .8) return allumer(null);
+      // ligne de lecture : juste sous la photo (téléphone) ou au milieu de l'écran (ordi)…
+      let ligne = tel && apercu ? apercu.getBoundingClientRect().bottom + 8 : h * .5;
+      // …qui descend quand on arrive en bas de la liste, pour que le dernier projet s'allume sans défiler plus
+      const finListe = liste.getBoundingClientRect().bottom;
+      if (finListe < h) ligne += (h - finListe) * 1.2;
       let meilleur = visibles[0], d = Infinity;
-      visibles.forEach(s => { const r = s.getBoundingClientRect(); const dd = Math.abs(r.top + r.height / 2 - ligne); if (dd < d) { d = dd; meilleur = s; } });
+      visibles.forEach(s => { const r = s.getBoundingClientRect(); const dd = tel ? (r.bottom < ligne ? Infinity : r.top - ligne) : Math.abs(r.top + r.height / 2 - ligne); if (dd < d) { d = dd; meilleur = s; } });
+      if (d === Infinity) meilleur = visibles[visibles.length - 1];
       allumer(meilleur);
     };
     auDefilementListe.push(allumerSelonDefilement);
-    if (souris) series.forEach(s => s.addEventListener('pointerenter', () => s.querySelector('a').dataset.curseur = 'Voir'));
   }
-  // Mode souris : curseur « Voir » sur les titres
-  series.forEach(s => { const a = s.querySelector('a'); if (a) a.dataset.curseur = 'Voir'; });
 
+  // ---------- « Voir plus » : on n'affiche que les premiers projets (nombre réglé dans le CMS) ----------
+  const limite = corps ? parseInt(corps.dataset.limite, 10) || 0 : 0;
+  const voirPlus = $('.voir-plus');
+  let montres = limite;
+  const limiter = () => {
+    if (!limite || !voirPlus) return;
+    const dispo = series.filter(s => !s.hidden);
+    dispo.forEach((s, k) => s.classList.toggle('en-trop', k >= montres));
+    voirPlus.hidden = dispo.length <= montres;
+  };
+  if (voirPlus) voirPlus.addEventListener('click', () => {
+    const avant = series.filter(s => !s.hidden && !s.classList.contains('en-trop')).length;
+    montres += limite; limiter();
+    series.filter(s => !s.hidden).slice(avant, montres).forEach((s, k) => { s.classList.add('debloque', 'vu'); s.style.animationDelay = (k * 45) + 'ms'; });
+    allumerSelonDefilement();
+  });
+  limiter();
   // ---------- Catégories : tri sans recharger la page ----------
   const filtres = $('.filtres');
   if (filtres) {
@@ -197,6 +221,7 @@
       series.forEach(s => { const ok = !slug || s.dataset.rubriques.split(' ').includes(slug); s.hidden = !ok; if (ok) { n++; s.classList.add('vu'); } });
       if (vide) vide.hidden = n > 0;
       $$('.filtre', filtres).forEach(f => f.classList.toggle('actif', (f.dataset.rubrique || '') === slug));
+      montres = limite; limiter();
       allumerSelonDefilement();
     };
     document.addEventListener('click', e => {
@@ -241,7 +266,7 @@
 
   // ---------- Visionneuse : la photo s'agrandit depuis sa place (ordi), et y retourne ----------
   const vis = $('.visionneuse');
-  const imgsSerie = $$('.planche img');
+  const imgsSerie = $$('.photo img');
   if (vis) {
     const vImg = $('img', vis), compteur = $('.v-compteur', vis);
     let i = 0;
@@ -276,7 +301,7 @@
       t ? t.finished.finally(nettoyer) : nettoyer();
     };
     const aller = d => transition(() => charger(i + d));
-    imgsSerie.forEach((img, k) => img.closest('.planche').addEventListener('click', () => ouvrir(k)));
+    imgsSerie.forEach((img, k) => img.closest('.photo').addEventListener('click', () => ouvrir(k)));
     $('.v-fermer', vis).addEventListener('click', fermer);
     $('.v-prec', vis).addEventListener('click', () => aller(-1));
     $('.v-suiv', vis).addEventListener('click', () => aller(1));
@@ -300,7 +325,7 @@
   // ---------- Feuilleter la série : petit repère en bas (photo 3 / 14, précédente, suivante) ----------
   const feuil = $('.feuilleter');
   if (feuil && imgsSerie.length) {
-    const figs = imgsSerie.map(img => img.closest('.planche'));
+    const figs = imgsSerie.map(img => img.closest('.photo'));
     const num = $('.f-num', feuil), prec = $('.f-prec', feuil), suiv = $('.f-suiv', feuil), fin = $('.fin');
     let actuelle = 0;
     const centre = f => { const r = f.getBoundingClientRect(); return r.top + r.height / 2; };
@@ -332,33 +357,43 @@
 
   auDefilement();
 
-  // ---------- Curseur personnalisé (ordi avec souris) ----------
+  // ---------- Curseur personnalisé (ordi avec souris) : petit point en couleur inversée ----------
+  // Il grossit un peu sur ce qui se clique, et devient une barre sur les champs de texte.
   const curseur = $('.curseur');
   if (curseur && souris && !calme) {
-    const texte = $('.curseur-texte', curseur);
-    let x = -100, y = -100, cx = x, cy = y, anim = 0, vu1 = false;
-    const bouger = () => {
-      cx += (x - cx) * .28; cy += (y - cy) * .28;
-      curseur.style.setProperty('--cx', cx.toFixed(1) + 'px'); curseur.style.setProperty('--cy', cy.toFixed(1) + 'px');
-      anim = Math.abs(x - cx) + Math.abs(y - cy) > .3 ? requestAnimationFrame(bouger) : 0;
-    };
+    let actif = false;
     addEventListener('pointermove', e => {
       if (e.pointerType !== 'mouse') return;
-      x = e.clientX; y = e.clientY;
-      if (!vu1) { vu1 = true; cx = x; cy = y; html.classList.add('curseur-actif'); }
+      curseur.style.setProperty('--cx', e.clientX + 'px'); curseur.style.setProperty('--cy', e.clientY + 'px');
+      if (!actif) { actif = true; html.classList.add('curseur-actif'); }
       html.classList.remove('curseur-dehors');
-      if (!anim) anim = requestAnimationFrame(bouger);
-      const cible = e.target.closest && e.target.closest('[data-curseur], a, button, label, .filtre');
-      const label = cible && cible.dataset.curseur;
-      html.classList.toggle('curseur-label', !!label);
-      html.classList.toggle('curseur-lien', !!cible && !label);
-      if (label && texte.textContent !== label) texte.textContent = label;
+      const t = e.target.closest ? e.target : document.body;
+      const champ = t.closest('input:not([type=checkbox]):not([type=radio]):not([type=submit]), textarea');
+      const lien = !champ && t.closest('a, button, label, select, .photo, .lecteur, [role=button]');
+      html.classList.toggle('curseur-texte', !!champ);
+      html.classList.toggle('curseur-lien', !!lien);
     }, { passive: true });
-    document.addEventListener('pointerleave', () => html.classList.add('curseur-dehors'));
+    document.documentElement.addEventListener('pointerleave', () => html.classList.add('curseur-dehors'));
     addEventListener('blur', () => html.classList.add('curseur-dehors'));
     addEventListener('pointerdown', () => html.classList.add('curseur-presse'));
     addEventListener('pointerup', () => html.classList.remove('curseur-presse'));
   }
+
+  // ---------- Instagram (page Contact) : tes derniers posts, si un flux Behold est réglé dans le CMS ----------
+  $$('.insta-bloc[data-flux]').forEach(async bloc => {
+    try {
+      const r = await fetch(bloc.dataset.flux);
+      if (!r.ok) return;
+      const j = await r.json();
+      const posts = (Array.isArray(j) ? j : j.posts || []).slice(0, 4);
+      const imgs = $$('.insta-photos img', bloc);
+      posts.forEach((p, k) => {
+        const url = (p.sizes && (p.sizes.small || p.sizes.medium || {}).mediaUrl) || p.thumbnailUrl || (p.mediaType !== 'VIDEO' && p.mediaUrl);
+        if (!url || !imgs[k]) return;
+        imgs[k].removeAttribute('srcset'); imgs[k].src = url;
+      });
+    } catch (_) {}
+  });
 
   // ---------- Photos et vidéos : pas de clic droit ni de glisser (simple dissuasion) ----------
   const protege = t => t.closest && (t.closest('img, video, figure, .couverture, .apercu, .visionneuse, .lecteur, .insta-photos') || (t.querySelector && t.querySelector(':scope > img')));

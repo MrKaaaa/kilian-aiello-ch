@@ -58,6 +58,27 @@ if RACINE.exists():
             f.unlink()
             supprimees += 1
 
+# Orientation de chaque photo (v = verticale, h = horizontale), pour que le site
+# puisse mettre deux photos verticales côte à côte sans attendre leur chargement.
+orientations = {}
+for dossier in ["assets/projets", "_projets"]:
+    for chemin in sorted(Path(dossier).rglob("*")):
+        if chemin.suffix.lower() not in EXTENSIONS or not chemin.is_file():
+            continue
+        try:
+            with Image.open(chemin) as im:
+                im = ImageOps.exif_transpose(im)
+                w, h = im.size
+        except Exception:
+            continue
+        orientations["/" + url_de(chemin)] = "v" if h > w * 1.05 else "h"
+fichier = Path("_data/orientations.yml")
+contenu = "# Fichier créé automatiquement (orientation des photos). Ne pas modifier.\n" + "".join(f'"{k}": {v}\n' for k, v in orientations.items())
+if not fichier.exists() or fichier.read_text(encoding="utf-8") != contenu:
+    fichier.write_text(contenu, encoding="utf-8")
+    crees += 1
+    print("orientations des photos mises à jour")
+
 print(f"{crees} version(s) légère(s) créée(s), {supprimees} supprimée(s).")
 if "GITHUB_OUTPUT" in os.environ:
     with open(os.environ["GITHUB_OUTPUT"], "a") as fo:
