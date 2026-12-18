@@ -142,7 +142,8 @@ body:has(.couverture) .entete:not(.sur-papier) .bc-haut { background: var(--papi
 
 /* ---------- Travaux (liste des séries) ---------- */
 .sommaire { padding: 70px var(--marge) 40px; position: relative; }
-.filtres { display: flex; flex-wrap: wrap; gap: 6px 20px; font-weight: 650; font-size: 16px; margin-bottom: 30px; }
+.filtres { font-weight: 650; font-size: 16px; margin-bottom: 30px; }
+.filtres-defile { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 .filtre { color: var(--gris); transition: color .2s; padding: 2px 0; }
 .filtre:hover, .filtre.actif { color: var(--encre); }
 .filtre.actif { box-shadow: inset 0 -1.5px currentColor; }
@@ -434,11 +435,14 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .couverture-media, .couverture-titre, .couverture-sig { translate: none; opacity: 1; }
   .js .couverture img.couverture-media { animation: none; }
   .sommaire { padding-top: 84px; }
-  .filtres { gap: 4px 16px; font-size: 15.5px; margin-left: calc(var(--marge) * -1); margin-right: calc(var(--marge) * -1); padding-left: var(--marge); padding-right: var(--marge); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
-  .filtres::-webkit-scrollbar { display: none; }
+  .filtres { font-size: 15.5px; margin-left: calc(var(--marge) * -1); margin-right: calc(var(--marge) * -1); }
+  .filtres-defile { gap: 4px 16px; padding-left: var(--marge); padding-right: var(--marge); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+  .filtres-defile::-webkit-scrollbar { display: none; }
   .filtre { padding: 10px 0; } /* zone à toucher plus haute */
-  /* fondu à droite : on devine qu'on peut faire glisser les catégories */
-  .filtres { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); padding-right: 44px; padding-top: 2px; padding-bottom: 0; }
+  /* fondu à droite : on devine qu'on peut faire glisser les catégories.
+     Le fondu est sur la bande qui défile, pas sur la barre : son fond blanc reste opaque, rien ne transparaît derrière. */
+  .filtres { padding-top: 2px; padding-bottom: 0; }
+  .filtres-defile { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent); padding-right: 44px; }
   .filtres::after { display: none; }
   .liste-series { max-width: none; }
   .serie { margin-bottom: 26px; }
@@ -450,6 +454,8 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .au-defilement { display: flex; flex-direction: column-reverse; gap: 0; }
   .au-defilement .apercu { position: sticky; top: calc(var(--entete-h) + var(--filtres-h, 52px)); z-index: 4; height: 34vh; background: var(--papier); margin: 0 calc(var(--marge) * -1); padding: 4px var(--marge) 14px; }
   .au-defilement .apercu-item { inset: 4px var(--marge) 14px; justify-content: flex-end; }
+  /* fondu sous la photo : les titres qui remontent dessous s'effacent au lieu d'être coupés en deux */
+  .au-defilement .apercu::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 44px; background: linear-gradient(var(--papier) 20%, color-mix(in srgb, var(--papier) 0%, transparent)); pointer-events: none; }
   .au-defilement .apercu-item video { display: none; }
   .au-defilement .liste-series { padding: 10px 0 6vh; }
   .au-defilement .serie { margin-bottom: 14px; }

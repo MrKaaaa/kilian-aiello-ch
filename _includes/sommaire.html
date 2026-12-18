@@ -5,7 +5,7 @@
 {%- include projets-visibles.html -%}{%- assign tous = projets_visibles -%}
 {%- assign visibles = tous -%}
 {%- assign rubs = site.rubriques | sort: "ordre" -%}
-<nav class="filtres" aria-label="Catégories">
+<nav class="filtres" aria-label="Catégories"><div class="filtres-defile">
   <a class="filtre{% unless include.active %} actif{% endunless %}" href="{{ '/' | relative_url }}#travaux" data-rubrique="">Tout</a>
   {%- for r in rubs -%}
     {%- assign n = 0 -%}
@@ -15,7 +15,7 @@
   <a class="filtre{% if est_active %} actif{% endif %}" href="{{ r.url | relative_url }}" data-rubrique="{{ r.slug }}" data-titre="{{ r.title | escape }}">{{ r.title }}</a>
     {%- endif -%}
   {%- endfor %}
-</nav>
+</div></nav>
 <div class="rub-intros">
   {%- for r in rubs -%}
   {%- assign est_active = false -%}{%- if include.active and include.active.path == r.path -%}{%- assign est_active = true -%}{%- endif %}
