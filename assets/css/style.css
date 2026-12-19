@@ -474,12 +474,14 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .serie:nth-child(even) .serie-vignette { align-self: flex-end; }
   /* Mode « au défilement » sur téléphone : la photo reste en haut, la liste défile dessous */
   .au-defilement { display: flex; flex-direction: column-reverse; gap: 0; }
-  .au-defilement .apercu { position: sticky; top: calc(var(--entete-h) + var(--filtres-h, 52px)); z-index: 4; height: 34vh; background: var(--papier); margin: 0 calc(var(--marge) * -1); padding: 4px var(--marge) 14px; }
-  .au-defilement .apercu-item { inset: 4px var(--marge) 14px; justify-content: flex-end; align-items: center; }
+  /* Cadre de la photo calé sur la largeur de la colonne (photo horizontale 3:2 = pleine largeur),
+     photo alignée à gauche avec les titres et collée en haut : pas de décalage ni de vide au-dessus. */
+  .au-defilement .apercu { position: sticky; top: calc(var(--entete-h) + var(--filtres-h, 52px)); z-index: 4; height: min(calc((100vw - 2 * var(--marge)) * .67 + 18px), 40vh); background: var(--papier); margin: 0 calc(var(--marge) * -1); padding: 4px var(--marge) 14px; }
+  .au-defilement .apercu-item { inset: 4px var(--marge) 14px; justify-content: flex-start; align-items: flex-start; }
   /* fondu sous la photo : les titres qui remontent dessous s'effacent au lieu d'être coupés en deux */
-  .au-defilement .apercu::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 44px; background: linear-gradient(var(--papier) 20%, color-mix(in srgb, var(--papier) 0%, transparent)); pointer-events: none; }
+  .au-defilement .apercu::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: linear-gradient(var(--papier) 20%, color-mix(in srgb, var(--papier) 0%, transparent)); pointer-events: none; }
   .au-defilement .apercu-item video { display: none; }
-  .au-defilement .liste-series { padding: 10px 0 6vh; }
+  .au-defilement .liste-series { padding: 24px 0 6vh; } /* le 1er titre démarre sous le fondu, il n'est pas grisé au repos */
   .au-defilement .serie { margin-bottom: 14px; }
   .au-defilement .serie a { flex-direction: row; align-items: baseline; justify-content: space-between; }
   .au-defilement .serie-titre { font-size: 7.4vw; }
