@@ -1,5 +1,0 @@
-{%- comment -%} Le bonhomme en signature, avec une petite légende. include.texte = ce qu'il dit, include.id = identifiant unique. {%- endcomment -%}
-<div class="signature">
-  {% include bonhomme.html id=include.id %}
-  {% if include.texte and include.texte != "" %}<p class="signature-texte">{{ include.texte }}</p>{% endif %}
-</div>
