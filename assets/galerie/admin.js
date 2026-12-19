@@ -12,6 +12,7 @@
     peut: '<path d="M8.3 8.6a3.8 3.8 0 1 1 5.6 3.35c-1.2.65-1.9 1.45-1.9 2.75v.35"/><path d="M12 19.2h.01"/>',
     non: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
   };
+  ICO.bulle = '<path d="M7.5 4.5h9a2.5 2.5 0 0 1 2.5 2.5v5.5a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V15h.5A2.5 2.5 0 0 1 5 12.5V7a2.5 2.5 0 0 1 2.5-2.5z"/>';
   const ico = (k) => (ICO[k] ? `<svg class="g-ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>` : '');
 
   let E = { liste: null, g: null, onglet: 'fichiers', version: null, envois: 0, format: 'ligne' };
@@ -222,6 +223,7 @@
     const { galerie: g, versions } = E.g;
     app.className = '';
     const livres = E.g.fichiers.filter((f) => f.livre && f.pret);
+    const nbCom = E.g.fichiers.filter((f) => E.g.choix.get(f.id)?.commentaire).length;
     const jours = g.expire_le ? Math.round((new Date(g.expire_le + 'T12:00') - new Date(new Date().toISOString().slice(0, 10) + 'T12:00')) / 86400000) : null;
     app.innerHTML = `
       <header class="a-entete">
@@ -231,7 +233,7 @@
       <div class="a-page">
         <div class="a-carte a-tete">
           <div class="a-lien"><code>${esc(lienClient(g).replace(/^https?:\/\//, ''))}</code><button class="g-btn plein petit" data-a="copier-lien">Copier</button></div>
-          <p class="a-infos">${[g.protegee ? '🔒 Mot de passe' : 'Sans mot de passe', g.filigrane && !g.livree_le ? 'Filigrane' : '', g.vue_le ? 'Vue ' + quand(g.vue_le) : 'Pas encore ouverte'].filter(Boolean).join(' · ')}</p>
+          <p class="a-infos">${[g.protegee ? '🔒 Mot de passe' : 'Sans mot de passe', g.filigrane && !g.livree_le ? 'Filigrane' : '', g.vue_le ? 'Vue ' + quand(g.vue_le) : 'Pas encore ouverte'].filter(Boolean).join(' · ')}${nbCom ? ` · <a href="#${g.id}/selection" class="a-lien-com">${ico('bulle')} ${nbCom} commentaire${nbCom > 1 ? 's' : ''}</a>` : ''}</p>
           ${g.livree_le
             ? `<div class="a-livraison faite"><div><b>✓ Livré ${quand(g.livree_le)} · ${livres.length} fichier${livres.length > 1 ? 's' : ''}</b>
                 <small class="a-telecharge${g.telecharge_dernier ? ' ok' : ''}">${telechargement(g, livres)}</small>
@@ -302,6 +304,16 @@
         await api('/versions/' + E.version, { method: 'PATCH', body: { rouvrir: true } });
         await ouvrirGalerie(g.id);
       }
+      if (a === 'voir-com') {
+        const f = E.g.fichiers.find((x) => x.id === t.dataset.id);
+        const c = E.g.choix.get(t.dataset.id);
+        const mm = modale(`<h3>Commentaire du client</h3><p style="font-weight:650">${esc(f?.nom || '')}</p>
+          <img src="${media(g.id, f.id, 'mini')}" alt="" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;background:var(--fond-doux)">
+          <p style="white-space:pre-wrap;font-size:16px;color:var(--encre)">${esc(c?.commentaire || '')}</p>
+          <div class="boutons"><button class="g-btn plein" data-fermer>Fermer</button></div>`);
+        void mm;
+        return;
+      }
       if (a === 'supprimer-fichier') {
         const f = E.g.fichiers.find((x) => x.id === t.dataset.id);
         if (!confirm(`Supprimer ${f.nom} ?`)) return;
@@ -359,6 +371,7 @@
           return `<div class="a-fichier${g.couverture === f.id ? ' couv' : ''}${f.pret ? '' : ' incomplet'}" title="${esc(f.nom)}">
             ${f.pret ? `<img loading="lazy" alt="" src="${media(g.id, f.id, 'mini')}">` : ''}
             ${c?.statut ? `<span class="etat ${c.statut}">${ico(c.statut)}</span>` : ''}
+            ${c?.commentaire ? `<button class="a-bulle" data-a="voir-com" data-id="${f.id}" title="${esc(c.commentaire)}" aria-label="Lire le commentaire">${ico('bulle')}</button>` : ''}
             ${f.type === 'video' ? '<span class="video">▶</span>' : ''}
             ${g.livree_le && f.livre ? '<span class="livre" title="Livré au client">↓</span>' : ''}
             ${f.pret ? '' : '<span class="nom">⚠ incomplet</span>'}
@@ -693,7 +706,10 @@
     const g = E.g.galerie;
     const v = E.g.versions.find((x) => x.id === E.version);
     const { fs, l } = listesVersion();
-    const commentaires = fs.filter((f) => E.g.choix.get(f.id)?.commentaire);
+    // Tous les commentaires de la galerie (toutes versions), ceux de la version ouverte en premier
+    const nomsV = new Map(E.g.versions.map((x) => [x.id, x.nom]));
+    const commentaires = E.g.fichiers.filter((f) => f.pret && E.g.choix.get(f.id)?.commentaire)
+      .sort((x, y) => (y.version === E.version) - (x.version === E.version));
     const bloc = (k, titre) => !l[k].length ? `<div class="a-export vide"><div class="tete"><span>${titre} (0)</span></div></div>` : `<div class="a-export">
       <div class="tete"><span>${titre} (${l[k].length})</span><button class="g-btn petit" data-a="copier-export" data-k="${k}">Copier</button></div>
       <textarea id="export-${k}" readonly rows="${Math.min(8, Math.max(2, E.format === 'ligne' ? l[k].length : 2))}">${esc(formater(l[k]))}</textarea></div>`;
@@ -709,6 +725,9 @@
           <div><b>${l.rien.length}</b>Sans avis</div>
         </div>
       </div>
+      ${commentaires.length ? `<div class="a-carte" id="commentaires"><h2><span class="a-titre-com">${ico('bulle')} Commentaires du client (${commentaires.length})</span></h2><div class="a-commentaires">
+        ${commentaires.map((f) => `<div><img src="${media(g.id, f.id, 'mini')}" alt="" loading="lazy"><b>${E.g.versions.length > 1 ? esc(nomsV.get(f.version)) + ' · ' : ''}${esc(f.nom)}${E.g.choix.get(f.id).statut ? ' · ' + { oui: 'validée', peut: 'peut-être', non: 'refusée' }[E.g.choix.get(f.id).statut] : ''}</b>${esc(E.g.choix.get(f.id).commentaire)}</div>`).join('')}
+      </div></div>` : ''}
       <div class="a-carte">
         <h2><span>Noms de fichiers</span>
           <span class="a-formats">
@@ -719,9 +738,7 @@
         ${E.format === 'lightroom' ? '<p style="font-size:13px;color:var(--gris)">Dans Lightroom Classic (Bibliothèque) : filtre <b>Texte</b> › <b>Tout champ consultable</b> › <b>Contient</b>, puis collez. Les noms sont sans extension pour trouver aussi les RAW.</p>' : ''}
         ${bloc('oui', ico('oui') + 'Validées')}${bloc('peut', ico('peut') + 'Peut-être')}${bloc('non', ico('non') + 'Refusées')}${bloc('rien', 'Sans avis')}
       </div>
-      ${commentaires.length ? `<div class="a-carte"><h2>Commentaires (${commentaires.length})</h2><div class="a-commentaires">
-        ${commentaires.map((f) => `<div><b>${esc(f.nom)}${E.g.choix.get(f.id).statut ? ' · ' + { oui: 'validée', peut: 'peut-être', non: 'refusée' }[E.g.choix.get(f.id).statut] : ''}</b>${esc(E.g.choix.get(f.id).commentaire)}</div>`).join('')}
-      </div></div>` : ''}`;
+`;
   }
 
   function telechargerCsv() {

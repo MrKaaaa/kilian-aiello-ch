@@ -1,10 +1,24 @@
 {%- comment -%}
   Sortie : projets_visibles = projets publiés, visibles et dont la date de programmation est passée,
-  du plus récent au plus ancien, avec les projets « épinglés » en premier.
+  avec les projets « épinglés » en premier, puis :
+  - Accueil → ordre_projets = "date" (défaut) : du plus récent au plus ancien ;
+  - Accueil → ordre_projets = "choix" : par « ordre » (1 = premier), puis les projets sans position,
+    du plus récent au plus ancien.
   (Les brouillons ne sont même pas construits : Jekyll les ignore grâce à « published: false ».)
 {%- endcomment -%}
 {%- assign maintenant = site.time | date: "%s" | plus: 0 -%}
-{%- assign tries = site.projets | sort: "date" | reverse -%}
+{%- assign par_date = site.projets | sort: "date" | reverse -%}
+{%- if site.data.accueil.ordre_projets == "choix" -%}
+  {%- assign numerotes = "" | split: "" -%}
+  {%- assign sans_position = "" | split: "" -%}
+  {%- for p in par_date -%}
+    {%- if p.ordre == nil or p.ordre == "" -%}{%- assign sans_position = sans_position | push: p -%}{%- else -%}{%- assign numerotes = numerotes | push: p -%}{%- endif -%}
+  {%- endfor -%}
+  {%- assign numerotes = numerotes | sort: "ordre" -%}
+  {%- assign tries = numerotes | concat: sans_position -%}
+{%- else -%}
+  {%- assign tries = par_date -%}
+{%- endif -%}
 {%- assign epingles = "" | split: "" -%}
 {%- assign autres = "" | split: "" -%}
 {%- for p in tries -%}

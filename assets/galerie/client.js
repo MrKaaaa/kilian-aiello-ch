@@ -14,6 +14,7 @@
     note: '<path d="M5 19.2h4L19 9.2a2.83 2.83 0 0 0-4-4L5 15.2z"/><path d="M13.5 6.7l4 4"/>',
     telecharger: '<path d="M12 4.5v11M6.8 10.6l5.2 5.2 5.2-5.2M5 19.5h14"/>',
     loupe: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.6 4.6M10.5 8v5M8 10.5h5"/>',
+    bulle: '<path d="M7.5 4.5h9a2.5 2.5 0 0 1 2.5 2.5v5.5a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V15h.5A2.5 2.5 0 0 1 5 12.5V7a2.5 2.5 0 0 1 2.5-2.5z"/>',
     fermer: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
     non: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
   };
@@ -257,7 +258,7 @@
       el.innerHTML = `<img alt="" loading="lazy" decoding="async" draggable="false" src="${url(f, 'mini')}">
         ${g.filigrane ? '<i class="g-filigrane"></i>' : ''}
         ${f.type === 'video' ? `<span class="g-duree">▶ ${duree(f.duree)}</span>` : ''}
-        ${E.choix.get(f.id)?.commentaire ? `<span class="g-note" title="Commentaire">${ico('note')}</span>` : ''}
+        ${E.choix.get(f.id)?.commentaire ? `<span class="g-note" title="Commentaire">${ico('bulle')}</span>` : ''}
         <span class="g-badge">${ico(statut(f))}</span>
         ${peutChoisir() ? `<span class="g-rapide">
           <button type="button" class="non${statut(f) === 'non' ? ' actif' : ''}" data-choix="non" title="Refuser (X)" aria-label="Refuser">${ico('non')}</button>
@@ -279,7 +280,7 @@
     el.querySelectorAll('.g-rapide button').forEach((b) => b.classList.toggle('actif', b.dataset.choix === s));
     const note = $('.g-note', el);
     const com = E.choix.get(f.id)?.commentaire;
-    if (com && !note) $('.g-badge', el).insertAdjacentHTML('beforebegin', `<span class="g-note" title="Commentaire">${ico('note')}</span>`);
+    if (com && !note) $('.g-badge', el).insertAdjacentHTML('beforebegin', `<span class="g-note" title="Commentaire">${ico('bulle')}</span>`);
     if (!com && note) note.remove();
   }
 
@@ -350,6 +351,7 @@
       </div>
       <div class="g-v-scene">
         <div class="g-v-cadre"></div>
+        <button class="g-v-bulle" data-v="bulle" hidden></button>
         <button class="g-v-fleche prec" data-v="prec" aria-label="Précédente">${ico('gauche')}</button>
         <button class="g-v-fleche suiv" data-v="suiv" aria-label="Suivante">${ico('droite')}</button>
       </div>
@@ -433,6 +435,7 @@
     if (com) com.remove();
     const btnCom = $('[data-v="commenter"]', el);
     if (btnCom) btnCom.classList.toggle('actif', !!E.choix.get(f.id)?.commentaire);
+    majBulle();
   }
 
   function aller(delta) {
@@ -468,16 +471,27 @@
     }
   }
 
+  // Petite bulle sur la photo quand elle a un commentaire (on la voit en faisant défiler)
+  function majBulle() {
+    if (!E.vision) return;
+    const b = $('.g-v-bulle', E.vision.el);
+    const com = E.choix.get(E.vision.liste[E.vision.i]?.id)?.commentaire || '';
+    b.hidden = !com || !!$('.g-v-com', E.vision.el);
+    b.innerHTML = com ? `${ico('bulle')}<span>${esc(com)}</span>` : '';
+    b.title = peutChoisir() && E.data.galerie.commentaires ? 'Modifier le commentaire' : 'Commentaire';
+  }
+
   function commenter() {
     const { el, liste, i } = E.vision;
     const f = liste[i];
     const deja = $('.g-v-com', el);
-    if (deja) { deja.remove(); return; }
+    if (deja) { deja.remove(); majBulle(); return; }
     const box = document.createElement('div');
     box.className = 'g-v-com';
     box.innerHTML = `<textarea placeholder="Une remarque sur cette ${f.type === 'video' ? 'vidéo' : 'photo'} ? (recadrage, retouche…)" maxlength="2000"></textarea>
       <div class="ligne"><span class="etat">${f.type === 'video' ? '<button class="g-v-btn" data-v="temps">⏱ Ajouter le minutage</button>' : ''}</span><button class="g-v-btn" data-v="ok-com">OK</button></div>`;
     $('.g-v-scene', el).appendChild(box);
+    majBulle();
     const ta = $('textarea', box);
     ta.value = E.choix.get(f.id)?.commentaire || '';
     ta.focus();
@@ -494,7 +508,7 @@
     };
     ta.addEventListener('input', () => { clearTimeout(minuteur); minuteur = setTimeout(enregistrer, 800); });
     ta.addEventListener('blur', enregistrer);
-    ta.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Escape') { enregistrer(); box.remove(); } });
+    ta.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Escape') { enregistrer(); box.remove(); majBulle(); } });
   }
 
   function clicVision(ev) {
@@ -508,7 +522,8 @@
     if (v === 'suiv') return aller(1);
     if (v === 'aller') return aller(Number(t.dataset.i) - E.vision.i);
     if (v === 'commenter') return commenter();
-    if (v === 'ok-com') { $('textarea', E.vision.el)?.blur(); t.closest('.g-v-com').remove(); return; }
+    if (v === 'ok-com') { $('textarea', E.vision.el)?.blur(); t.closest('.g-v-com').remove(); setTimeout(majBulle, 50); return; }
+    if (v === 'bulle') { if (E.data.galerie.commentaires && peutChoisir()) commenter(); else t.classList.toggle('ouverte'); return; }
     if (v === 'temps') {
       const video = $('video', E.vision.el);
       const ta = $('.g-v-com textarea', E.vision.el);

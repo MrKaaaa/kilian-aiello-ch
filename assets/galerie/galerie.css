@@ -452,3 +452,18 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .g-vision.zoome .g-v-scene:active { cursor: grabbing; }
 .g-vision.zoome .g-v-fleche, .g-vision.zoome .g-v-bande { opacity: .25; pointer-events: none; }
 .g-v-cadre img { image-rendering: auto; }
+
+/* Bulle de commentaire */
+.g-v-bulle { position: absolute; z-index: 3; left: var(--marge); bottom: 12px; max-width: min(420px, calc(100% - 2 * var(--marge))); display: flex; gap: 8px; align-items: flex-start; text-align: left; background: #fff; color: #111; border-radius: 16px 16px 16px 4px; padding: 9px 13px; font-size: 14px; font-weight: 600; line-height: 1.35; box-shadow: 0 8px 30px rgba(0,0,0,.35); animation: g-bulle .3s var(--doux) both; }
+.g-v-bulle[hidden] { display: none; }
+.g-v-bulle .g-ico { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.g-v-bulle span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
+.g-v-bulle.ouverte span { -webkit-line-clamp: unset; display: block; }
+@keyframes g-bulle { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+.g-vision.zoome .g-v-bulle { opacity: .2; pointer-events: none; }
+.a-bulle { position: absolute; bottom: 26px; left: 6px; z-index: 2; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.a-bulle .g-ico { width: 15px; height: 15px; stroke-width: 2.3; }
+.a-lien-com { color: var(--encre); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; } .a-lien-com .g-ico { width: 15px; height: 15px; }
+.a-commentaires div { display: grid; grid-template-columns: 56px minmax(0,1fr); column-gap: 12px; align-items: start; }
+.a-commentaires img { grid-row: span 2; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+.a-titre-com { display: inline-flex; align-items: center; gap: 8px; } .a-titre-com .g-ico { width: 20px; height: 20px; }
