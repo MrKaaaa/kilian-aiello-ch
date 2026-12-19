@@ -226,6 +226,10 @@
       // …ligne qui descend quand on arrive en bas de la liste, pour que le dernier projet s'allume sans défiler plus
       const finListe = liste.getBoundingClientRect().bottom;
       if (finListe < h) ligne += (h - finListe) * 1.2;
+      // …et qui remonte quand le haut de la liste est encore bas dans l'écran : en arrivant sur « Travaux »,
+      // c'est le premier projet qui s'allume, puis la sélection rattrape le milieu de l'écran en descendant
+      const debutListe = liste.getBoundingClientRect().top;
+      if (debutListe > 0) ligne -= debutListe;
       let meilleur = visibles[0], d = Infinity;
       visibles.forEach(s => { const r = s.getBoundingClientRect(); const dd = Math.abs(r.top + r.height / 2 - ligne); if (dd < d) { d = dd; meilleur = s; } });
       allumer(meilleur);
@@ -301,6 +305,21 @@
       // l'adresse suit la catégorie : on peut la copier et l'envoyer, elle ouvre la même chose
       history.replaceState(null, '', a.dataset.rubrique ? a.getAttribute('href') : '/#travaux');
     });
+  }
+
+  // ---------- Bouton « Travaux » (barre du haut, menu) : on arrive sur la liste avec le premier projet allumé ----------
+  const surTravaux = () => {
+    const premier = series.find(s => !s.hidden && !s.classList.contains('en-trop'));
+    if (!premier || !corps.classList.contains('au-defilement')) return;
+    verrou = true; allumerSerie(premier); // gardé pendant la descente jusqu'au prochain geste (molette, doigt, touche, souris)
+  };
+  if (corps && $('#travaux')) {
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href$="#travaux"]');
+      if (!a || a.dataset.rubrique !== undefined || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      surTravaux();
+    });
+    if (location.hash === '#travaux') surTravaux();
   }
 
   // ---------- Vidéo de couverture (si réglée dans le CMS) ----------
