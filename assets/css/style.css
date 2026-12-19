@@ -189,9 +189,6 @@ html.entete-cachee .filtres { top: 0; }
 .au-defilement .serie.allume .serie-info { color: var(--encre); }
 @media (hover: hover) { .au-defilement .serie a:hover .serie-titre { color: var(--encre); } }
 .apercu { position: sticky; top: 22vh; height: min(58vh, 40vw); } /* tablette : pas de grand vide sous une liste courte */
-/* Ordi : la photo s'aligne sur le projet allumé (décalage calculé en JS, --decal) */
-.au-defilement .apercu { transform: translateY(var(--decal, 0px)); transition: transform .6s var(--doux); }
-.au-defilement .apercu-item { align-items: flex-start; }
 .apercu-item { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(.97); transition: opacity .45s, transform .8s var(--doux); }
 .apercu-item.allume { opacity: 1; transform: none; }
 .apercu-item img, .apercu-item video { width: auto; height: auto; max-width: 100%; max-height: 100%; }
@@ -457,7 +454,7 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   /* Mode « au défilement » sur téléphone : la photo reste en haut, la liste défile dessous */
   .au-defilement { display: flex; flex-direction: column-reverse; gap: 0; }
   .au-defilement .apercu { position: sticky; top: calc(var(--entete-h) + var(--filtres-h, 52px)); z-index: 4; height: 34vh; background: var(--papier); margin: 0 calc(var(--marge) * -1); padding: 4px var(--marge) 14px; }
-  .au-defilement .apercu-item { inset: 4px var(--marge) 14px; justify-content: flex-end; align-items: center; }
+  .au-defilement .apercu-item { inset: 4px var(--marge) 14px; justify-content: flex-end; }
   /* fondu sous la photo : les titres qui remontent dessous s'effacent au lieu d'être coupés en deux */
   .au-defilement .apercu::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 44px; background: linear-gradient(var(--papier) 20%, color-mix(in srgb, var(--papier) 0%, transparent)); pointer-events: none; }
   .au-defilement .apercu-item video { display: none; }
@@ -513,7 +510,7 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
     transition: top .5s var(--doux);
   }
   html.entete-cachee .au-defilement .apercu { top: var(--filtres-h, 56px); }
-  .au-defilement .apercu-item { inset: 6px var(--marge) 12px; justify-content: flex-end; align-items: center; }
+  .au-defilement .apercu-item { inset: 6px var(--marge) 12px; justify-content: flex-end; }
   .au-defilement .apercu::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: linear-gradient(var(--papier) 20%, color-mix(in srgb, var(--papier) 0%, transparent)); pointer-events: none; }
   .filtres::after { display: none; }
   .au-defilement .liste-series { padding: 16px 0 8vh; }

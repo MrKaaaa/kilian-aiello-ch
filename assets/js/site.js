@@ -167,24 +167,8 @@
   if (corps && corps.classList.contains('au-defilement')) {
     const apercu = $('.apercu', corps), items = $$('.apercu-item', corps), filtresEl = $('.filtres');
     let courant = null;
-    // Ordi : la photo descend ou monte pour que son haut soit au niveau du projet allumé,
-    // sans jamais passer sous la barre des catégories ni sortir en bas de l'écran.
-    const calerApercu = () => {
-      if (!apercu) return;
-      if (pile || !courant) { apercu.style.setProperty('--decal', '0px'); return; }
-      const img = $(`.apercu-item[data-n="${courant.dataset.n}"] img`, corps);
-      const enCours = new DOMMatrix(getComputedStyle(apercu).transform).m42 || 0;
-      const base = apercu.getBoundingClientRect().top - enCours;
-      const hImg = (img && img.offsetHeight) || apercu.offsetHeight;
-      const plafond = filtresEl ? filtresEl.getBoundingClientRect().bottom + 16 : 16;
-      // en bas : au-dessus du bouton « Me contacter », et jamais plus bas que la fin de la partie « Travaux »
-      const sol = Math.min(innerHeight - 96, (corps.closest('.sommaire') || corps).getBoundingClientRect().bottom - 40);
-      const cible = Math.max(Math.min(plafond, sol - hImg), Math.min(courant.getBoundingClientRect().top + 4, sol - hImg));
-      apercu.style.setProperty('--decal', (cible - base).toFixed(1) + 'px');
-    };
     const allumer = li => {
-      if (li === courant) return calerApercu(); // même projet : la photo suit sa ligne qui glisse
-
+      if (li === courant) return;
       courant = li;
       teinter(li && li.dataset.couleur);
       series.forEach(s => s.classList.toggle('allume', s === li));
@@ -201,9 +185,7 @@
           v.play().catch(() => {});
         } else v.pause();
       });
-      calerApercu();
     };
-    addEventListener('load', () => calerApercu());
     // Ordi : quand la souris est sur la liste, c'est le projet sous la souris qui s'allume
     // (en faisant défiler, il change tout seul puisque la liste glisse sous la souris).
     // Souris sortie de la liste : le projet reste allumé, puis au défilement c'est celui du milieu de l'écran.
@@ -223,7 +205,7 @@
     const deverrouiller = () => { verrou = false; };
     ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, deverrouiller, { passive: true }));
     allumerSelonDefilement = () => {
-      if (verrou) return calerApercu();
+      if (verrou) return;
       const li = sousSouris();
       if (li !== undefined) return allumer(li);
       const visibles = series.filter(s => !s.hidden && !s.classList.contains('en-trop'));
