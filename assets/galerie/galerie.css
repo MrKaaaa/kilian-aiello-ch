@@ -541,3 +541,14 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   .g-choix button.peut:not(.actif):hover .g-ico { color: var(--peut); }
   .g-choix button.non:not(.actif):hover .g-ico { color: var(--non); }
 }
+
+/* Remarques vidéo sur téléphone : tiroir en bas, la vidéo et ses commandes restent visibles au-dessus */
+.g-v-com-video { grid-template-columns: minmax(0, 1fr); box-sizing: border-box; }
+.g-v-com-video > * { min-width: 0; }
+@media (max-width: 760px) {
+  .g-v-com-video { position: fixed; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 52svh; border-radius: 20px 20px 0 0; padding: 14px var(--marge) max(14px, env(safe-area-inset-bottom)); z-index: 60; box-shadow: 0 -12px 40px rgba(0,0,0,.6); animation: g-tiroir .28s var(--doux) both; }
+  .g-v-com-video .remarques { max-height: 24svh; }
+  .g-v-com-video small { display: none; }
+  .g-v-com-video .ajout .g-v-btn.plein { padding: 0 12px; }
+}
+@keyframes g-tiroir { from { transform: translateY(100%); } }

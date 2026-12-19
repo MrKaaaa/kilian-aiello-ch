@@ -518,7 +518,7 @@
     box.className = 'g-v-com g-v-com-video';
     box.innerHTML = `<div class="tete"><b>Remarques sur la vidéo</b><button class="g-v-btn" data-v="ok-com">OK</button></div>
       <ol class="remarques"></ol>
-      <div class="ajout"><button class="g-v-temps" data-r="caler" title="Prendre le moment actuel de la vidéo">0:00</button><input type="text" maxlength="400" placeholder="Votre remarque à ce moment…" enterkeyhint="send"><button class="g-v-btn plein" data-r="ajouter">Ajouter</button></div>
+      <div class="ajout"><button class="g-v-temps" data-r="caler" title="Prendre le moment actuel de la vidéo">0:00</button><input type="text" maxlength="400" placeholder="Votre remarque…" enterkeyhint="send"><button class="g-v-btn plein" data-r="ajouter">Ajouter</button></div>
       <small>Mettez la vidéo au bon moment, écrivez, puis « Ajouter ». La vidéo se met en pause pendant que vous écrivez.</small>`;
     $('.g-v-scene', el).appendChild(box);
     majBulle();
