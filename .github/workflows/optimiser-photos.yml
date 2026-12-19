@@ -1,9 +1,9 @@
-# Réduit automatiquement les photos trop lourdes après chaque envoi (CMS ou GitHub).
+# Réduit automatiquement les photos trop lourdes après chaque envoi (CMS ou GitHub), sur main comme sur beta.
 name: Optimiser les photos et vidéos
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
     paths:
       - "assets/projets/**"
       - "_projets/**"
@@ -22,7 +22,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: optimiser-photos
+  group: optimiser-photos-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -50,4 +50,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A assets/projets assets/leger assets/videos assets/logo assets/*.png _projets _data/orientations.yml
           git commit -m "Photos, vidéos et icônes mises à jour automatiquement"
-          for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 5; done
