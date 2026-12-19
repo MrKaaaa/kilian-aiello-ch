@@ -467,3 +467,37 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .a-commentaires div { display: grid; grid-template-columns: 56px minmax(0,1fr); column-gap: 12px; align-items: start; }
 .a-commentaires img { grid-row: span 2; width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
 .a-titre-com { display: inline-flex; align-items: center; gap: 8px; } .a-titre-com .g-ico { width: 20px; height: 20px; }
+
+/* =========================================================
+   Version sombre : suit le réglage clair / sombre de l'appareil
+   (même palette que le site : noir chaud + blanc cassé).
+   La visionneuse est déjà sombre, on n'y touche pas.
+   ========================================================= */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --papier: #141312; --encre: #ece7de; --gris: #9d9990; --gris-clair: #34322f; --fond-doux: #1e1d1b;
+    --oui: #3fb46e; --peut: #e0a63a; --non: #e3604f;
+  }
+  .g-btn.plein:hover { background: #fff; }
+  .g-input { background: #1a1917; }
+  .g-barre { background: rgba(20, 19, 18, .94); }
+  .g-envoi-bas { background: rgba(20, 19, 18, .96) !important; }
+  .g-onglet.actif, .g-toast { color: var(--papier); }
+  .g-case .g-note { background: var(--encre); color: var(--papier); }
+  .g-modale { background: rgba(0, 0, 0, .6); }
+  .g-modale .boite { background: #1c1b19; }
+  /* Admin */
+  .g-admin { background: #0f0e0d; }
+  .a-entete, .a-carte, .a-galerie, .a-menu { background: #1a1917; }
+  .a-carte .a-jauge, .a-file + .a-jauge { background: var(--fond-doux); }
+  .a-jauge { background: #1a1917; }
+  .a-galerie:hover { box-shadow: 0 14px 40px rgba(0, 0, 0, .5); }
+  .a-menu { box-shadow: 0 12px 40px rgba(0, 0, 0, .6); }
+  .a-etiquette.vert, .a-envoi { background: #17311f; color: #7fd6a0; }
+  .a-etiquette.orange, .a-avertissement, .a-jauge.orange { background: #3a2c12; color: #f0c26e; }
+  .a-jauge.orange small, .a-livraison small.a-telecharge { color: #f0c26e; }
+  .a-jauge.rouge { background: #3c1a16; }
+  .a-envoi.attente { background: var(--fond-doux); color: var(--gris); }
+  .a-interrupteur input:checked::after { background: var(--papier); }
+}
