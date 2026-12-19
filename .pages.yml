@@ -340,3 +340,8 @@ content:
         label: Site en construction
         type: boolean
         description: "Coché = le public voit la page « Nouveau site en préparation ». Décoche pour mettre le site en ligne. Sur beta.kilian-aiello.ch, le site complet reste visible."
+      - name: mode_sombre
+        label: Version sombre automatique
+        type: boolean
+        default: true
+        description: "Coché = le site passe en noir quand le téléphone ou l'ordi du visiteur est réglé en mode sombre (et en blanc sinon). Décoche pour garder le site toujours blanc."

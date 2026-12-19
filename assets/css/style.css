@@ -546,3 +546,28 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   html { scroll-behavior: auto; }
   @view-transition { navigation: none; }
 }
+
+/* =========================================================
+   Version sombre : suit le réglage clair / sombre de l'appareil.
+   Activée seulement si « Version sombre automatique » est cochée
+   dans le CMS (🚦 Mise en ligne) → classe html.sombre-auto.
+   Papier = noir chaud (comme l'encre d'impression), encre = blanc cassé.
+   ========================================================= */
+@media (prefers-color-scheme: dark) {
+  html.sombre-auto {
+    color-scheme: dark;
+    --teinte: #141312;
+    --papier: #141312;
+    --encre: #ece7de;
+    --gris: #9d9990;
+    --gris-clair: #3a3835;
+    --gris-liste: #7c7871;
+  }
+  html.sombre-auto .bc-bas:hover,
+  html.sombre-auto .bouton-plein:hover { background: #fff; }
+  html.sombre-auto .feuilleter { background: rgba(20, 19, 18, .82); box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+  html.sombre-auto .feuilleter button:hover { background: rgba(255, 255, 255, .1); }
+  html.sombre-auto .bouton-contact { box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
+  /* Photos : très léger adoucissement pour ne pas éblouir sur fond noir */
+  html.sombre-auto img:not(.couverture-media) { filter: brightness(.97); }
+}

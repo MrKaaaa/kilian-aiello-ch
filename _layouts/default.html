@@ -1,10 +1,18 @@
 {%- assign chantier = site.data.publication.en_construction -%}{%- if chantier == nil -%}{%- assign chantier = site.en_construction -%}{%- endif -%}
 {%- if chantier and jekyll.environment != "beta" -%}{% include construction.html %}{%- else -%}
 <!DOCTYPE html>
-<html lang="{{ site.lang }}">
+{%- assign sombre = site.data.publication.mode_sombre -%}{%- if sombre == nil -%}{%- assign sombre = true -%}{%- endif %}
+<html lang="{{ site.lang }}"{% if sombre %} class="sombre-auto"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  {%- if sombre %}
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
+  {%- else %}
+  <meta name="theme-color" content="#ffffff">
+  {%- endif %}
   {% include seo.html %}
   {% assign v_icones = site.time | date: "%s" %}<link rel="icon" href="{{ '/assets/favicon-32.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="32x32">
   <link rel="icon" href="{{ '/assets/favicon-192.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="192x192">
