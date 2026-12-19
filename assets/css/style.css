@@ -151,6 +151,8 @@ body:has(.couverture) .entete:not(.sur-papier) .bc-haut { background: var(--papi
 /* La barre des catégories reste à l'écran pendant qu'on fait défiler la liste */
 .filtres { position: sticky; top: var(--entete-h); z-index: 6; background: var(--papier); padding: 14px 0 12px; margin-top: -14px; transition: top .5s var(--doux); }
 html.entete-cachee .filtres { top: 0; }
+/* Ordi, liste au défilement : la barre ne couvre que la colonne des titres, pour ne jamais couper la photo à droite */
+.sommaire:has(.au-defilement) .filtres { margin-right: 42%; }
 /* fondu sous la barre : les titres qui passent dessous s'effacent au lieu d'être coupés net */
 .filtres::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 26px; background: linear-gradient(var(--papier), color-mix(in srgb, var(--papier) 0%, transparent)); pointer-events: none; }
 .liste-series { list-style: none; max-width: 58%; }
@@ -440,6 +442,7 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .js .couverture img.couverture-media { animation: none; }
   .sommaire { padding-top: 84px; }
   .filtres { font-size: 15.5px; margin-left: calc(var(--marge) * -1); margin-right: calc(var(--marge) * -1); }
+  .sommaire:has(.au-defilement) .filtres { margin-right: calc(var(--marge) * -1); }
   .filtres-defile { gap: 4px 16px; padding-left: var(--marge); padding-right: var(--marge); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
   .filtres-defile::-webkit-scrollbar { display: none; }
   .filtre { padding: 10px 0; } /* zone à toucher plus haute */
@@ -517,7 +520,7 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .au-defilement .apercu::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 22px; background: linear-gradient(var(--papier) 20%, color-mix(in srgb, var(--papier) 0%, transparent)); pointer-events: none; }
   .filtres::after { display: none; }
   .au-defilement .liste-series { padding: 16px 0 8vh; }
-  .sommaire:has(.au-defilement) .filtres { margin-bottom: 8px; }
+  .sommaire:has(.au-defilement) .filtres { margin-bottom: 8px; margin-right: 0; }
   .au-defilement .serie { margin-bottom: 10px; }
   .au-defilement .serie-titre { font-size: clamp(32px, 4.8vw, 56px); }
   .au-defilement .serie.allume .serie-titre { transform: none; }
