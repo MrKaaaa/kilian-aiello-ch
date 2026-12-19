@@ -5,6 +5,7 @@ intro: >-
   Photographe et vidéaste à Lausanne. Je fais des images de gens, de musique et
   de fêtes, *au flash et en couleur.*
 titre_travaux: Travaux
+ordre_projets: date
 limite_projets: 8
 liste_au_defilement: true
 apropos: >-

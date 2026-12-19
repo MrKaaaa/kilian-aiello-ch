@@ -22,9 +22,9 @@ content:
     path: _projets
     filename: "/{primary}/index.md"
     view:
-      fields: [title, date, published]
+      fields: [title, date, ordre, published]
       primary: title
-      sort: [date, title]
+      sort: [date, ordre, title]
       default:
         sort: date
         order: desc
@@ -37,7 +37,7 @@ content:
         label: Date
         type: date
         required: true
-        description: Les projets sont classés du plus récent au plus ancien.
+        description: "Les projets sont classés du plus récent au plus ancien (sauf si tu choisis « Mon ordre » dans 🏠 Accueil)."
       - name: rubriques
         label: Catégories
         type: reference
@@ -138,6 +138,10 @@ content:
       - name: epingle
         label: Épingler en tête de liste
         type: boolean
+      - name: ordre
+        label: Position dans la liste (si « Mon ordre »)
+        type: number
+        description: "Sert seulement si 🏠 Accueil → Ordre des projets = « Mon ordre ». 1 = en premier. Vide = après les projets numérotés, du plus récent au plus ancien."
       - name: publier_le
         label: Programmer la publication
         type: date
@@ -212,6 +216,15 @@ content:
       - name: titre_travaux
         label: Titre de la liste des travaux
         type: string
+      - name: ordre_projets
+        label: Ordre des projets
+        type: select
+        default: date
+        description: "« Mon ordre » : remplis « Position dans la liste » dans chaque projet (1 = en premier). Partout sur le site : accueil, catégories, projet suivant."
+        options:
+          values:
+            - { value: date, label: "Par date (le plus récent en premier)" }
+            - { value: choix, label: "Mon ordre (position choisie dans chaque projet)" }
       - name: limite_projets
         label: Nombre de projets avant « Voir plus »
         type: number
