@@ -1,21 +1,22 @@
 {%- comment -%}
   Sortie : projets_visibles = projets publiés, visibles et dont la date de programmation est passée,
   avec les projets « épinglés » en premier, puis :
-  - Accueil → ordre_projets = "date" (défaut) : du plus récent au plus ancien ;
-  - Accueil → ordre_projets = "choix" : par « ordre » (1 = premier), puis les projets sans position,
-    du plus récent au plus ancien.
+  - CMS 🗂 Ordre des projets → mode "date" (défaut) : du plus récent au plus ancien ;
+  - mode "choix" : les projets absents de la liste (nouveaux) d'abord, du plus récent au plus ancien,
+    puis ceux de la liste _data/ordre.yml, dans l'ordre glissé dans le CMS.
   (Les brouillons ne sont même pas construits : Jekyll les ignore grâce à « published: false ».)
 {%- endcomment -%}
 {%- assign maintenant = site.time | date: "%s" | plus: 0 -%}
 {%- assign par_date = site.projets | sort: "date" | reverse -%}
-{%- if site.data.accueil.ordre_projets == "choix" -%}
-  {%- assign numerotes = "" | split: "" -%}
-  {%- assign sans_position = "" | split: "" -%}
-  {%- for p in par_date -%}
-    {%- if p.ordre == nil or p.ordre == "" -%}{%- assign sans_position = sans_position | push: p -%}{%- else -%}{%- assign numerotes = numerotes | push: p -%}{%- endif -%}
+{%- if site.data.ordre.mode == "choix" and site.data.ordre.projets.size > 0 -%}
+  {%- assign liste = site.data.ordre.projets -%}
+  {%- assign places = "" | split: "" -%}
+  {%- for chemin in liste -%}
+    {%- for p in par_date -%}{%- if p.path == chemin -%}{%- assign places = places | push: p -%}{%- break -%}{%- endif -%}{%- endfor -%}
   {%- endfor -%}
-  {%- assign numerotes = numerotes | sort: "ordre" -%}
-  {%- assign tries = numerotes | concat: sans_position -%}
+  {%- assign nouveaux = "" | split: "" -%}
+  {%- for p in par_date -%}{%- unless liste contains p.path -%}{%- assign nouveaux = nouveaux | push: p -%}{%- endunless -%}{%- endfor -%}
+  {%- assign tries = nouveaux | concat: places -%}
 {%- else -%}
   {%- assign tries = par_date -%}
 {%- endif -%}

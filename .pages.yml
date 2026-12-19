@@ -22,9 +22,9 @@ content:
     path: _projets
     filename: "/{primary}/index.md"
     view:
-      fields: [title, date, ordre, published]
+      fields: [title, date, published]
       primary: title
-      sort: [date, ordre, title]
+      sort: [date, title]
       default:
         sort: date
         order: desc
@@ -37,7 +37,7 @@ content:
         label: Date
         type: date
         required: true
-        description: "Les projets sont classés du plus récent au plus ancien (sauf si tu choisis « Mon ordre » dans 🏠 Accueil)."
+        description: "Les projets sont classés du plus récent au plus ancien (sauf si tu choisis « Mon ordre » dans 🗂 Ordre des projets)."
       - name: rubriques
         label: Catégories
         type: reference
@@ -138,10 +138,6 @@ content:
       - name: epingle
         label: Épingler en tête de liste
         type: boolean
-      - name: ordre
-        label: Position dans la liste (si « Mon ordre »)
-        type: number
-        description: "Sert seulement si 🏠 Accueil → Ordre des projets = « Mon ordre ». 1 = en premier. Vide = après les projets numérotés, du plus récent au plus ancien."
       - name: publier_le
         label: Programmer la publication
         type: date
@@ -181,6 +177,30 @@ content:
         type: boolean
         description: La page reste visible par son lien, pour l'envoyer à un client précis.
 
+  - name: ordre
+    label: "🗂 Ordre des projets"
+    type: file
+    path: _data/ordre.yml
+    fields:
+      - name: mode
+        label: Ordre des projets
+        type: select
+        default: date
+        description: "S'applique partout : accueil, catégories, série suivante. Un projet épinglé reste toujours en tête."
+        options:
+          values:
+            - { value: date, label: "Par date (le plus récent en premier)" }
+            - { value: choix, label: "Mon ordre (la liste ci-dessous)" }
+      - name: projets
+        label: Mon ordre
+        type: reference
+        list: true
+        description: "Attrape un projet par la poignée ⋮⋮ et fais-le glisser. Un nouveau projet absent de la liste s'affiche en premier, jusqu'à ce que tu le places."
+        options:
+          collection: projets
+          label: "{fields.title}"
+          search: title
+
   - name: accueil
     label: "🏠 Accueil"
     type: file
@@ -216,15 +236,6 @@ content:
       - name: titre_travaux
         label: Titre de la liste des travaux
         type: string
-      - name: ordre_projets
-        label: Ordre des projets
-        type: select
-        default: date
-        description: "« Mon ordre » : remplis « Position dans la liste » dans chaque projet (1 = en premier). Partout sur le site : accueil, catégories, projet suivant."
-        options:
-          values:
-            - { value: date, label: "Par date (le plus récent en premier)" }
-            - { value: choix, label: "Mon ordre (position choisie dans chaque projet)" }
       - name: limite_projets
         label: Nombre de projets avant « Voir plus »
         type: number
