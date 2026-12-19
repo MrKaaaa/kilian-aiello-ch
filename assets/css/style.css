@@ -366,6 +366,21 @@ html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
 .v-fermer { position: absolute; top: 18px; right: var(--marge); font: inherit; font-weight: 650; font-size: 16px; background: none; border: 0; cursor: pointer; z-index: 2; color: inherit; }
 .v-prec, .v-suiv { position: absolute; top: 0; bottom: 0; width: 50%; background: none; border: 0; }
 .v-prec { left: 0; cursor: w-resize; } .v-suiv { right: 0; cursor: e-resize; }
+/* flèches : rond fin noir, flèche noire ; se remplit au survol. Téléphone : en bas, sous la photo */
+.v-rond { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--encre); background: var(--papier); color: var(--encre); display: grid; place-items: center; transition: background .2s, color .2s, transform .2s var(--doux); }
+.v-prec .v-rond { left: var(--marge); } .v-suiv .v-rond { right: var(--marge); }
+.v-prec:active .v-rond, .v-suiv:active .v-rond { transform: scale(.92); }
+.v-prec:focus-visible, .v-suiv:focus-visible { outline: none; }
+.v-prec:focus-visible .v-rond, .v-suiv:focus-visible .v-rond { outline: 2px solid var(--encre); outline-offset: 3px; }
+.visionneuse.seule .v-prec, .visionneuse.seule .v-suiv { display: none; }
+@media (hover: hover) {
+  .v-prec:hover .v-rond, .v-suiv:hover .v-rond { background: var(--encre); color: var(--papier); }
+}
+/* ordi / tablette à l'horizontale : flèches au milieu, sur les côtés, avec la place réservée autour de la photo */
+@media (min-width: 760px) and (min-aspect-ratio: 1/1) {
+  .visionneuse { padding: 60px calc(var(--marge) + 64px); }
+  .v-rond { bottom: auto; top: 50%; margin-top: -22px; }
+}
 html.visionneuse-ouverte { overflow: hidden; }
 html.visionneuse-ouverte .entete { opacity: 0; pointer-events: none; }
 
