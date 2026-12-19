@@ -13,7 +13,7 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '18';
+const VERSION_FRONT = '19';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;

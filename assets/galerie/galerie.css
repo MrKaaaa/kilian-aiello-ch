@@ -526,3 +526,18 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .g-v-reperes button span { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); background: #fff; color: #111; font-size: 11px; font-weight: 750; padding: 2px 6px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .15s; white-space: nowrap; }
 .g-v-reperes button:hover span { opacity: 1; }
 .g-v-bulle.haut { top: 12px; bottom: auto; border-radius: 4px 16px 16px 16px; }
+
+/* Boutons de choix : toujours lisibles (même en sombre) et aperçu de la couleur au survol */
+.g-rapide button { color: #111; }
+.a-fichier .outils button { color: #111; }
+@media (hover: hover) {
+  .g-rapide button.oui:hover { background: var(--oui); color: #fff; }
+  .g-rapide button.peut:hover { background: var(--peut); color: #fff; }
+  .g-rapide button.non:hover { background: var(--non); color: #fff; }
+  .g-choix button.oui:not(.actif):hover { background: color-mix(in srgb, var(--oui) 28%, transparent); color: #fff; }
+  .g-choix button.peut:not(.actif):hover { background: color-mix(in srgb, var(--peut) 28%, transparent); color: #fff; }
+  .g-choix button.non:not(.actif):hover { background: color-mix(in srgb, var(--non) 28%, transparent); color: #fff; }
+  .g-choix button.oui:not(.actif):hover .g-ico { color: var(--oui); }
+  .g-choix button.peut:not(.actif):hover .g-ico { color: var(--peut); }
+  .g-choix button.non:not(.actif):hover .g-ico { color: var(--non); }
+}
