@@ -1,9 +1,9 @@
 mode: choix
 projets:
-  - _projets/ymyk-shooting-presse/index.md
   - _projets/teeeest/index.md
-  - _projets/exemple-balcons/index.md
+  - _projets/ymyk-shooting-presse/index.md
   - _projets/eclipse/index.md
+  - _projets/exemple-balcons/index.md
   - _projets/exemple-plage-15h/index.md
   - _projets/exemple-aftermovie/index.md
   - _projets/exemple-visages/index.md
