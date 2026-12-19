@@ -367,6 +367,7 @@
   if (vis) {
     const vImg = $('img', vis), compteur = $('.v-compteur', vis);
     let i = 0;
+    vis.classList.toggle('seule', imgsSerie.length < 2);
     const charger = async k => {
       i = (k + imgsSerie.length) % imgsSerie.length;
       vImg.src = imgsSerie[i].src; // toujours la photo en pleine définition, affichée dans le même cadre
