@@ -17,7 +17,7 @@ url: https://kilian-aiello.ch
 collections:
   projets:
     output: true
-    permalink: /projets/:path:output_ext
+    permalink: /projets/:name/
   rubriques:
     output: true
     permalink: /:name/

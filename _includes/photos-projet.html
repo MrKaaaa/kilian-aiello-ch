@@ -1,28 +1,28 @@
 {%- comment -%}
   Entrée : include.projet (un projet). Sortie : variables photos_projet et couv.
   - Si le projet a une liste « photos » (ajoutée via le CMS), on l'utilise dans cet ordre.
-  - Sinon, toutes les images posées dans le dossier du projet sont prises,
+  - Sinon, toutes les images du dossier assets/projets/<nom-du-fichier>/ sont prises,
     dans l'ordre alphabétique des noms de fichiers.
+  Un chemin de photo sans « / » au début est cherché dans ce même dossier.
 {%- endcomment -%}
-{%- assign coll = site.collections | where: "label", "projets" | first -%}
-{%- assign dossier = include.projet.path | split: "/" | pop | join: "/" | append: "/" -%}
-{%- assign dossier_rel = dossier | split: "_projets/" | last | prepend: "_projets/" -%}
+{%- assign nom_projet = include.projet.path | split: "/" | last | replace: ".md", "" -%}
+{%- assign dossier_photos = "/assets/projets/" | append: nom_projet | append: "/" -%}
 {%- assign photos_projet = "" | split: "" -%}
 {%- if include.projet.photos and include.projet.photos.size > 0 -%}
   {%- for ph in include.projet.photos -%}
     {%- if ph != "" and ph != nil -%}
       {%- assign premier = ph | slice: 0 -%}
-      {%- if premier == "/" -%}{%- assign url = ph -%}{%- else -%}{%- assign url = dossier_rel | replace: "_projets/", "/projets/" | append: ph -%}{%- endif -%}
+      {%- if premier == "/" -%}{%- assign url = ph -%}{%- else -%}{%- assign url = dossier_photos | append: ph -%}{%- endif -%}
       {%- assign photos_projet = photos_projet | push: url -%}
     {%- endif -%}
   {%- endfor -%}
 {%- else -%}
-  {%- for f in coll.files -%}
+  {%- for f in site.static_files -%}
     {%- assign ext = f.extname | downcase -%}
-    {%- if f.path contains dossier_rel -%}
+    {%- assign debut = f.path | slice: 0, dossier_photos.size -%}
+    {%- if debut == dossier_photos -%}
       {%- if ext == ".jpg" or ext == ".jpeg" or ext == ".png" or ext == ".webp" or ext == ".gif" -%}
-        {%- assign url = f.path | split: "_projets/" | last | prepend: "/projets/" -%}
-        {%- assign photos_projet = photos_projet | push: url -%}
+        {%- assign photos_projet = photos_projet | push: f.path -%}
       {%- endif -%}
     {%- endif -%}
   {%- endfor -%}
@@ -34,7 +34,7 @@
   {%- if premier == "/" -%}
     {%- assign couv = include.projet.couverture -%}
   {%- else -%}
-    {%- assign couv = dossier_rel | replace: "_projets/", "/projets/" | append: include.projet.couverture -%}
+    {%- assign couv = dossier_photos | append: include.projet.couverture -%}
   {%- endif -%}
 {%- else -%}
   {%- assign couv = photos_projet | first -%}

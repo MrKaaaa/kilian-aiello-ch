@@ -28,7 +28,7 @@ Active la double authentification sur GitHub pour plus de sécurité.
 
 ## Méthode manuelle : directement sur GitHub (5 minutes, depuis ton navigateur)
 
-Chaque projet = **un dossier** dans `_projets/`, avec dedans **un fichier `index.md`** (le texte) et **tes photos**.
+Chaque projet = **un fichier** `_projets/nom-du-projet.md` (le texte) + **un dossier de photos** `assets/projets/nom-du-projet/` (même nom).
 Le site se met à jour tout seul 1 à 2 minutes après l'enregistrement.
 
 ## Étape 1 : préparer les photos
@@ -38,12 +38,12 @@ Le site se met à jour tout seul 1 à 2 minutes après l'enregistrement.
 - Nomme-les dans l'ordre d'affichage : `01.jpg`, `02.jpg`, `03.jpg`…
   Elles s'affichent dans l'ordre alphabétique de leur nom.
 
-## Étape 2 : créer le dossier et le texte
+## Étape 2 : créer le texte
 
 1. Sur GitHub, ouvre le dossier **`_projets`** du dépôt.
 2. Clique **Add file → Create new file**.
-3. Dans le nom du fichier, tape : `nom-du-projet/index.md`
-   (le `/` crée le dossier automatiquement ; pas d'espaces ni d'accents dans le nom, utilise des tirets).
+3. Dans le nom du fichier, tape : `nom-du-projet.md`
+   (pas d'espaces ni d'accents dans le nom, utilise des tirets).
 4. Colle ce modèle et remplis-le :
 
 ```
@@ -61,8 +61,8 @@ Un petit texte de 2 à 4 phrases pour raconter le projet.
 
 ## Étape 3 : ajouter les photos
 
-1. Ouvre le dossier `_projets/nom-du-projet/` que tu viens de créer.
-2. Clique **Add file → Upload files**, glisse tes photos, puis **Commit changes**.
+1. Ouvre le dossier **`assets/projets`** du dépôt.
+2. Clique **Add file → Upload files**, glisse tes photos, et en haut tape `nom-du-projet/` devant les noms pour créer le dossier (même nom que le fichier texte). Puis **Commit changes**.
 
 C'est tout. Toutes les images du dossier apparaissent automatiquement dans la page du projet.
 
@@ -110,8 +110,8 @@ videos:
 
 ## Modifier ou supprimer
 
-- **Modifier un texte** : ouvre le `index.md`, clique sur le crayon ✏️, modifie, **Commit changes**.
-- **Supprimer un projet** : ouvre le dossier, chaque fichier → menu `…` → **Delete file**. Ou mets `cacher: true`.
+- **Modifier un texte** : ouvre le fichier du projet (`nom-du-projet.md`), clique sur le crayon ✏️, modifie, **Commit changes**.
+- **Supprimer un projet** : ouvre `nom-du-projet.md` → menu `…` → **Delete file** (et son dossier de photos si tu veux). Ou mets `cacher: true`.
 - **Tes coordonnées** (email, Instagram…) : fichier `_data/contact.yml`.
 - **Tes services** : fichier `_data/services.yml`.
 - **Les couleurs** : en haut du fichier `assets/css/style.css`.

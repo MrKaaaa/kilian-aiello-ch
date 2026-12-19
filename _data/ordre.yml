@@ -1,18 +1,18 @@
 mode: choix
 projets:
-  - _projets/teeeest/index.md
-  - _projets/ymyk-shooting-presse/index.md
-  - _projets/eclipse/index.md
-  - _projets/exemple-balcons/index.md
-  - _projets/exemple-plage-15h/index.md
-  - _projets/exemple-aftermovie/index.md
-  - _projets/exemple-visages/index.md
-  - _projets/nuit-rouge/index.md
-  - _projets/exemple-teaser-souffler/index.md
-  - _projets/le-temps-de-souffler-un-peu/index.md
-  - _projets/exemple-amsterdam-bleu/index.md
-  - _projets/ymyk/index.md
-  - _projets/clip-musique/index.md
-  - _projets/les-docks/index.md
-  - _projets/exemple-soundcheck/index.md
-  - _projets/clip-2/index.md
+  - _projets/teeeest.md
+  - _projets/ymyk-shooting-presse.md
+  - _projets/eclipse.md
+  - _projets/exemple-balcons.md
+  - _projets/exemple-plage-15h.md
+  - _projets/exemple-aftermovie.md
+  - _projets/exemple-visages.md
+  - _projets/nuit-rouge.md
+  - _projets/exemple-teaser-souffler.md
+  - _projets/le-temps-de-souffler-un-peu.md
+  - _projets/exemple-amsterdam-bleu.md
+  - _projets/ymyk.md
+  - _projets/clip-musique.md
+  - _projets/les-docks.md
+  - _projets/exemple-soundcheck.md
+  - _projets/clip-2.md

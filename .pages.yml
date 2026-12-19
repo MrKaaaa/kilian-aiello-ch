@@ -20,7 +20,8 @@ content:
     label: "🎬 Projets"
     type: collection
     path: _projets
-    filename: "/{primary}/index.md"
+    filename: "{primary}.md"
+    subfolders: false
     view:
       fields: [title, date, published]
       primary: title
