@@ -221,15 +221,14 @@
         const dernier = visibles[visibles.length - 1];
         return allumer(visibles.find(s => s.getBoundingClientRect().bottom >= ligne) || dernier);
       }
-      // Ordi (souris hors de la liste) : le projet au milieu de l'écran…
-      let ligne = h * .5;
-      // …ligne qui descend quand on arrive en bas de la liste, pour que le dernier projet s'allume sans défiler plus
-      const finListe = liste.getBoundingClientRect().bottom;
-      if (finListe < h) ligne += (h - finListe) * 1.2;
-      // …et qui remonte quand le haut de la liste est encore bas dans l'écran : en arrivant sur « Travaux »,
-      // c'est le premier projet qui s'allume, puis la sélection rattrape le milieu de l'écran en descendant
-      const debutListe = liste.getBoundingClientRect().top;
-      if (debutListe > 0) ligne -= debutListe;
+      // Ordi (souris hors de la liste) : la sélection avance d'un projet à la fois, au rythme du défilement.
+      // Le premier projet s'allume quand il passe au milieu de l'écran, le dernier au plus tard quand la page est
+      // tout en bas : si la page ne peut pas descendre assez, le trajet restant est partagé régulièrement entre les projets.
+      const centre = s => { const r = s.getBoundingClientRect(); return r.top + r.height / 2; };
+      const cPremier = centre(visibles[0]), cDernier = centre(visibles[visibles.length - 1]);
+      const a = cPremier - h / 2, b = Math.min(cDernier - h / 2, document.documentElement.scrollHeight - h - scrollY);
+      const t = b > a ? Math.min(1, Math.max(0, -a / (b - a))) : (a <= 0 ? 1 : 0);
+      const ligne = cPremier + t * (cDernier - cPremier);
       let meilleur = visibles[0], d = Infinity;
       visibles.forEach(s => { const r = s.getBoundingClientRect(); const dd = Math.abs(r.top + r.height / 2 - ligne); if (dd < d) { d = dd; meilleur = s; } });
       allumer(meilleur);
@@ -308,18 +307,26 @@
   }
 
   // ---------- Bouton « Travaux » (barre du haut, menu) : on arrive sur la liste avec le premier projet allumé ----------
-  const surTravaux = () => {
+  // Ordi : la page s'arrête pile quand le premier projet passe au milieu de l'écran (la ligne de sélection),
+  // le titre « Travaux » reste visible au-dessus, et la sélection continue normalement en descendant.
+  const surTravaux = (doux, e) => {
     const premier = series.find(s => !s.hidden && !s.classList.contains('en-trop'));
     if (!premier || !corps.classList.contains('au-defilement')) return;
-    verrou = true; allumerSerie(premier); // gardé pendant la descente jusqu'au prochain geste (molette, doigt, touche, souris)
+    verrou = true; allumerSerie(premier); // gardé pendant la descente jusqu'au prochain geste
+    if (pile) return; // téléphone, tablette debout : le saut normal en haut de la liste suffit
+    if (e) e.preventDefault();
+    const r = premier.getBoundingClientRect(), haut = $('#travaux').getBoundingClientRect().top + scrollY;
+    const cible = Math.min(haut, scrollY + r.top + r.height / 2 - innerHeight / 2);
+    scrollTo({ top: Math.max(0, cible), behavior: doux && !calme ? 'smooth' : 'instant' });
+    if (e) history.replaceState(null, '', '/#travaux');
   };
   if (corps && $('#travaux')) {
     document.addEventListener('click', e => {
       const a = e.target.closest('a[href$="#travaux"]');
       if (!a || a.dataset.rubrique !== undefined || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      surTravaux();
+      surTravaux(true, e);
     });
-    if (location.hash === '#travaux') surTravaux();
+    if (location.hash === '#travaux') requestAnimationFrame(() => surTravaux(false));
   }
 
   // ---------- Vidéo de couverture (si réglée dans le CMS) ----------
