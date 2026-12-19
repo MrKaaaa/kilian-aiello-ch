@@ -29,7 +29,7 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = (sel, el = document) => el.querySelector(sel);
   const trier = (a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true, sensitivity: 'base' });
-  const url = (f, v) => `/g/m/${E.data.galerie.id}/${f.id}/${v}?t=${E.data.jeton}`;
+  const url = (f, v) => `/g/m/${E.data.galerie.id}/${f.id}/${v}?t=${E.data.jeton}${v === 'mini' || v === 'apercu' ? '&v=' + (f.v || 0) : ''}`;
   const duree = (s) => { s = Math.round(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const dateCourte = (iso) => new Date(iso).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long' });
   const statut = (f) => E.choix.get(f.id)?.statut || '';
@@ -406,6 +406,8 @@
     const fil = g.filigrane ? '<i class="g-filigrane"></i>' : '';
     if (f.type === 'video') {
       cadre.innerHTML = `<video controls playsinline preload="metadata" controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback poster="${url(f, 'apercu')}" src="${url(f, 'video')}"></video>${fil}`;
+      $('video', cadre).addEventListener('loadedmetadata', reperes);
+      reperes();
     } else {
       cadre.innerHTML = `<img alt="" draggable="false" class="flou" src="${url(f, 'mini')}"><i class="g-v-bouclier"></i>${fil}`;
       const img = $('img', cadre);
@@ -477,8 +479,92 @@
     const b = $('.g-v-bulle', E.vision.el);
     const com = E.choix.get(E.vision.liste[E.vision.i]?.id)?.commentaire || '';
     b.hidden = !com || !!$('.g-v-com', E.vision.el);
+    b.classList.toggle('haut', E.vision.liste[E.vision.i]?.type === 'video'); // ne cache pas les commandes de la vidéo
     b.innerHTML = com ? `${ico('bulle')}<span>${esc(com)}</span>` : '';
     b.title = peutChoisir() && E.data.galerie.commentaires ? 'Modifier le commentaire' : 'Commentaire';
+  }
+
+  // ─── Remarques minutées sur les vidéos : « [0:12] texte », une par ligne dans le commentaire ───
+  const RE_TEMPS = /^\[(\d+):(\d{2})\]\s*(.*)$/;
+  function lireRemarques(texte) {
+    const items = [], libre = [];
+    String(texte || '').split('\n').forEach((l) => {
+      const m = l.match(RE_TEMPS);
+      if (m) items.push({ t: Number(m[1]) * 60 + Number(m[2]), txt: m[3] });
+      else if (l.trim()) libre.push(l);
+    });
+    return { libre: libre.join('\n'), items: items.sort((a, b) => a.t - b.t) };
+  }
+  const ecrireRemarques = (r) => [r.libre, ...r.items.map((x) => `[${duree(x.t)}] ${x.txt}`)].filter(Boolean).join('\n');
+
+  // Repères sous la vidéo : un trait par remarque, cliquable pour y revenir
+  function reperes() {
+    if (!E.vision) return;
+    const f = E.vision.liste[E.vision.i];
+    const video = $('.g-v-cadre video', E.vision.el);
+    if (!video || f.type !== 'video') return;
+    let bande = $('.g-v-reperes', E.vision.el);
+    const { items } = lireRemarques(E.choix.get(f.id)?.commentaire);
+    const d = video.duration || f.duree || 0;
+    if (!items.length || !d) { bande?.remove(); return; }
+    if (!bande) { bande = document.createElement('div'); bande.className = 'g-v-reperes'; $('.g-v-cadre', E.vision.el).appendChild(bande); }
+    bande.innerHTML = items.map((x) => `<button data-r="aller" data-t="${x.t}" style="left:${Math.min(100, (x.t / d) * 100)}%" title="${duree(x.t)} · ${esc(x.txt)}"><span>${duree(x.t)}</span></button>`).join('');
+  }
+
+  function commenterVideo(f) {
+    const { el } = E.vision;
+    const video = $('.g-v-cadre video', el);
+    const box = document.createElement('div');
+    box.className = 'g-v-com g-v-com-video';
+    box.innerHTML = `<div class="tete"><b>Remarques sur la vidéo</b><button class="g-v-btn" data-v="ok-com">OK</button></div>
+      <ol class="remarques"></ol>
+      <div class="ajout"><button class="g-v-temps" data-r="caler" title="Prendre le moment actuel de la vidéo">0:00</button><input type="text" maxlength="400" placeholder="Votre remarque à ce moment…" enterkeyhint="send"><button class="g-v-btn plein" data-r="ajouter">Ajouter</button></div>
+      <small>Mettez la vidéo au bon moment, écrivez, puis « Ajouter ». La vidéo se met en pause pendant que vous écrivez.</small>`;
+    $('.g-v-scene', el).appendChild(box);
+    majBulle();
+    const input = $('input', box), chip = $('.g-v-temps', box), ol = $('.remarques', box);
+    let fige = null;
+    const t = () => (fige !== null ? fige : Math.floor(video?.currentTime || 0));
+    const majChip = () => { chip.textContent = duree(t()); };
+    const dessiner = () => {
+      const r = lireRemarques(E.choix.get(f.id)?.commentaire);
+      ol.innerHTML = (r.libre ? `<li class="libre"><span>${esc(r.libre)}</span></li>` : '')
+        + r.items.map((x, k) => `<li><button class="g-v-temps" data-r="aller" data-t="${x.t}">${duree(x.t)}</button><span>${esc(x.txt)}</span><button class="suppr" data-r="suppr" data-k="${k}" aria-label="Supprimer">${ico('fermer')}</button></li>`).join('')
+        || '<li class="vide">Aucune remarque pour l’instant.</li>';
+      reperes();
+    };
+    const enregistrer = async (r) => {
+      try { await choisir(f, ecrireRemarques(r), 'commentaire'); } catch { /* toast déjà affiché */ }
+      dessiner(); majBulle();
+      $('[data-v="commenter"]', el)?.classList.toggle('actif', !!E.choix.get(f.id)?.commentaire);
+    };
+    const ajouter = async () => {
+      const txt = input.value.trim().replace(/\s*\n\s*/g, ' ');
+      if (!txt) { input.focus(); return; }
+      const r = lireRemarques(E.choix.get(f.id)?.commentaire);
+      r.items.push({ t: t(), txt });
+      r.items.sort((a, b) => a.t - b.t);
+      input.value = ''; fige = null; majChip();
+      await enregistrer(r);
+    };
+    video?.addEventListener('timeupdate', majChip);
+    input.addEventListener('focus', () => { if (video && !video.paused) video.pause(); fige = Math.floor(video?.currentTime || 0); majChip(); });
+    input.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); ajouter(); } if (ev.key === 'Escape') { box.remove(); majBulle(); } });
+    box.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-r]');
+      if (!b) return;
+      ev.stopPropagation();
+      if (b.dataset.r === 'ajouter') return ajouter();
+      if (b.dataset.r === 'caler') { fige = Math.floor(video?.currentTime || 0); majChip(); input.focus(); return; }
+      if (b.dataset.r === 'aller' && video) { video.currentTime = Number(b.dataset.t); video.pause(); fige = null; majChip(); return; }
+      if (b.dataset.r === 'suppr') {
+        const r = lireRemarques(E.choix.get(f.id)?.commentaire);
+        r.items.splice(Number(b.dataset.k), 1);
+        await enregistrer(r);
+      }
+    });
+    majChip(); dessiner();
+    if (window.matchMedia('(hover: hover)').matches) input.focus({ preventScroll: true });
   }
 
   function commenter() {
@@ -486,6 +572,7 @@
     const f = liste[i];
     const deja = $('.g-v-com', el);
     if (deja) { deja.remove(); majBulle(); return; }
+    if (f.type === 'video') return commenterVideo(f);
     const box = document.createElement('div');
     box.className = 'g-v-com';
     box.innerHTML = `<textarea placeholder="Une remarque sur cette ${f.type === 'video' ? 'vidéo' : 'photo'} ? (recadrage, retouche…)" maxlength="2000"></textarea>
@@ -512,6 +599,8 @@
   }
 
   function clicVision(ev) {
+    const r = ev.target.closest('.g-v-reperes [data-r="aller"]');
+    if (r) { const video = $('.g-v-cadre video', E.vision.el); if (video) { video.currentTime = Number(r.dataset.t); video.pause(); } return; }
     const t = ev.target.closest('[data-v],[data-c]');
     if (!t) return;
     const v = t.dataset.v;

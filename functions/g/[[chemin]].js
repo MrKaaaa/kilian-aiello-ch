@@ -13,7 +13,7 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '17';
+const VERSION_FRONT = '18';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -289,7 +289,7 @@ const expiree = (g) => g.expire_le && g.expire_le < maintenant().slice(0, 10);
 function fichierPublic(f) {
   return {
     id: f.id, version: f.version, nom: f.nom, type: f.type, largeur: f.largeur, hauteur: f.hauteur,
-    duree: f.duree, original: f.original, taille: f.taille,
+    duree: f.duree, original: f.original, taille: f.taille, v: f.taille_apercu || 0,
   };
 }
 
@@ -693,6 +693,8 @@ async function apiAdmin(request, env, chemin, url) {
       // Envoi d'un coup (jusqu'à ~95 Mo)
       if (!d && m === 'PUT') {
         await env.GALERIES.put(cle, request.body, { httpMetadata: { contentType: type } });
+        // Image d'une vidéo remplacée après coup : la taille change, l'adresse des vignettes aussi (pas d'ancienne image en cache)
+        if (c === 'apercu' && f.pret) await env.DB.prepare('UPDATE fichiers SET taille_apercu = ? WHERE id = ?').bind(parseInt(request.headers.get('content-length'), 10) || f.taille_apercu, f.id).run();
         return json({ ok: true });
       }
       // Gros fichiers (vidéos) : envoi en morceaux

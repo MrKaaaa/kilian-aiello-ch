@@ -12,6 +12,7 @@
     peut: '<path d="M8.3 8.6a3.8 3.8 0 1 1 5.6 3.35c-1.2.65-1.9 1.45-1.9 2.75v.35"/><path d="M12 19.2h.01"/>',
     non: '<path d="M6.8 6.8l10.4 10.4M17.2 6.8L6.8 17.2"/>',
   };
+  ICO.image = '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M4.5 16l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/><circle cx="15.5" cy="9.5" r="1.4"/>';
   ICO.bulle = '<path d="M7.5 4.5h9a2.5 2.5 0 0 1 2.5 2.5v5.5a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V15h.5A2.5 2.5 0 0 1 5 12.5V7a2.5 2.5 0 0 1 2.5-2.5z"/>';
   const ico = (k) => (ICO[k] ? `<svg class="g-ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>` : '');
 
@@ -37,7 +38,7 @@
   }
   const parties = () => [...new Set(E.g.versions.map((v) => v.partie || ''))];
   const lienClient = (g) => location.origin + '/g/' + g.slug;
-  const media = (gid, fid, v) => `/g/m/${gid}/${fid}/${v}`;
+  const media = (gid, fid, v) => `/g/m/${gid}/${fid}/${v}${v === 'mini' || v === 'apercu' ? '?v=' + (E.g?.fichiers?.find((x) => x.id === fid)?.taille_apercu || 0) : ''}`;
 
   function toast(texte) {
     document.querySelectorAll('.g-toast').forEach((x) => x.remove());
@@ -304,6 +305,7 @@
         await api('/versions/' + E.version, { method: 'PATCH', body: { rouvrir: true } });
         await ouvrirGalerie(g.id);
       }
+      if (a === 'image-video') return fenetreImageVideo(E.g.fichiers.find((x) => x.id === t.dataset.id));
       if (a === 'voir-com') {
         const f = E.g.fichiers.find((x) => x.id === t.dataset.id);
         const c = E.g.choix.get(t.dataset.id);
@@ -377,6 +379,7 @@
             ${f.pret ? '' : '<span class="nom">⚠ incomplet</span>'}
             <span class="outils">
               ${f.pret ? `<button data-a="couverture" data-id="${f.id}" title="Utiliser en couverture">★</button>` : ''}
+              ${f.pret && f.type === 'video' && f.original ? `<button data-a="image-video" data-id="${f.id}" title="Choisir l’image de la vidéo">${ico('image')}</button>` : ''}
               <button data-a="supprimer-fichier" data-id="${f.id}" title="Supprimer">✕</button></span>
           </div>`;
         }).join('')}</div>` : ''}
@@ -549,12 +552,37 @@
       };
       v.onerror = secours;
       setTimeout(secours, 20000);
+      // On essaie plusieurs moments et on garde l'image la plus « vivante » (ni noire, ni grillée, contrastée)
+      const moments = [0.12, 0.25, 0.4, 0.55, 0.7];
+      let k = 0, meilleur = { note: -1, t: 0 };
+      const petit = document.createElement('canvas'); petit.width = 48; petit.height = 27;
+      const px = petit.getContext('2d', { willReadFrequently: true });
+      const noter = () => {
+        px.drawImage(v, 0, 0, 48, 27);
+        const d = px.getImageData(0, 0, 48, 27).data;
+        let somme = 0, carre = 0, sat = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          somme += l; carre += l * l; sat += Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+        }
+        const n = d.length / 4, moy = somme / n, ecart = Math.sqrt(Math.max(0, carre / n - moy * moy));
+        return ecart + sat / n * 0.5 - Math.abs(moy - 120) * 0.35;
+      };
       v.onloadedmetadata = () => {
         if (!v.videoWidth) return secours();
-        v.currentTime = Math.min(1.5, (v.duration || 3) / 3);
+        if (!v.duration || !isFinite(v.duration) || v.duration < 2) { k = moments.length; v.currentTime = Math.min(0.5, (v.duration || 1) / 2); return; }
+        v.currentTime = v.duration * moments[0];
       };
       v.onseeked = async () => {
-        if (fini) return; fini = true;
+        if (fini) return;
+        if (k < moments.length) {
+          const note = noter();
+          if (note > meilleur.note) meilleur = { note, t: v.currentTime };
+          k++;
+          if (k < moments.length) { v.currentTime = v.duration * moments[k]; return; }
+          if (Math.abs(v.currentTime - meilleur.t) > 0.01) { k = moments.length + 1; v.currentTime = meilleur.t; return; }
+        }
+        fini = true;
         const w = v.videoWidth, h = v.videoHeight;
         const apercu = await reduire(v, w, h, 1600, 0.82);
         const mini = await reduire(v, w, h, TAILLE_MINI, 0.78);
@@ -562,6 +590,33 @@
         resolve({ largeur: w, hauteur: h, duree: v.duration, apercu, mini });
       };
       v.src = adresse;
+    });
+  }
+
+  // Choisir à la main l'image d'une vidéo (celle qu'on voit dans la grille et avant la lecture)
+  function fenetreImageVideo(f) {
+    const g = E.g.galerie;
+    const m = modale(`<h3>Image de la vidéo</h3>
+      <p>Mettez la vidéo sur le bon moment (lecture, ou glissez la barre), puis « Utiliser cette image ».</p>
+      <video src="${media(g.id, f.id, 'video')}" controls playsinline preload="auto" style="width:100%;max-height:50vh;border-radius:12px;background:#000"></video>
+      <p class="g-erreur"></p>
+      <div class="boutons"><button class="g-btn" data-fermer>Annuler</button><button class="g-btn plein" data-ok>Utiliser cette image</button></div>`);
+    const v = $('video', m);
+    $('[data-ok]', m).addEventListener('click', async (ev) => {
+      const b = ev.currentTarget;
+      if (!v.videoWidth) { $('.g-erreur', m).textContent = 'La vidéo n’est pas encore prête, patientez une seconde.'; return; }
+      b.disabled = true; b.textContent = 'Envoi…';
+      try {
+        v.pause();
+        const w = v.videoWidth, h = v.videoHeight;
+        const apercu = await reduire(v, w, h, 1600, 0.82);
+        const mini = await reduire(v, w, h, TAILLE_MINI, 0.78);
+        await televerser(`/fichiers/${f.id}/apercu`, apercu, 'image/jpeg', () => {});
+        await televerser(`/fichiers/${f.id}/mini`, mini, 'image/jpeg', () => {});
+        m.remove();
+        await ouvrirGalerie(g.id);
+        toast('Nouvelle image enregistrée');
+      } catch (e) { $('.g-erreur', m).textContent = e.message || 'Envoi impossible'; b.disabled = false; b.textContent = 'Utiliser cette image'; }
     });
   }
 

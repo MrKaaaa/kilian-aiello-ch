@@ -501,3 +501,28 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
   .a-envoi.attente { background: var(--fond-doux); color: var(--gris); }
   .a-interrupteur input:checked::after { background: var(--papier); }
 }
+
+/* Remarques minutées sur les vidéos */
+.g-v-com-video { top: 12px; bottom: auto; width: min(400px, calc(100% - 2 * var(--marge))); max-height: calc(100% - 24px); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.g-v-com-video .tete { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.g-v-com-video .remarques { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; overflow-y: auto; max-height: 34vh; }
+.g-v-com-video .remarques li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: start; font-size: 14px; line-height: 1.35; background: #111; border-radius: 10px; padding: 7px 8px; }
+.g-v-com-video .remarques li span { padding-top: 3px; overflow-wrap: anywhere; }
+.g-v-com-video .remarques li.libre, .g-v-com-video .remarques li.vide { grid-template-columns: 1fr; color: #bbb; }
+.g-v-com-video .remarques .suppr { width: 26px; height: 26px; border-radius: 50%; color: #888; display: grid; place-items: center; }
+.g-v-com-video .remarques .suppr:hover { color: #fff; background: rgba(255,255,255,.1); }
+.g-v-com-video .remarques .suppr .g-ico { width: 14px; height: 14px; }
+.g-v-temps { flex: none; height: 26px; padding: 0 9px; border-radius: 999px; background: #fff; color: #111; font-weight: 750; font-size: 13px; font-variant-numeric: tabular-nums; }
+.g-v-com-video .ajout { display: flex; gap: 6px; align-items: center; }
+.g-v-com-video .ajout .g-v-temps { height: 38px; padding: 0 12px; }
+.g-v-com-video .ajout input { flex: 1; min-width: 0; height: 38px; background: #111; color: #fff; border: 1px solid #333; border-radius: 10px; padding: 0 10px; outline: none; font: inherit; font-size: 16px; }
+.g-v-com-video .ajout input:focus { border-color: #777; }
+.g-v-btn.plein { background: #fff; color: #111; }
+.g-v-com-video small { color: #8a8a8a; font-size: 12px; line-height: 1.35; }
+.g-v-cadre:has(.g-v-reperes) { padding-bottom: 22px; }
+.g-v-reperes { position: absolute; left: 0; right: 0; bottom: 2px; height: 14px; z-index: 2; }
+.g-v-reperes::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: rgba(255,255,255,.15); border-radius: 2px; }
+.g-v-reperes button { position: absolute; top: 0; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; background: #fff; }
+.g-v-reperes button span { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); background: #fff; color: #111; font-size: 11px; font-weight: 750; padding: 2px 6px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .15s; white-space: nowrap; }
+.g-v-reperes button:hover span { opacity: 1; }
+.g-v-bulle.haut { top: 12px; bottom: auto; border-radius: 4px 16px 16px 16px; }
