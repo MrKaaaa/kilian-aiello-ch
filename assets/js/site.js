@@ -362,33 +362,75 @@
   }));
 
   // ---------- Visionneuse : la photo s'agrandit depuis sa place (ordi), et y retourne ----------
+  // Trois diapositives côte à côte (précédente, actuelle, suivante) sur une piste qui suit le doigt
+  // et glisse jusqu'à la photo voisine. Les voisines sont chargées à l'avance : jamais de vide entre deux photos.
   const vis = $('.visionneuse');
   const imgsSerie = $$('.photo img');
-  if (vis) {
-    const vImg = $('img', vis), compteur = $('.v-compteur', vis);
-    let i = 0;
-    vis.classList.toggle('seule', imgsSerie.length < 2);
-    const charger = async k => {
-      i = (k + imgsSerie.length) % imgsSerie.length;
-      vImg.src = imgsSerie[i].src; // toujours la photo en pleine définition, affichée dans le même cadre
-      if (compteur) compteur.textContent = (i + 1) + ' / ' + imgsSerie.length;
-      try { await vImg.decode(); } catch (_) {}
+  if (vis && imgsSerie.length) {
+    const piste = $('.v-piste', vis), compteur = $('.v-compteur', vis);
+    const n = imgsSerie.length;
+    let diapos = $$('.v-diapo', vis); // ordre affiché : [précédente, actuelle, suivante]
+    let i = 0, occupe = false;
+    vis.classList.toggle('seule', n < 2);
+    const mod = k => (k % n + n) % n;
+    const vImg = () => $('img', diapos[1]);
+    // Montre tout de suite la version déjà chargée sur la page, puis passe à la bonne définition quand elle est prête
+    const remplir = (diapo, k) => {
+      const img = $('img', diapo), src = imgsSerie[k];
+      if (img.dataset.k === String(k)) return;
+      img.dataset.k = k;
+      img.srcset = '';
+      img.src = src.currentSrc || src.src;
+      const set = src.getAttribute('srcset');
+      if (!set) return;
+      const hd = new Image();
+      hd.sizes = '100vw'; hd.srcset = set; hd.src = src.src;
+      const poser = () => { if (img.dataset.k === String(k)) { img.sizes = '100vw'; img.srcset = set; } };
+      hd.decode ? hd.decode().then(poser, poser) : (hd.onload = poser);
+    };
+    const placer = () => {
+      remplir(diapos[1], i); remplir(diapos[0], mod(i - 1)); remplir(diapos[2], mod(i + 1));
+      if (compteur) compteur.textContent = (i + 1) + ' / ' + n;
+    };
+    const decaler = (px, anime) => {
+      piste.classList.toggle('anime', !!anime);
+      piste.style.transform = 'translate3d(calc(-100% + ' + px + 'px), 0, 0)';
+    };
+    // Glisse d'une photo (d = 1 suivante, -1 précédente), puis remet la piste au centre sans que ça se voie
+    const aller = d => {
+      if (n < 2 || occupe) return;
+      occupe = true;
+      let secours;
+      const fini = e => {
+        if (e && e.target !== piste) return;
+        piste.removeEventListener('transitionend', fini); clearTimeout(secours);
+        if (d > 0) piste.appendChild(diapos[0]); else piste.prepend(diapos[2]);
+        diapos = $$('.v-diapo', vis);
+        i = mod(i + d); placer();
+        decaler(0, false);
+        occupe = false;
+      };
+      if (calme) return fini();
+      secours = setTimeout(fini, 700);
+      piste.addEventListener('transitionend', fini);
+      decaler(-d * piste.clientWidth, true);
     };
     const ouvrir = k => {
       const src = imgsSerie[k];
       if (effets) src.style.viewTransitionName = 'zoom';
       transition(async () => {
         src.style.viewTransitionName = '';
-        await charger(k);
+        i = k; placer(); decaler(0, false);
         vis.hidden = false; html.classList.add('visionneuse-ouverte');
-        if (effets) vImg.style.viewTransitionName = 'zoom';
+        try { await vImg().decode(); } catch (_) {}
+        if (effets) vImg().style.viewTransitionName = 'zoom';
       });
     };
     const fermer = () => {
       if (vis.hidden) return;
       const cible = imgsSerie[i];
       const t = transition(() => {
-        vImg.style.viewTransitionName = '';
+        vImg().style.viewTransitionName = '';
         vis.hidden = true; html.classList.remove('visionneuse-ouverte');
         cible.closest('.planche').classList.add('vu');
         const r = cible.getBoundingClientRect();
@@ -398,7 +440,6 @@
       const nettoyer = () => { cible.style.viewTransitionName = ''; };
       t ? t.finished.finally(nettoyer) : nettoyer();
     };
-    const aller = d => transition(() => charger(i + d));
     imgsSerie.forEach((img, k) => img.closest('.photo').addEventListener('click', () => ouvrir(k)));
     $('.v-fermer', vis).addEventListener('click', fermer);
     $('.v-prec', vis).addEventListener('click', () => aller(-1));
@@ -409,15 +450,31 @@
       if (e.key === 'ArrowLeft') aller(-1);
       if (e.key === 'ArrowRight') aller(1);
     });
-    let x0 = null, y0 = null;
-    vis.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    // Au doigt : la photo suit le doigt ; lâchée assez loin (ou d'un geste vif) elle part, sinon elle revient.
+    // Glisser vers le bas ferme la visionneuse.
+    let x0 = null, y0 = 0, t0 = 0, sens = null, dx = 0;
+    vis.addEventListener('touchstart', e => {
+      if (e.touches.length > 1 || occupe) { x0 = null; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); sens = null; dx = 0;
+    }, { passive: true });
+    vis.addEventListener('touchmove', e => {
+      if (x0 === null) return;
+      if (e.touches.length > 1) { if (sens === 'x') decaler(0, true); x0 = null; return; }
+      const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (!sens && Math.abs(mx) + Math.abs(my) > 8) sens = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+      if (sens === 'x' && n > 1) { dx = mx; decaler(dx, false); }
+    }, { passive: true });
     vis.addEventListener('touchend', e => {
       if (x0 === null) return;
-      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) aller(dx < 0 ? 1 : -1);
-      else if (dy > 80) fermer();
-      x0 = y0 = null;
+      const dy = e.changedTouches[0].clientY - y0, dt = Math.max(1, Date.now() - t0);
+      x0 = null;
+      if (sens === 'x' && n > 1) {
+        const vif = Math.abs(dx) / dt > .45 && Math.abs(dx) > 30;
+        if (Math.abs(dx) > piste.clientWidth * .2 || vif) aller(dx < 0 ? 1 : -1);
+        else decaler(0, true);
+      } else if (sens === 'y' && dy > 80) fermer();
     });
+    vis.addEventListener('touchcancel', () => { if (x0 !== null && sens === 'x') decaler(0, true); x0 = null; });
   }
 
   // ---------- Feuilleter la série : petit repère en bas (photo 3 / 14, précédente, suivante) ----------
