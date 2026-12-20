@@ -508,7 +508,7 @@ async function apiAdmin(request, env, chemin, url) {
     const slug = await slugLibre(env, (slugifier(x.slug || titre) || 'galerie') + '-' + aleatoire(6));
     const le = maintenant();
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO galeries (id, slug, titre, client, jours_apres_livraison, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, slug, titre, texte(x.client, 120), joursValides(x.jours_apres_livraison), le, le),
+      env.DB.prepare('INSERT INTO galeries (id, slug, titre, client, jours_apres_livraison, filigrane, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, 0, ?, ?)').bind(id, slug, titre, texte(x.client, 120), joursValides(x.jours_apres_livraison), le, le),
       env.DB.prepare('INSERT INTO versions (id, galerie, nom, ordre, numero, cree_le) VALUES (?, ?, ?, 1, 1, ?)').bind(aleatoire(12), id, 'Version 1', le),
     ]);
     return json({ id, slug });

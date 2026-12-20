@@ -32,7 +32,7 @@ Tant que ces réglages manquent, `/g/admin` affiche « Pas encore configuré ».
    - Vidéos : MP4 (H.264), 1080p de préférence pour que ça se lise partout. Les gros fichiers sont envoyés en morceaux.
    - « Garder la pleine qualité » : décochez si vous livrerez par SwissTransfer (envoi plus rapide, moins de stockage).
    - ★ sur une vignette = photo de couverture.
-3. **Réglages** : lien personnalisé, mot de passe (facultatif), date d'expiration, nombre de photos à choisir (ex. 60), commentaires, filigrane.
+3. **Réglages** : lien personnalisé, mot de passe (facultatif), date d'expiration, nombre de photos à choisir (ex. 60), commentaires, filigrane (désactivé par défaut, à cocher si besoin).
 4. **Copier le lien** et l'envoyer au client (avec le mot de passe s'il y en a un).
 5. Le client choisit, puis clique **Envoyer ma sélection** : vous recevez un email sur contact@ (via Web3Forms) et la galerie affiche « Sélection reçue ».
 6. **Sélection du client** : listes des noms de fichiers par choix (validées, peut-être, refusées, sans avis), à copier :
