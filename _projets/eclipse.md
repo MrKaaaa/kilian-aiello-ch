@@ -7,6 +7,18 @@ rubriques:
 categorie: photo
 lieu: Majorque
 couverture: /assets/medias/projets/dscf8972-edit.jpg
+photos:
+  - /assets/medias/projets/dscf4983-edit.jpg
+  - /assets/medias/projets/dscf5105-edit.jpg
+  - /assets/medias/projets/dscf5031-edit.jpg
+  - /assets/medias/projets/dscf5040-edit.jpg
+  - /assets/medias/projets/dscf5103-edit.jpg
+  - /assets/medias/projets/dscf5045-edit.jpg
+  - /assets/medias/projets/dscf5078-edit.jpg
+  - /assets/medias/projets/dscf5012-edit.jpg
+  - /assets/medias/projets/dscf4994-edit.jpg
+  - /assets/medias/projets/dscf4989-edit.jpg
+  - /assets/medias/projets/dscf8972-edit.jpg
 couleur_titre: "#FFFFFF"
 published: true
 cacher: false
