@@ -16,8 +16,6 @@ media:
       templates:
         create: "[CF-Pages-Skip] Create {path} (via Pages CMS)"
         update: "[CF-Pages-Skip] Update {path} (via Pages CMS)"
-        delete: "[CF-Pages-Skip] Delete {path} (via Pages CMS)"
-        rename: "[CF-Pages-Skip] Rename {oldPath} → {newPath} (via Pages CMS)"
 
 content:
   - name: projets
