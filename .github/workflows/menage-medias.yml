@@ -1,0 +1,49 @@
+# Chaque nuit : range les médias du CMS dans le bon dossier et supprime ceux qui ne servent plus.
+# La nuit et pas à chaque enregistrement, pour ne pas toucher à un projet en cours d'écriture dans le CMS.
+# GitHub ne lance les tâches programmées que depuis main : ce fichier doit donc exister sur main,
+# et il s'occupe des deux versions du site (main et beta).
+name: Ménage des médias
+
+on:
+  schedule:
+    - cron: "20 3 * * *"   # vers 4 h 20 (heure suisse en hiver)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  menage:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        branche: [main, beta]
+    concurrency:
+      group: optimiser-photos-${{ matrix.branche }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branche }}
+          fetch-depth: 0
+      - id: script
+        run: test -f .github/scripts/ranger_medias.py && echo "present=1" >> "$GITHUB_OUTPUT" || echo "Rien à ranger sur cette branche."
+      - if: steps.script.outputs.present == '1'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: steps.script.outputs.present == '1'
+        run: pip install --quiet pillow pyyaml
+      - id: menage
+        if: steps.script.outputs.present == '1'
+        run: python .github/scripts/ranger_medias.py
+      - if: steps.menage.outputs.menage == '1'
+        run: |
+          python .github/scripts/versions_legeres.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A assets/medias assets/leger _projets _data
+          git commit -m "Ménage automatique des médias"
+          git pull --rebase origin ${{ matrix.branche }}
+          git push origin HEAD:${{ matrix.branche }}

@@ -1,5 +1,4 @@
-# Grande vidéo en fond de l'accueil (modifiable depuis le CMS, rubrique « Accueil »).
-# Vide = on affiche la couverture du projet à la une.
-video: /assets/videos/exemple-accueil.mp4
-image_repli: /assets/videos/exemple-accueil.jpg
+# Grande vidéo en fond de l'accueil. Vide = on affiche la couverture du projet à la une.
+video: ""
+image_repli: ""
 video_sur_telephone: false
