@@ -7,24 +7,24 @@ rubriques:
 categorie: photo
 client: Ymyk
 couverture: >-
-  /assets/projets/ymyk-shooting-presse/kilian-aiello-dscf6639-modifier-2-edit.jpg
+  /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6639-modifier-2-edit.jpg
 photos:
   - >-
-    /assets/projets/ymyk-shooting-presse/kilian-aiello-dscf6466-modifier-edit.jpg
-  - /assets/projets/ymyk-shooting-presse/kilian-aiello-dscf6277-edit.jpg
+    /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6466-modifier-edit.jpg
+  - /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6277-edit.jpg
   - >-
-    /assets/projets/ymyk-shooting-presse/kilian-aiello-dscf6087-modifier-edit.jpg
+    /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6087-modifier-edit.jpg
   - >-
-    /assets/projets/ymyk-shooting-presse/kilian-aiello-dscf6242-modifier-edit.jpg
+    /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6242-modifier-edit.jpg
   - >-
-    /assets/projets/ymyk-shooting-presse/kilian-aiello-dscf6572-modifier-edit.jpg
+    /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6572-modifier-edit.jpg
   - >-
-    /assets/projets/ymyk-shooting-presse/kilian-aiello-dscf6639-modifier-2-edit.jpg
-  - /assets/projets/ymyk-shooting-presse/kilian-aiello-dscf6199-edit.jpg
+    /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6639-modifier-2-edit.jpg
+  - /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6199-edit.jpg
   - >-
-    /assets/projets/ymyk-shooting-presse/kilian-aiello-dscf6299-modifier-edit.jpg
+    /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6299-modifier-edit.jpg
   - >-
-    /assets/projets/ymyk-shooting-presse/kilian-aiello-dscf6416-modifier-edit.jpg
+    /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6416-modifier-edit.jpg
 couleur_titre: "#7BE495"
 published: true
 cacher: false

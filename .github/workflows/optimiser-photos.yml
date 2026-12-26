@@ -5,9 +5,8 @@ on:
   push:
     branches: [main, beta]
     paths:
-      - "assets/projets/**"
+      - "assets/medias/**"
       - "_projets/**"
-      - "assets/videos/**"
       - "assets/logo/**"
       - "_data/logo.yml"
       - "_data/accueil.yml"
@@ -52,6 +51,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A assets/projets assets/leger assets/videos assets/logo assets/*.png _projets _data/orientations.yml _data/ordre.yml
+          git add -A assets/medias assets/leger assets/logo assets/*.png _projets _data/orientations.yml _data/ordre.yml
           git commit -m "Photos, vidéos, icônes et ordre des projets mis à jour automatiquement"
           for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 5; done

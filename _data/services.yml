@@ -4,33 +4,33 @@ chapeau: Besoin d'images pour un projet ? J'interviens sur tout ou partie de la 
 liste:
 - titre: Photographie
   texte: Prise de vue, tri et retouche. Je m'occupe de toute la chaîne, du déclenchement à la sélection finale des images livrées.
-  image: /assets/projets/eclipse/eclipse-09.jpg
+  image: /assets/medias/services/photographie.jpg
   details:
   - Reportage, portrait, concert, mariage
   - Au flash ou en lumière naturelle
   - Sélection et retouche des images
 - titre: Réalisation
   texte: 'De l''idée au tournage : écriture, préparation et direction d''une petite équipe, comme pour les clips que j''ai réalisés.'
-  image: /assets/projets/clips/tournage.jpg
+  image: /assets/medias/services/realisation.jpg
   details:
   - Idée, découpage et repérages
   - Direction d'une petite équipe
   - Clips, teasers, films courts
 - titre: Cadrage
   texte: Prise de vue vidéo pour vos clips, événements, entreprises ou documentaires, en tant que cadreur sur votre projet.
-  image: /assets/projets/docks/docks-scene.jpg
+  image: /assets/medias/services/cadrage.jpg
   details:
   - Caméra à l'épaule ou sur pied
   - Événements, concerts, entreprises
 - titre: Montage
   texte: 'Montage de vos rushs ou des miens : rythme, narration et habillage sonore, livrés aux formats web, réseaux sociaux ou diffusion.'
-  image: /assets/projets/nuit-rouge/nuit-rouge-07.jpg
+  image: /assets/medias/services/montage.jpg
   details:
   - Formats web, réseaux sociaux, diffusion
   - Versions courtes et longues
 - titre: Étalonnage
   texte: Travail de la couleur pour donner à vos images une ambiance cohérente et soignée, du clip au film d'entreprise.
-  image: /assets/projets/souffler/souffler-07.jpg
+  image: /assets/medias/services/etalonnage.jpg
   details:
   - Une couleur propre à votre projet
   - Photo et vidéo assorties

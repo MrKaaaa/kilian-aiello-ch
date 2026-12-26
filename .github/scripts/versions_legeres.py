@@ -14,21 +14,13 @@ RACINE = Path("assets/leger")
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
-def url_de(chemin: Path) -> str:
-    """Chemin du fichier tel qu'il apparaît sur le site (le dossier _projets devient /projets)."""
-    p = chemin.as_posix()
-    if p.startswith("_projets/"):
-        p = "projets/" + p[len("_projets/"):]
-    return p
-
-
 attendus = set()
 crees = 0
-for dossier in ["assets/projets", "_projets"]:
+for dossier in ["assets/medias"]:
     for chemin in Path(dossier).rglob("*"):
         if chemin.suffix.lower() not in EXTENSIONS or not chemin.is_file():
             continue
-        cible = RACINE / url_de(chemin)
+        cible = RACINE / chemin
         with Image.open(chemin) as im:
             if max(im.size) <= BORD * 1.15:
                 continue  # déjà assez légère
@@ -61,7 +53,7 @@ if RACINE.exists():
 # Orientation de chaque photo (v = verticale, h = horizontale), pour que le site
 # puisse mettre deux photos verticales côte à côte sans attendre leur chargement.
 orientations = {}
-for dossier in ["assets/projets", "_projets"]:
+for dossier in ["assets/medias"]:
     for chemin in sorted(Path(dossier).rglob("*")):
         if chemin.suffix.lower() not in EXTENSIONS or not chemin.is_file():
             continue
@@ -71,7 +63,7 @@ for dossier in ["assets/projets", "_projets"]:
                 w, h = im.size
         except Exception:
             continue
-        orientations["/" + url_de(chemin)] = "v" if h > w * 1.05 else "h"
+        orientations["/" + chemin.as_posix()] = "v" if h > w * 1.05 else "h"
 fichier = Path("_data/orientations.yml")
 contenu = "# Fichier créé automatiquement (orientation des photos). Ne pas modifier.\n" + "".join(f'"{k}": {v}\n' for k, v in orientations.items())
 if not fichier.exists() or fichier.read_text(encoding="utf-8") != contenu:

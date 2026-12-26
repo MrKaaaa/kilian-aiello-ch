@@ -4,8 +4,8 @@
 # Une vidéo déjà traitée porte la mention « optimise-site » et n'est plus retouchée.
 set -euo pipefail
 modifies=0
-shopt -s nullglob nocaseglob
-for f in assets/videos/*.mp4; do
+shopt -s nullglob nocaseglob globstar
+for f in assets/medias/**/*.mp4; do
   case "$f" in *-apercu.mp4|*-APERCU.mp4) continue ;; esac
   tag=$(ffprobe -v error -show_entries format_tags=comment -of default=nw=1:nk=1 "$f" || true)
   if [ "$tag" = "optimise-site" ]; then continue; fi
@@ -19,7 +19,7 @@ for f in assets/videos/*.mp4; do
   echo "$f : $((avant / 1024)) Ko -> $((apres / 1024)) Ko"
   modifies=$((modifies + 1))
 done
-for f in assets/videos/*.mp4; do
+for f in assets/medias/**/*.mp4; do
   case "$f" in *-apercu.mp4|*-APERCU.mp4) continue ;; esac
   ap="${f%.*}-apercu.mp4"
   if [ -f "$ap" ]; then continue; fi

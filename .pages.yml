@@ -1,18 +1,14 @@
 # CMS (https://pagescms.org) : seulement ce que Kilian modifie vraiment.
 # Les réglages fixes (Google, clé du formulaire, petits textes d'interface) sont dans _data/fixe.yml.
 # ATTENTION : le CMS efface d'un fichier les clés absentes de ce schéma quand on l'enregistre.
+# Médias : un seul dossier, rangé comme le CMS (projets/<nom-du-projet>, accueil, services, a-propos).
+# Le ménage de la nuit (.github/scripts/ranger_medias.py) range et supprime tout seul.
 media:
-  - name: photos
-    label: Photos
-    input: assets/projets
-    output: /assets/projets
-    extensions: [jpg, jpeg, png, webp, gif]
-    rename: safe
-  - name: videos
-    label: Vidéos
-    input: assets/videos
-    output: /assets/videos
-    extensions: [mp4]
+  - name: medias
+    label: Médias
+    input: assets/medias
+    output: /assets/medias
+    extensions: [jpg, jpeg, png, webp, gif, mp4]
     rename: safe
 
 content:
@@ -79,14 +75,18 @@ content:
         required: true
         description: La grande photo en haut du projet et dans la liste des travaux.
         options:
-          media: photos
+          media: medias
+          path: assets/medias/projets
+          extensions: [jpg, jpeg, png, webp, gif]
           maxsize: 20MB
       - name: photos
         label: Photos
         type: image
         description: Dans l'ordre d'affichage. Réduites automatiquement après l'envoi.
         options:
-          media: photos
+          media: medias
+          path: assets/medias/projets
+          extensions: [jpg, jpeg, png, webp, gif]
           multiple: true
           maxsize: 20MB
       - name: video
@@ -98,7 +98,8 @@ content:
         type: file
         description: Si tu n'as pas de lien YouTube ou Vimeo.
         options:
-          media: videos
+          media: medias
+          path: assets/medias/projets
           extensions: [mp4]
           maxsize: 90MB
       - name: video_banniere
@@ -106,7 +107,8 @@ content:
         type: file
         description: "5 à 15 secondes muettes en .mp4. Tourne en haut du projet et dans la liste des travaux, à la place de la photo de couverture."
         options:
-          media: videos
+          media: medias
+          path: assets/medias/projets
           extensions: [mp4]
           maxsize: 90MB
       - name: couleur_titre
@@ -212,19 +214,24 @@ content:
         type: image
         description: La grande photo derrière ton nom.
         options:
-          media: photos
+          media: medias
+          path: assets/medias/accueil
+          extensions: [jpg, jpeg, png, webp, gif]
       - name: image_couverture_telephone
         label: Photo de couverture sur téléphone (facultatif)
         type: image
         description: "Une photo verticale, cadrée pour l'écran du téléphone. Vide = la photo ci-dessus, recadrée au centre."
         options:
-          media: photos
+          media: medias
+          path: assets/medias/accueil
+          extensions: [jpg, jpeg, png, webp, gif]
       - name: video
         label: Ou vidéo de couverture (.mp4, facultatif)
         type: file
         description: Extrait muet en boucle à la place de la photo.
         options:
-          media: videos
+          media: medias
+          path: assets/medias/accueil
           extensions: [mp4]
           maxsize: 90MB
       - name: video_sur_telephone
@@ -260,7 +267,7 @@ content:
     path: _data/apropos.yml
     fields:
       - { name: titre, label: Grand titre, type: string, description: "*Étoiles* autour des mots = italique." }
-      - { name: photo, label: Ton portrait, type: image, description: Verticale de préférence., options: { media: photos } }
+      - { name: photo, label: Ton portrait, type: image, description: Verticale de préférence., options: { media: medias, path: assets/medias/a-propos, extensions: [jpg, jpeg, png, webp, gif] } }
       - { name: chapeau, label: Phrase d'accroche, type: text, description: "*Étoiles* = italique." }
       - { name: texte, label: Ton histoire, type: rich-text }
       - name: reperes
@@ -288,7 +295,7 @@ content:
         fields:
           - { name: titre, label: Titre, type: string, required: true }
           - { name: texte, label: Description, type: text }
-          - { name: image, label: Photo, type: image, options: { media: photos } }
+          - { name: image, label: Photo, type: image, options: { media: medias, path: assets/medias/services, extensions: [jpg, jpeg, png, webp, gif] } }
           - { name: details, label: "Ce qui est compris (une ligne par élément)", type: string, list: true }
       - { name: pour_qui_titre, label: Titre « Pour qui », type: string }
       - { name: pour_qui, label: "Pour qui (une ligne par type de client)", type: string, list: true }
