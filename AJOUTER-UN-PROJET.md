@@ -24,11 +24,25 @@ Active la double authentification sur GitHub pour plus de sécurité.
 
 **Photos** : envoie-les telles quelles (20 Mo max par photo). Après chaque envoi, GitHub les réduit tout seul à 2400 px et moins de 1,2 Mo, et retire les données GPS. Compte 1 à 2 minutes.
 
+**Où sont rangés les médias ?** Tout est dans **Médias** (`assets/medias`), avec un dossier par projet :
+
+```
+projets/nom-du-projet/   photos et vidéos du projet (même nom que son fichier)
+accueil/                 photo ou vidéo de couverture de l'accueil
+services/                photos de la page Services
+a-propos/                ton portrait
+```
+
+Tu n'as rien à trier. Chaque nuit, les médias posés ailleurs sont déplacés dans le dossier du projet
+ou de la page qui les utilise, et ceux qui ne servent plus nulle part sont supprimés
+(sauf s'ils ont moins de 7 jours, au cas où ton projet n'est pas fini).
+Pour lancer le ménage tout de suite : GitHub → **Actions** → **Ménage des médias** → **Run workflow**.
+
 ---
 
 ## Méthode manuelle : directement sur GitHub (5 minutes, depuis ton navigateur)
 
-Chaque projet = **un fichier** `_projets/nom-du-projet.md` (le texte) + **un dossier de photos** `assets/projets/nom-du-projet/` (même nom).
+Chaque projet = **un fichier** `_projets/nom-du-projet.md` (le texte) + **un dossier de photos** `assets/medias/projets/nom-du-projet/` (même nom).
 Le site se met à jour tout seul 1 à 2 minutes après l'enregistrement.
 
 ## Étape 1 : préparer les photos
@@ -61,7 +75,7 @@ Un petit texte de 2 à 4 phrases pour raconter le projet.
 
 ## Étape 3 : ajouter les photos
 
-1. Ouvre le dossier **`assets/projets`** du dépôt.
+1. Ouvre le dossier **`assets/medias/projets`** du dépôt.
 2. Clique **Add file → Upload files**, glisse tes photos, et en haut tape `nom-du-projet/` devant les noms pour créer le dossier (même nom que le fichier texte). Puis **Commit changes**.
 
 C'est tout. Toutes les images du dossier apparaissent automatiquement dans la page du projet.
@@ -111,7 +125,7 @@ videos:
 ## Modifier ou supprimer
 
 - **Modifier un texte** : ouvre le fichier du projet (`nom-du-projet.md`), clique sur le crayon ✏️, modifie, **Commit changes**.
-- **Supprimer un projet** : ouvre `nom-du-projet.md` → menu `…` → **Delete file** (et son dossier de photos si tu veux). Ou mets `cacher: true`.
+- **Supprimer un projet** : ouvre `nom-du-projet.md` → menu `…` → **Delete file** (ses photos sont supprimées la nuit suivante). Ou mets `cacher: true`.
 - **Tes coordonnées** (email, Instagram…) : fichier `_data/contact.yml`.
 - **Tes services** : fichier `_data/services.yml`.
 - **Les couleurs** : en haut du fichier `assets/css/style.css`.
