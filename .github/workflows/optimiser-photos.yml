@@ -11,6 +11,8 @@ on:
       - "assets/logo/**"
       - "_data/logo.yml"
       - "_data/accueil.yml"
+      - "_data/ordre.yml"
+      - ".github/scripts/nettoyer_ordre.py"
       - ".github/scripts/generer_icones.py"
       - ".github/scripts/optimiser_videos.sh"
       - ".github/scripts/optimiser_photos.py"
@@ -44,10 +46,12 @@ jobs:
         run: bash .github/scripts/optimiser_videos.sh
       - id: icones
         run: python .github/scripts/generer_icones.py
-      - if: steps.opti.outputs.modifies != '0' || steps.legeres.outputs.legeres != '0' || steps.videos.outputs.videos != '0' || steps.icones.outputs.icones == '1'
+      - id: ordre
+        run: python .github/scripts/nettoyer_ordre.py
+      - if: steps.opti.outputs.modifies != '0' || steps.legeres.outputs.legeres != '0' || steps.videos.outputs.videos != '0' || steps.icones.outputs.icones == '1' || steps.ordre.outputs.ordre == '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A assets/projets assets/leger assets/videos assets/logo assets/*.png _projets _data/orientations.yml
-          git commit -m "Photos, vidéos et icônes mises à jour automatiquement"
+          git add -A assets/projets assets/leger assets/videos assets/logo assets/*.png _projets _data/orientations.yml _data/ordre.yml
+          git commit -m "Photos, vidéos, icônes et ordre des projets mis à jour automatiquement"
           for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 5; done
