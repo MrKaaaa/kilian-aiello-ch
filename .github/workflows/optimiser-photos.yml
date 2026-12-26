@@ -24,12 +24,16 @@ permissions:
 
 concurrency:
   group: optimiser-photos-${{ github.ref_name }}
-  cancel-in-progress: false
+  # Plusieurs envois d'affilée (une série de photos dans le CMS) = une seule optimisation, à la fin.
+  cancel-in-progress: true
 
 jobs:
   optimiser:
     runs-on: ubuntu-latest
     steps:
+      - name: Attendre la fin des envois du CMS
+        if: github.event_name == 'push'
+        run: sleep 20
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:

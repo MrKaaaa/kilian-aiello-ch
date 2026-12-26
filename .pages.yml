@@ -10,6 +10,14 @@ media:
     output: /assets/medias
     extensions: [jpg, jpeg, png, webp, gif, mp4]
     rename: safe
+    # Envoyer une photo ne relance pas la construction du site de test ([CF-Pages-Skip]) :
+    # c'est l'enregistrement du projet (puis l'optimisation automatique) qui met le site à jour.
+    commit:
+      templates:
+        create: "[CF-Pages-Skip] Create {path} (via Pages CMS)"
+        update: "[CF-Pages-Skip] Update {path} (via Pages CMS)"
+        delete: "[CF-Pages-Skip] Delete {path} (via Pages CMS)"
+        rename: "[CF-Pages-Skip] Rename {oldPath} → {newPath} (via Pages CMS)"
 
 content:
   - name: projets
