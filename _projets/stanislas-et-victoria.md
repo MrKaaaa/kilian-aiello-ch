@@ -34,6 +34,8 @@ photos:
   - /assets/medias/projets/dscf9595-edit.jpg
   - /assets/medias/projets/dscf9799-edit.jpg
   - /assets/medias/projets/dscf9522-edit.jpg
+disposition: liste
+couleur_titre: "#FFFFFF"
 published: true
 cacher: true
 epingle: false
