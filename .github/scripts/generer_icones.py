@@ -1,15 +1,15 @@
 """Refait les icônes (onglet, téléphone, Google) et l'image de partage à partir du logo
 choisi dans le CMS (_data/logo.yml), dans l'esprit du zine :
-- icônes : logo court (KA) crème sur fond encre (ou papier) ;
+- icônes : logo court (KA) blanc sur fond encre (ou encre sur papier) ;
 - image de partage : comme la couverture du zine, la photo de couverture de l'accueil
-  en plein cadre avec le logo crème au centre.
+  en plein cadre avec le logo blanc au centre.
 Ne refait rien si ni le logo, ni les réglages, ni la photo de couverture n'ont changé."""
 import glob, hashlib, os, sys
 import yaml
 from PIL import Image, ImageEnhance
 
 racine = os.getcwd()
-ENCRE, PAPIER, CREME = "#111111", "#FFFFFF", "#FCEBD5"
+ENCRE, PAPIER, BLANC = "#111111", "#FFFFFF", "#FFFFFF"
 
 def chemin(url):
     return os.path.join(racine, str(url).lstrip("/")) if url else None
@@ -35,7 +35,7 @@ config = lire("_config.yml")
 nom = str(config.get("title") or "Kilian Aiello").upper()
 initiales = "".join(m[0] for m in nom.split())
 
-mode = (logo_cfg.get("couleur_logo") or "creme").strip()
+mode = (logo_cfg.get("couleur_logo") or "blanc").strip()
 fond = {"encre": ENCRE, "papier": PAPIER}.get(
     (logo_cfg.get("fond_icones") or "encre").strip(), ENCRE)
 logo = chemin(logo_cfg.get("logo"))
@@ -69,16 +69,16 @@ empreinte = hashlib.sha1()
 for f in (logo, court, photo):
     if f and os.path.exists(f):
         empreinte.update(open(f, "rb").read())
-empreinte.update(f"{mode}|{fond}|{typo}|{nom}|v3-typo".encode())
+empreinte.update(f"{mode}|{fond}|{typo}|{nom}|v4-blanc".encode())
 empreinte = empreinte.hexdigest()
 fichier_empreinte = "assets/logo/.empreinte"
 if os.path.exists(fichier_empreinte) and open(fichier_empreinte).read().strip() == empreinte:
     print("Icônes déjà à jour."); sys.exit(0)
 
 def teinte_logo(sur):
-    if mode == "creme":
-        return CREME if sur != PAPIER else ENCRE
-    return {"noir": "#111111", "blanc": "#FFFFFF"}.get(mode)
+    if mode == "blanc":
+        return BLANC if sur != PAPIER else ENCRE
+    return {"noir": ENCRE}.get(mode)
 
 def charger(f, couleur):
     im = Image.open(f).convert("RGBA")
@@ -120,8 +120,8 @@ def texte(lignes, couleur, taille=400, graisse=750, interligne=0.93, approche=-0
 
 os.makedirs("assets/logo", exist_ok=True)
 if typo:
-    m_court = texte([initiales], teinte_logo(fond) or CREME)
-    m_logo = texte(nom.split(), teinte_logo(fond) or CREME)
+    m_court = texte([initiales], teinte_logo(fond) or BLANC)
+    m_logo = texte(nom.split(), teinte_logo(fond) or BLANC)
 else:
     m_court = charger(court, teinte_logo(fond))
     m_logo = charger(logo, teinte_logo(fond))
@@ -139,7 +139,7 @@ if photo:
     x, y = (ph.width - W) // 2, (ph.height - H) // 2
     ph = ImageEnhance.Brightness(ph.crop((x, y, x + W, y + H))).enhance(0.82)
     toile = ph.convert("RGBA")
-    couleur_partage = CREME if mode in ("creme", "noir") else teinte_logo(ENCRE)
+    couleur_partage = BLANC if mode in ("blanc", "noir") else teinte_logo(ENCRE)
 else:
     toile = Image.new("RGBA", (W, H), fond)
     couleur_partage = teinte_logo(fond)

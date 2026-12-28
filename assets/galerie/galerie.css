@@ -6,7 +6,7 @@
 
 :root {
   --papier: #fff; --encre: #111; --gris: #77756f; --gris-clair: #e4e2dd; --fond-doux: #f5f4f1;
-  --creme: #fcebd5; --oui: #1f8a4c; --peut: #c98a12; --non: #c23a2b;
+  --oui: #1f8a4c; --peut: #c98a12; --non: #c23a2b;
   --marge: clamp(16px, 2.4vw, 36px); --doux: cubic-bezier(.2, .7, .1, 1);
   --barre-h: 58px;
 }
@@ -470,16 +470,16 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 
 /* =========================================================
    Version sombre : suit le réglage clair / sombre de l'appareil
-   (même palette que le site : noir chaud + blanc cassé).
+   (même palette que le site : noir chaud + blanc).
    La visionneuse est déjà sombre, on n'y touche pas.
    ========================================================= */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --papier: #141312; --encre: #ece7de; --gris: #9d9990; --gris-clair: #34322f; --fond-doux: #1e1d1b;
+    --papier: #141312; --encre: #fff; --gris: #9d9990; --gris-clair: #34322f; --fond-doux: #1e1d1b;
     --oui: #3fb46e; --peut: #e0a63a; --non: #e3604f;
   }
-  .g-btn.plein:hover { background: #fff; }
+  .g-btn.plein:hover { background: #d9d9d9; }
   .g-input { background: #1a1917; }
   .g-barre { background: rgba(20, 19, 18, .94); }
   .g-envoi-bas { background: rgba(20, 19, 18, .96) !important; }

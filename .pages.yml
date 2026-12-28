@@ -145,7 +145,6 @@ content:
         options:
           values:
             - { value: "#FFFFFF", label: "⬜ Blanc (par défaut)" }
-            - { value: "#FCEBD5", label: "Crème" }
             - { value: "#FFD23F", label: "🟨 Jaune" }
             - { value: "#FF8FB8", label: "🩷 Rose" }
             - { value: "#8FD3FF", label: "🩵 Bleu ciel" }
@@ -272,7 +271,6 @@ content:
         options:
           values:
             - { value: "#FFFFFF", label: "⬜ Blanc (par défaut)" }
-            - { value: "#FCEBD5", label: "Crème" }
             - { value: "#FFD23F", label: "🟨 Jaune" }
             - { value: "#FF8FB8", label: "🩷 Rose" }
             - { value: "#8FD3FF", label: "🩵 Bleu ciel" }

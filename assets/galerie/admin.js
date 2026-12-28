@@ -545,7 +545,7 @@
         // Format non lisible par ce navigateur : image neutre, la vidéo est quand même envoyée
         const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
         const x = c.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, 1280, 720);
-        x.fillStyle = '#fcebd5'; x.font = 'bold 48px Helvetica, Arial'; x.textAlign = 'center'; x.fillText('▶ ' + fichier.name, 640, 375);
+        x.fillStyle = '#fff'; x.font = 'bold 48px Helvetica, Arial'; x.textAlign = 'center'; x.fillText('▶ ' + fichier.name, 640, 375);
         const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.8));
         toast(`${fichier.name} : format peu compatible, préférez un MP4 (H.264)`);
         resolve({ largeur: 1920, hauteur: 1080, duree: 0, apercu: b, mini: b });
