@@ -264,6 +264,25 @@ content:
       - name: video_sur_telephone
         label: Lire aussi la vidéo sur téléphone
         type: boolean
+      - name: couleur_titre
+        label: "Couleur de ton nom"
+        type: select
+        default: "#FFFFFF"
+        description: "Couleur de ton nom sur la photo d'accueil. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
+        options:
+          values:
+            - { value: "#FFFFFF", label: "⬜ Blanc (par défaut)" }
+            - { value: "#FCEBD5", label: "Crème" }
+            - { value: "#FFD23F", label: "🟨 Jaune" }
+            - { value: "#FF8FB8", label: "🩷 Rose" }
+            - { value: "#8FD3FF", label: "🩵 Bleu ciel" }
+            - { value: "#7BE495", label: "🟩 Vert" }
+            - { value: "#111111", label: "⬛ Noir" }
+            - { value: "autre", label: "Autre (code couleur ci-dessous)" }
+      - name: couleur_titre_perso
+        label: "Code couleur perso (si « Autre »)"
+        type: string
+        description: "Ex. : #FFD23F"
       - name: intro
         label: Phrase d'introduction
         type: text

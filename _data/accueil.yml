@@ -1,6 +1,7 @@
 image_couverture: /assets/medias/accueil/couverture.jpg
 image_couverture_telephone: ""
 video_sur_telephone: false
+couleur_titre: "#FFFFFF"
 intro: >-
   Photographe et vidéaste à Lausanne. Je fais des images de gens, de musique et
   de fêtes, *au flash et en couleur.*

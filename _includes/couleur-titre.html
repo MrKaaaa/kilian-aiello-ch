@@ -1,0 +1,4 @@
+{%- comment -%} Couleur du grand titre sur une photo de couverture (réglée dans le CMS, blanc par défaut). Résultat dans couleur_titre. {%- endcomment -%}
+{%- assign couleur_titre = include.source.couleur_titre | strip -%}
+{%- if couleur_titre == "autre" -%}{%- assign couleur_titre = include.source.couleur_titre_perso | strip -%}{%- if couleur_titre != "" -%}{%- unless couleur_titre contains "#" -%}{%- assign couleur_titre = couleur_titre | prepend: "#" -%}{%- endunless -%}{%- endif -%}{%- endif -%}
+{%- if couleur_titre == "" or couleur_titre == nil -%}{%- assign couleur_titre = "#FFFFFF" -%}{%- endif -%}

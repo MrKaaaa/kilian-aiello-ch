@@ -8,7 +8,8 @@ classe_body: accueil
 {% include photos-projet.html projet=une %}
 {% assign acc = site.data.accueil %}
 {% assign image_couv = acc.image_couverture | default: couv %}
-<section class="couverture">
+{%- include couleur-titre.html source=acc %}
+<section class="couverture" style="--titre: {{ couleur_titre }}">
   {% if image_couv and image_couv != "" %}{% include img-leger.html src=image_couv sizes="(max-aspect-ratio: 1/1) 300vh, 100vw" %}
   {%- assign couv_tel = acc.image_couverture_telephone | strip -%}
   {%- if couv_tel != "" -%}<picture><source media="(max-aspect-ratio: 1/1)" srcset="{{ couv_tel | relative_url }}">{%- endif -%}
