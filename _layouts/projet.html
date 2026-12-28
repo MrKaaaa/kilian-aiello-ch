@@ -42,6 +42,15 @@ classe_body: page-projet
   {% assign montrer = photos_projet %}
   {% if page.montrer_couverture != true %}{% assign montrer = photos_projet | where_exp: "u", "u != couv" %}{% endif %}
   {% if montrer.size > 0 %}
+  {% capture alt_base %}{{ page.title | escape }}{% if page.lieu %} ({{ page.lieu | escape }}){% endif %}, photo{% endcapture %}
+  {% if page.disposition == "grille" %}
+  {%- comment -%} Grille : plusieurs photos par ligne, jamais recadrées, dans l'ordre du CMS. Un clic ouvre la visionneuse. {%- endcomment -%}
+  <div class="grille">
+    {% for url in montrer %}
+    <figure class="photo planche" style="--r: {% if site.data.orientations[url] == 'v' %}.6667{% else %}1.5{% endif %}">{% include img-leger.html src=url sizes="(max-width: 760px) 50vw, 33vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ forloop.index }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
+    {% endfor %}
+  </div>
+  {% else %}
   <div class="pages">
     {%- comment -%} Photos les unes sous les autres, centrées ; deux photos verticales qui se suivent sont mises côte à côte. {%- endcomment -%}
     {% assign sauter = false %}
@@ -49,7 +58,6 @@ classe_body: page-projet
     {% if sauter %}{% assign sauter = false %}{% continue %}{% endif %}
     {% assign o = site.data.orientations[url] %}{% assign url2 = montrer[forloop.index] %}{% assign o2 = "" %}{% if url2 %}{% assign o2 = site.data.orientations[url2] %}{% endif %}
     {% assign n1 = forloop.index %}{% assign n2 = forloop.index | plus: 1 %}
-    {% capture alt_base %}{{ page.title | escape }}{% if page.lieu %} ({{ page.lieu | escape }}){% endif %}, photo{% endcapture %}
     {% if o == "v" and o2 == "v" %}
     <div class="planche paire">
       <figure class="photo">{% include img-leger.html src=url sizes="(max-width: 700px) 50vw, (max-width: 1180px) and (orientation: portrait) 48vw, 40vw" %}<img src="{{ url | relative_url }}"{{ srcset_attr }} alt="{{ alt_base }} {{ n1 }} sur {{ montrer.size }}, par {{ site.title }}" loading="lazy"></figure>
@@ -68,6 +76,7 @@ classe_body: page-projet
     <span class="f-compteur"><span class="f-num">1</span> / {{ montrer.size }}</span>
     <button class="f-suiv" type="button" aria-label="Photo suivante">↓</button>
   </nav>
+  {% endif %}
   {% endif %}
 
   {% include projets-visibles.html %}{% assign tous = projets_visibles %}

@@ -95,6 +95,15 @@ content:
           extensions: [jpg, jpeg, png, webp, gif]
           multiple: true
           maxsize: 20MB
+      - name: disposition
+        label: Disposition des photos
+        type: select
+        default: liste
+        description: "Liste = grandes photos les unes sous les autres. Grille = plusieurs petites photos par ligne, pratique pour les grands projets ; un clic agrandit la photo."
+        options:
+          values:
+            - { value: liste, label: "Liste (grandes photos)" }
+            - { value: grille, label: "Grille (plusieurs photos par ligne)" }
       - name: video
         label: Vidéo YouTube ou Vimeo (lien)
         type: string

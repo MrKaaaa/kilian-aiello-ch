@@ -83,6 +83,12 @@
     img.complete ? marquer() : img.addEventListener('load', marquer, { once: true });
   });
 
+  // ---------- Grille : proportions exactes de chaque photo une fois chargée (carré, 4:5, panoramique…) ----------
+  $$('.grille img').forEach(img => {
+    const ajuster = () => { if (img.naturalWidth) img.closest('.photo').style.setProperty('--r', (img.naturalWidth / img.naturalHeight).toFixed(4)); };
+    img.complete ? ajuster() : img.addEventListener('load', ajuster, { once: true });
+  });
+
   // ---------- Défilement : en-tête, couverture, parallaxe, liste des travaux, feuilleter ----------
   const entete = $('.entete'), couv = $('.couverture');
   const auDefilementListe = [];
