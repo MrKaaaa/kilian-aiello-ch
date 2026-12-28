@@ -140,11 +140,12 @@ content:
       - name: couleur_titre
         label: "Couleur du titre"
         type: select
+        default: "#FFFFFF"
         description: "Couleur du grand titre sur la photo du projet. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
         options:
           values:
-            - { value: "", label: "Crème (par défaut)" }
-            - { value: "#FFFFFF", label: "⬜ Blanc" }
+            - { value: "#FFFFFF", label: "⬜ Blanc (par défaut)" }
+            - { value: "#FCEBD5", label: "Crème" }
             - { value: "#FFD23F", label: "🟨 Jaune" }
             - { value: "#FF8FB8", label: "🩷 Rose" }
             - { value: "#8FD3FF", label: "🩵 Bleu ciel" }
