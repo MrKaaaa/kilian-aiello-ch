@@ -17,11 +17,22 @@ media:
         create: "[CF-Pages-Skip] Create {path} (via Pages CMS)"
         update: "[CF-Pages-Skip] Update {path} (via Pages CMS)"
 
+# Bouton « Ouvrir la page » (icône maillon) en haut de chaque projet : l'adresse suit la branche ouverte dans le CMS.
+settings:
+  site:
+    branches:
+      main:
+        url: https://kilian-aiello.ch
+      beta:
+        url: https://beta.kilian-aiello.ch
+
 content:
   - name: projets
     label: "🎬 Projets"
     type: collection
     path: _projets
+    site:
+      path: /projets/{basename}/
     filename: "{primary}.md"
     subfolders: false
     view:
@@ -152,7 +163,7 @@ content:
       - name: cacher
         label: Masquer de la liste des travaux
         type: boolean
-        description: Le projet reste visible par son lien, pour l'envoyer à un client précis.
+        description: "Le projet reste visible par son lien, pour l'envoyer à un client précis. Pour trouver le lien : enregistre, puis clique sur l'icône 🔗 en haut de la page."
       - name: epingle
         label: Épingler en tête de liste
         type: boolean
