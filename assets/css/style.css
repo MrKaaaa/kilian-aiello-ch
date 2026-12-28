@@ -372,7 +372,7 @@ html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
    Les voisines sont déjà chargées, il n'y a donc jamais de vide pendant le glissement. */
 .v-piste { position: absolute; inset: 0; display: flex; transform: translate3d(-100%, 0, 0); will-change: transform; }
 .v-piste.anime { transition: transform .42s cubic-bezier(.2, .8, .2, 1); }
-.v-diapo { flex: 0 0 100%; min-width: 0; height: 100%; box-sizing: border-box; padding: 60px var(--v-cote); display: grid; place-items: center; }
+.v-diapo { flex: 0 0 100%; min-width: 0; height: 100%; box-sizing: border-box; padding: 60px var(--v-cote); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); /* bloque la case à la taille de l'écran : la photo entière tient toujours dedans */ place-items: center; }
 .v-diapo img { width: 100%; height: 100%; object-fit: contain; -webkit-touch-callout: none; }
 .v-compteur { position: absolute; top: 18px; left: var(--marge); font-weight: 650; font-size: 16px; z-index: 2; font-variant-numeric: tabular-nums; }
 .v-fermer { position: absolute; top: 18px; right: var(--marge); font: inherit; font-weight: 650; font-size: 16px; background: none; border: 0; cursor: pointer; z-index: 2; color: inherit; }
