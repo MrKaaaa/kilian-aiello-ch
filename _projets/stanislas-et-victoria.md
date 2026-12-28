@@ -15,7 +15,6 @@ photos:
   - /assets/medias/projets/dscf6992-edit.jpg
   - /assets/medias/projets/dscf6970-edit.jpg
   - /assets/medias/projets/dscf7144-edit.jpg
-  - /assets/medias/projets/dscf7082-edit.jpg
   - /assets/medias/projets/dscf7438-edit.jpg
   - /assets/medias/projets/dscf8209-edit.jpg
   - /assets/medias/projets/dscf8564-edit.jpg
