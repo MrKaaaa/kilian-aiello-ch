@@ -7,32 +7,32 @@ rubriques:
 categorie: photo
 lieu: Silvaplana
 client: Stanislas et Victoria
-couverture: /assets/medias/projets/dscf8596-edit.jpg
+couverture: /assets/medias/projets/stanislas-et-victoria/dscf8596-edit.jpg
 photos:
-  - /assets/medias/projets/dscf6919-edit.jpg
-  - /assets/medias/projets/dscf6734-edit.jpg
-  - /assets/medias/projets/dscf6632-edit.jpg
-  - /assets/medias/projets/dscf6992-edit.jpg
-  - /assets/medias/projets/dscf6970-edit.jpg
-  - /assets/medias/projets/dscf7144-edit.jpg
-  - /assets/medias/projets/dscf7438-edit.jpg
-  - /assets/medias/projets/dscf8209-edit.jpg
-  - /assets/medias/projets/dscf8564-edit.jpg
-  - /assets/medias/projets/dscf8438-edit.jpg
-  - /assets/medias/projets/dscf8200-edit.jpg
-  - /assets/medias/projets/dscf7929-edit.jpg
-  - /assets/medias/projets/dscf8011-edit.jpg
-  - /assets/medias/projets/dscf7931-edit.jpg
-  - /assets/medias/projets/dscf7978-edit.jpg
-  - /assets/medias/projets/dscf7917-edit.jpg
-  - /assets/medias/projets/dscf7666-edit.jpg
-  - /assets/medias/projets/dscf7592-edit.jpg
-  - /assets/medias/projets/dscf7738-edit.jpg
-  - /assets/medias/projets/dscf9547-edit.jpg
-  - /assets/medias/projets/dscf9638-edit.jpg
-  - /assets/medias/projets/dscf9595-edit.jpg
-  - /assets/medias/projets/dscf9799-edit.jpg
-  - /assets/medias/projets/dscf9522-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf6919-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf6734-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf6632-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf6992-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf6970-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf7144-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf7438-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf8209-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf8564-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf8438-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf8200-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf7929-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf8011-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf7931-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf7978-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf7917-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf7666-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf7592-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf7738-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf9547-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf9638-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf9595-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf9799-edit.jpg
+  - /assets/medias/projets/stanislas-et-victoria/dscf9522-edit.jpg
 disposition: grille
 couleur_titre: "#FFFFFF"
 published: true
