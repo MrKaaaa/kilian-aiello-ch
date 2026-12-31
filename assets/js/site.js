@@ -65,7 +65,7 @@
 
   // ---------- Apparitions au défilement ----------
   const aVoir = $$('.planche');
-  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .etape, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .meme-client h2, .meme-client li, .fin > *').forEach(el => {
+  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .etape, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .apropos, .meme-client h2, .meme-client li, .fin > *').forEach(el => {
     el.classList.add('apparait');
     const freres = [...el.parentElement.children];
     el.style.setProperty('--i', Math.min(freres.indexOf(el), 8));

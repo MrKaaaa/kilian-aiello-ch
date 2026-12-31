@@ -3,36 +3,52 @@ layout: default
 title: Contact
 permalink: /contact/
 classe_body: page-contact
-description: "Contacter Kilian Aiello, photographe et vidéaste à Lausanne : photo, clip, mariage, événement ou film d’entreprise. Écrivez-moi pour un devis."
+description: "Kilian Aiello, photographe et vidéaste basé à Lausanne : qui je suis et comment me contacter. Photo, clip, mariage, événement ou film d’entreprise."
 ---
 <section class="page contact">
   {% assign tx = site.data.contact %}
   <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
   <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
   <a class="contact-mail" href="mailto:{{ site.data.contact.email }}{% if site.data.textes.objet_mail and site.data.textes.objet_mail != "" %}?subject={{ site.data.textes.objet_mail | uri_escape }}{% endif %}">{{ site.data.contact.email }}</a>
-  {% assign f = site.data.fixe.formulaire %}
-  {% assign cle = site.data.fixe.cle_web3forms | strip %}
-  {% if cle != "" %}
-  <form class="formulaire" action="https://api.web3forms.com/submit" method="post" data-ok="{{ f.merci | escape }}" data-erreur="{{ f.erreur | escape }}">
-    <h2 class="formulaire-titre">{% include texte.html t=tx.formulaire_titre %}</h2>
-    <div class="champs">
-      <label class="champ"><span>{{ f.nom }}</span><input type="text" name="name" autocomplete="name" required></label>
-      <label class="champ"><span>{{ f.email }}</span><input type="email" name="email" autocomplete="email" required></label>
-      <label class="champ champ-large"><span>{{ f.message }}</span><textarea name="message" rows="5" required{% if f.aide %} placeholder="{{ f.aide | escape }}"{% endif %}></textarea></label>
+  <div class="contact-corps">
+    <div class="contact-ecrire">
+      {% assign f = site.data.fixe.formulaire %}
+      {% assign cle = site.data.fixe.cle_web3forms | strip %}
+      {% if cle != "" %}
+      <form class="formulaire" action="https://api.web3forms.com/submit" method="post" data-ok="{{ f.merci | escape }}" data-erreur="{{ f.erreur | escape }}">
+        <h2 class="formulaire-titre">{% include texte.html t=tx.formulaire_titre %}</h2>
+        <div class="champs">
+          <label class="champ"><span>{{ f.nom }}</span><input type="text" name="name" autocomplete="name" required></label>
+          <label class="champ"><span>{{ f.email }}</span><input type="email" name="email" autocomplete="email" required></label>
+          <label class="champ champ-large"><span>{{ f.message }}</span><textarea name="message" rows="5" required{% if f.aide %} placeholder="{{ f.aide | escape }}"{% endif %}></textarea></label>
+        </div>
+        <input type="hidden" name="access_key" value="{{ cle | escape }}">
+        <input type="checkbox" name="botcheck" class="pot-de-miel" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input type="hidden" name="subject" value="Nouveau message depuis le site">
+        <input type="hidden" name="from_name" value="{{ site.title }}">
+        <button class="bouton-plein" type="submit">{{ f.bouton }} <span aria-hidden="true">→</span></button>
+        <p class="formulaire-etat" role="status" aria-live="polite"></p>
+      </form>
+      {% endif %}
+      <dl class="contact-liste">
+        {% if site.data.contact.telephone and site.data.contact.telephone != "" %}<div><dt>Téléphone</dt><dd><a href="tel:{{ site.data.contact.telephone | remove: ' ' }}">{{ site.data.contact.telephone }}</a></dd></div>{% endif %}
+        {% if site.data.contact.vimeo and site.data.contact.vimeo != "" %}<div><dt>Vimeo</dt><dd><a href="{{ site.data.contact.vimeo }}" target="_blank" rel="noopener">{{ site.data.contact.vimeo | remove: "https://" }}</a></dd></div>{% endif %}
+        {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<div><dt>YouTube</dt><dd><a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">{{ site.data.contact.youtube | remove: "https://" }}</a></dd></div>{% endif %}
+      </dl>
     </div>
-    <input type="hidden" name="access_key" value="{{ cle | escape }}">
-    <input type="checkbox" name="botcheck" class="pot-de-miel" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <input type="hidden" name="subject" value="Nouveau message depuis le site">
-    <input type="hidden" name="from_name" value="{{ site.title }}">
-    <button class="bouton-plein" type="submit">{{ f.bouton }} <span aria-hidden="true">→</span></button>
-    <p class="formulaire-etat" role="status" aria-live="polite"></p>
-  </form>
-  {% endif %}
-  <dl class="contact-liste">
-    {% if site.data.contact.telephone and site.data.contact.telephone != "" %}<div><dt>Téléphone</dt><dd><a href="tel:{{ site.data.contact.telephone | remove: ' ' }}">{{ site.data.contact.telephone }}</a></dd></div>{% endif %}
-    {% if site.data.contact.vimeo and site.data.contact.vimeo != "" %}<div><dt>Vimeo</dt><dd><a href="{{ site.data.contact.vimeo }}" target="_blank" rel="noopener">{{ site.data.contact.vimeo | remove: "https://" }}</a></dd></div>{% endif %}
-    {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<div><dt>YouTube</dt><dd><a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">{{ site.data.contact.youtube | remove: "https://" }}</a></dd></div>{% endif %}
-  </dl>
+    {% assign ap = site.data.apropos %}
+    <section class="apropos" id="a-propos">
+      {% if ap.photo and ap.photo != "" %}<figure class="apropos-photo">{% include img-leger.html src=ap.photo sizes="(max-width: 760px) 60vw, 20vw" %}<img src="{{ ap.photo | relative_url }}"{{ srcset_attr }} alt="Portrait de {{ site.title }}"></figure>{% endif %}
+      <h2 class="apropos-titre">{% include texte.html t=ap.titre %}</h2>
+      <p class="apropos-chapeau">{% include texte.html t=ap.chapeau %}</p>
+      <div class="apropos-texte">{{ ap.texte }}</div>
+      {% if ap.reperes and ap.reperes.size > 0 %}
+      <dl class="contact-liste">
+        {% for r in ap.reperes %}{% if r.titre and r.titre != "" %}<div><dt>{{ r.titre }}</dt><dd>{{ r.texte }}</dd></div>{% endif %}{% endfor %}
+      </dl>
+      {% endif %}
+    </section>
+  </div>
   {% assign insta = site.data.contact.instagram | remove: "@" | strip %}
   {% if insta != "" %}
   <a class="insta-bloc" href="https://instagram.com/{{ insta }}" target="_blank" rel="noopener"{% if site.data.contact.instagram_flux and site.data.contact.instagram_flux != "" %} data-flux="{{ site.data.contact.instagram_flux | strip }}"{% endif %}>
