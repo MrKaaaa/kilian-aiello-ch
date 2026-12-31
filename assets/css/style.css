@@ -429,7 +429,7 @@ html.curseur-actif.curseur-texte .curseur { width: 3px; height: 24px; margin: -1
 html.curseur-actif.curseur-presse .curseur { scale: .7; }
 html.curseur-actif.curseur-dehors .curseur { opacity: 0; }
 html.curseur-actif, html.curseur-actif * { cursor: none !important; }
-html.curseur-actif iframe { cursor: auto !important; }
+html.curseur-actif iframe, html.curseur-actif .lecteur.lance, html.curseur-actif .lecteur.lance * { cursor: auto !important; }
 
 /* ---------- Mouvement ---------- */
 /* Photos des séries : elles se dévoilent en arrivant, puis flottent à des vitesses différentes (ordi). */

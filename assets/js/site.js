@@ -353,6 +353,7 @@
         if (fa) { fa.remove(); a.classList.remove('lance'); }
       });
       l.classList.add('lance');
+      if (l.matches(':hover')) html.classList.add('curseur-dehors');
       const v = $('video', l);
       if (v) { v.controls = true; if (v.currentTime) v.currentTime = 0; v.play().catch(() => {}); return; }
       if (l.dataset.embed) {
@@ -536,15 +537,19 @@
 
   // ---------- Curseur personnalisé (ordi avec souris) : petit point en couleur inversée ----------
   // Il grossit un peu sur ce qui se clique, et devient une barre sur les champs de texte.
+  // Sur une vidéo lancée il s'efface et laisse la souris normale : la page ne reçoit plus les mouvements
+  // faits dans un lecteur YouTube ou Vimeo, le point resterait figé au bord.
   const curseur = $('.curseur');
   if (curseur && souris && !calme) {
     let actif = false;
+    const surVideo = t => !!(t.closest && t.closest('.lecteur.lance, iframe'));
+    addEventListener('pointerover', e => { if (surVideo(e.target)) html.classList.add('curseur-dehors'); }, { passive: true });
     addEventListener('pointermove', e => {
       if (e.pointerType !== 'mouse') return;
       curseur.style.setProperty('--cx', e.clientX + 'px'); curseur.style.setProperty('--cy', e.clientY + 'px');
       if (!actif) { actif = true; html.classList.add('curseur-actif'); }
-      html.classList.remove('curseur-dehors');
       const t = e.target.closest ? e.target : document.body;
+      html.classList.toggle('curseur-dehors', surVideo(t));
       const champ = t.closest('input:not([type=checkbox]):not([type=radio]):not([type=submit]), textarea');
       const lien = !champ && t.closest('a, button, label, select, .photo, .lecteur, [role=button]');
       html.classList.toggle('curseur-texte', !!champ);
