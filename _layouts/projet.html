@@ -13,7 +13,8 @@ classe_body: page-projet
   <header class="couverture" style="--titre: {{ couleur_titre }}">
     {% if couv %}{% include img-leger.html src=couv %}<img class="couverture-media" src="{{ couv | relative_url }}"{{ srcset_attr }} fetchpriority="high" alt="{{ page.title | escape }}">{% endif %}
     {% if page.video_banniere and page.video_banniere != "" %}<video class="couverture-media couverture-video" data-src="{{ page.video_banniere | relative_url }}" data-telephone muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
-    <h1 class="couverture-titre"><span>{{ page.title }}</span></h1>
+    {%- comment -%} Titre déjà écrit dans l'image : il reste dans la page pour Google et les lecteurs d'écran, sans s'afficher. {%- endcomment -%}
+    <h1 class="{% if page.masquer_titre == true %}hors-ecran{% else %}couverture-titre{% endif %}"><span>{{ page.title }}</span></h1>
     {% if a_video %}<a class="couverture-lecture" href="#video" data-lancer>{{ site.data.fixe.regarder | default: "Regarder" }} <span aria-hidden="true">▶</span></a>{% endif %}
     <p class="couverture-sig">{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.lieu %}, {{ page.lieu }}{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</p>
   </header>

@@ -137,6 +137,10 @@ content:
           path: assets/medias/projets
           extensions: [mp4]
           maxsize: 90MB
+      - name: masquer_titre
+        label: Ne pas écrire le titre sur la photo
+        type: boolean
+        description: "À cocher quand le titre est déjà dans l'image de couverture. Il reste écrit dans la liste des travaux."
       - name: couleur_titre
         label: "Couleur du titre"
         type: select

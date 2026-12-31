@@ -114,6 +114,7 @@ body:has(.couverture) .entete:not(.sur-papier) .bc-haut { background: var(--papi
   text-transform: uppercase; text-wrap: balance;
   text-shadow: 0 0 .5em rgba(0, 0, 0, .22); /* halo très léger : le titre reste lisible sur les photos claires */
 }
+.hors-ecran { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .accueil .couverture-titre > span { max-width: 7.5em; }
 .couverture-lecture { position: absolute; z-index: 3; left: 50%; bottom: 74px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 22px; border-radius: 999px; background: #fff; color: #111; font-weight: 650; font-size: 16px; white-space: nowrap; transition: transform .5s var(--doux), background-color .3s; }
 .couverture-lecture span { font-size: 12px; }
