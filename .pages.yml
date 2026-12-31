@@ -172,34 +172,52 @@ content:
         type: date
         description: Le projet apparaît tout seul ce jour-là (dans la matinée). Vide = tout de suite.
 
-  - name: rubriques
+  - name: groupe_categories
     label: "🏷 Catégories"
-    type: collection
-    path: _rubriques
-    filename: "{primary}.md"
-    subfolders: false
-    view:
-      fields: [title]
-      primary: title
-      default:
-        sort: title
-        order: asc
-    fields:
-      - name: title
-        label: Nom
-        type: string
-        required: true
-        description: "Donne aussi le lien de la page (ex. kilian-aiello.ch/mariage). Évite de le changer une fois partagé."
-      - name: accroche
-        label: Phrase d'accroche
-        type: string
-      - name: body
-        label: Texte de présentation
-        type: rich-text
-      - name: cacher
-        label: Masquer des filtres
-        type: boolean
-        description: La page reste visible par son lien, pour l'envoyer à un client précis.
+    type: group
+    items:
+      - name: rubriques
+        label: "Les catégories"
+        type: collection
+        path: _rubriques
+        filename: "{primary}.md"
+        subfolders: false
+        view:
+          fields: [title]
+          primary: title
+          default:
+            sort: title
+            order: asc
+        fields:
+          - name: title
+            label: Nom
+            type: string
+            required: true
+            description: "Donne aussi le lien de la page (ex. kilian-aiello.ch/mariage). Évite de le changer une fois partagé."
+          - name: accroche
+            label: Phrase d'accroche
+            type: string
+          - name: body
+            label: Texte de présentation
+            type: rich-text
+          - name: cacher
+            label: Masquer des filtres
+            type: boolean
+            description: La page reste visible par son lien, pour l'envoyer à un client précis.
+      - name: ordre_categories
+        label: "Ordre des catégories"
+        type: file
+        path: _data/ordre_categories.yml
+        fields:
+          - name: categories
+            label: Ordre des catégories
+            type: reference
+            list: true
+            description: "Attrape une catégorie par la poignée ⋮⋮ et fais-la glisser. C'est l'ordre des filtres sur le site. Une nouvelle catégorie absente de la liste s'affiche à la fin, jusqu'à ce que tu la places."
+            options:
+              collection: rubriques
+              label: "{fields.title}"
+              search: title
 
   - name: ordre
     label: "🗂 Ordre des projets"
@@ -222,21 +240,6 @@ content:
         description: "Attrape un projet par la poignée ⋮⋮ et fais-le glisser. Un nouveau projet absent de la liste s'affiche en premier, jusqu'à ce que tu le places."
         options:
           collection: projets
-          label: "{fields.title}"
-          search: title
-
-  - name: ordre_categories
-    label: "🗂 Ordre des catégories"
-    type: file
-    path: _data/ordre_categories.yml
-    fields:
-      - name: categories
-        label: Ordre des catégories
-        type: reference
-        list: true
-        description: "Attrape une catégorie par la poignée ⋮⋮ et fais-la glisser. C'est l'ordre des filtres sur le site. Une nouvelle catégorie absente de la liste s'affiche à la fin, jusqu'à ce que tu la places."
-        options:
-          collection: rubriques
           label: "{fields.title}"
           search: title
 
