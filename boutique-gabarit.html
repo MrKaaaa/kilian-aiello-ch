@@ -1,0 +1,13 @@
+---
+layout: default
+title: "@@TITRE@@"
+permalink: /boutique-gabarit/
+classe_body: page-boutique
+description: "@@DESCRIPTION@@"
+sitemap: false
+boutique: true
+---
+{%- comment -%} Habillage de la boutique (menu, pied de page). Le contenu est rempli par functions/boutique : ne pas ouvrir cette page seule. {%- endcomment -%}
+<link rel="stylesheet" href="{{ '/assets/boutique/boutique.css' | relative_url }}?v=@@VERSION@@">
+@@CONTENU@@
+<script src="{{ '/assets/boutique/boutique.js' | relative_url }}?v={{ site.time | date: '%s' }}" data-web3="{{ site.data.fixe.cle_web3forms }}" defer></script>

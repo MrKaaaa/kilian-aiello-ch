@@ -582,6 +582,41 @@
   document.addEventListener('contextmenu', e => { if (protege(e.target)) e.preventDefault(); });
   document.addEventListener('dragstart', e => { if (protege(e.target)) e.preventDefault(); });
 
+  // ---------- Boutique : lien dans le menu, bandeau et bloc d'accueil pendant une vente (réglés dans /g/boutique) ----------
+  const ital = (el, t) => t.split(/\*([^*]+)\*/).forEach((m, k) => { if (!m) return; if (k % 2) { const em = document.createElement('em'); em.textContent = m; el.append(em); } else el.append(m); });
+  const vitrine = d => {
+    const v = d && d.vente && !(d.vente.fin && Date.parse(d.vente.fin) < Date.now()) ? d.vente : null;
+    html.classList.toggle('avec-boutique', !!(d && d.menu));
+    html.classList.toggle('avec-bandeau', !!(v && v.bandeau));
+    const b = $('[data-bandeau]');
+    if (b && v && v.bandeau) { b.href = v.lien; $('span', b).textContent = v.bandeau; }
+    const bloc = $('[data-vente]'), a = v && v.accueil;
+    if (!bloc) return;
+    bloc.hidden = !a;
+    if (!a) return;
+    const cree = (nom, classe, texte) => { const el = document.createElement(nom); if (classe) el.className = classe; if (texte) el.textContent = texte; return el; };
+    const lien = cree('a', 'vente-lien'), texte = cree('div', 'vente-texte');
+    lien.href = v.lien;
+    if (a.image) {
+      const cadre = cree('span', 'vente-photo' + (a.image.h > a.image.l ? ' haute' : '')), img = cree('img');
+      img.width = a.image.l; img.height = a.image.h; img.alt = ''; img.loading = 'lazy'; img.src = a.image.src;
+      cadre.append(img); lien.append(cadre);
+    }
+    texte.append(cree('h2', 'vente-titre', a.titre));
+    if (a.texte) { const p = cree('p', 'vente-phrase'); ital(p, a.texte); texte.append(p); }
+    const infos = [a.infos, v.fin && "jusqu'au " + new Date(v.fin).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', timeZone: 'Europe/Zurich' })].filter(Boolean).join(', ');
+    if (infos) texte.append(cree('p', 'vente-infos', infos[0].toUpperCase() + infos.slice(1)));
+    texte.append(cree('span', 'bouton-plein', a.bouton));
+    lien.append(texte); bloc.replaceChildren(lien);
+  };
+  let connue = null;
+  try { connue = localStorage.getItem('ka_vitrine'); if (connue) vitrine(JSON.parse(connue)); } catch (_) {}
+  fetch('/boutique/api/vitrine').then(r => (r.ok ? r.text() : Promise.reject())).then(t => {
+    if (t === connue) return;
+    vitrine(JSON.parse(t));
+    try { localStorage.setItem('ka_vitrine', t); } catch (_) {}
+  }).catch(() => {}); // pas de boutique à cette adresse : le site reste comme avant
+
   // ---------- Formulaire de contact (Web3Forms) : envoi sans quitter la page ----------
   // Arrivée depuis une catégorie (/contact/?categorie=Street) : le message et l'objet sont préremplis
   const catDemande = new URLSearchParams(location.search).get('categorie');
