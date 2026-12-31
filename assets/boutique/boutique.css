@@ -1,6 +1,8 @@
 /* Boutique : même mise en page que le zine (blanc, photos décalées, capitales grasses, petits textes) */
 .b-liste-page { padding: 130px var(--marge) 90px; }
 html.avec-bandeau .b-liste-page, html.avec-bandeau .page { padding-top: 160px; }
+/* Page courte : le pied de page reste en bas de l'écran */
+.b-liste-page, .b-produit { min-height: 90vh; }
 .b-intro { margin-top: 6px; }
 .b-liste { list-style: none; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 9vh 2vw; align-items: end; margin-top: 50px; }
 .b-article { grid-column: span 5; display: block; }
@@ -18,6 +20,7 @@ html.avec-bandeau .b-liste-page, html.avec-bandeau .page { padding-top: 160px; }
 
 /* Un produit : photos à gauche, achat à droite qui reste à l'écran */
 .b-produit { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px 5vw; padding: calc(var(--entete-h) + 40px) var(--marge) 120px; }
+.b-produit.sans-photo { grid-template-columns: minmax(0, 1fr); }
 .b-photos { display: grid; gap: 5vh; align-content: start; }
 .b-photos .haute { width: 72%; justify-self: center; }
 .b-photos .b-photo { display: block; }
@@ -88,7 +91,7 @@ html.avec-bandeau .b-liste-page, html.avec-bandeau .page { padding-top: 160px; }
   .b-article .haute { width: 78%; }
   .b-article:nth-child(even) .haute { margin-left: auto; }
   .b-article:nth-child(even):has(.haute) .b-legende { margin-left: 22%; }
-  .b-produit { grid-template-columns: 1fr; padding-top: calc(var(--entete-h) + 14px); gap: 28px; }
+  .b-produit { grid-template-columns: 1fr; padding-top: calc(var(--entete-h) + 14px); gap: 28px; align-content: start; }
   /* Photos : on glisse du doigt, le prix reste visible juste dessous */
   .b-photos { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(var(--marge) * -1); padding: 0 var(--marge); scroll-padding: 0 var(--marge); align-items: center; }
   .b-photos::-webkit-scrollbar { display: none; }
