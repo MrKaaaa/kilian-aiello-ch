@@ -1,0 +1,11 @@
+{%- comment -%}
+  Sortie : rubs = catégories dans l'ordre glissé dans le CMS (🗂 Ordre des catégories → _data/ordre_categories.yml),
+  puis les catégories absentes de la liste (nouvelles), par ordre alphabétique.
+{%- endcomment -%}
+{%- assign liste_rubs = site.data.ordre_categories.categories | default: empty -%}
+{%- assign rubs = "" | split: "" -%}
+{%- for chemin in liste_rubs -%}
+  {%- for r in site.rubriques -%}{%- if r.path == chemin -%}{%- assign rubs = rubs | push: r -%}{%- break -%}{%- endif -%}{%- endfor -%}
+{%- endfor -%}
+{%- assign rubs_alpha = site.rubriques | sort: "title" -%}
+{%- for r in rubs_alpha -%}{%- unless liste_rubs contains r.path -%}{%- assign rubs = rubs | push: r -%}{%- endunless -%}{%- endfor -%}

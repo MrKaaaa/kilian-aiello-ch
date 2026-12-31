@@ -4,7 +4,7 @@
 {%- endcomment -%}
 {%- include projets-visibles.html -%}{%- assign tous = projets_visibles -%}
 {%- assign visibles = tous -%}
-{%- assign rubs = site.rubriques | sort: "ordre" -%}
+{%- include categories-triees.html -%}
 <nav class="filtres" aria-label="Catégories"><div class="filtres-defile">
   <a class="filtre{% unless include.active %} actif{% endunless %}" href="{{ '/' | relative_url }}#travaux" data-rubrique="">Tout</a>
   {%- for r in rubs -%}

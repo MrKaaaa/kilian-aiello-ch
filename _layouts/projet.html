@@ -32,7 +32,7 @@ classe_body: page-projet
       {% if page.client %}<div><dt>Client</dt><dd>{{ page.client }}</dd></div>{% endif %}
       {% if page.role %}<div><dt>Rôle</dt><dd>{{ page.role }}</dd></div>{% endif %}
       {% if page.lieu %}<div><dt>Lieu</dt><dd>{{ page.lieu }}</dd></div>{% endif %}
-      {% assign rubs_tri = site.rubriques | sort: "ordre" %}{% assign premiere = true %}
+      {% include categories-triees.html %}{% assign rubs_tri = rubs %}{% assign premiere = true %}
       {% for r in rubs_tri %}{% if page.rubriques contains r.path or page.rubriques contains r.slug %}{% if premiere %}<div><dt>Catégories</dt><dd>{% assign premiere = false %}{% else %}, {% endif %}<a href="{{ r.url | relative_url }}">{{ r.title }}</a>{% endif %}{% endfor %}{% unless premiere %}</dd></div>{% endunless %}
     </dl>
   </section>

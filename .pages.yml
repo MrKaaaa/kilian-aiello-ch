@@ -179,10 +179,10 @@ content:
     filename: "{primary}.md"
     subfolders: false
     view:
-      fields: [title, ordre]
+      fields: [title]
       primary: title
       default:
-        sort: ordre
+        sort: title
         order: asc
     fields:
       - name: title
@@ -196,11 +196,6 @@ content:
       - name: body
         label: Texte de présentation
         type: rich-text
-      - name: ordre
-        label: Position dans la liste des catégories
-        type: number
-        default: 10
-        description: 1 = en premier.
       - name: cacher
         label: Masquer des filtres
         type: boolean
@@ -227,6 +222,21 @@ content:
         description: "Attrape un projet par la poignée ⋮⋮ et fais-le glisser. Un nouveau projet absent de la liste s'affiche en premier, jusqu'à ce que tu le places."
         options:
           collection: projets
+          label: "{fields.title}"
+          search: title
+
+  - name: ordre_categories
+    label: "🗂 Ordre des catégories"
+    type: file
+    path: _data/ordre_categories.yml
+    fields:
+      - name: categories
+        label: Ordre des catégories
+        type: reference
+        list: true
+        description: "Attrape une catégorie par la poignée ⋮⋮ et fais-la glisser. C'est l'ordre des filtres sur le site. Une nouvelle catégorie absente de la liste s'affiche à la fin, jusqu'à ce que tu la places."
+        options:
+          collection: rubriques
           label: "{fields.title}"
           search: title
 
