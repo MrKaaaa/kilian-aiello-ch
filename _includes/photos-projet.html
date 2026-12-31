@@ -1,14 +1,15 @@
 {%- comment -%}
   Entrée : include.projet (un projet). Sortie : variables photos_projet et couv.
   - Si le projet a une liste « photos » (ajoutée via le CMS), on l'utilise dans cet ordre.
-  - Sinon, toutes les images du dossier assets/medias/projets/<nom-du-fichier>/ sont prises,
+  - Une liste vide (écrite par l'éditeur, /g/site) = aucune photo.
+  - Sans liste du tout, toutes les images du dossier assets/medias/projets/<nom-du-fichier>/ sont prises,
     dans l'ordre alphabétique des noms de fichiers.
   Un chemin de photo sans « / » au début est cherché dans ce même dossier.
 {%- endcomment -%}
 {%- assign nom_projet = include.projet.path | split: "/" | last | replace: ".md", "" -%}
 {%- assign dossier_photos = "/assets/medias/projets/" | append: nom_projet | append: "/" -%}
 {%- assign photos_projet = "" | split: "" -%}
-{%- if include.projet.photos and include.projet.photos.size > 0 -%}
+{%- if include.projet.photos -%}
   {%- for ph in include.projet.photos -%}
     {%- if ph != "" and ph != nil -%}
       {%- assign premier = ph | slice: 0 -%}
