@@ -23,7 +23,7 @@ Une catégorie sans projet n'apparaît pas dans le menu, mais son lien fonctionn
 comme n'importe quel site web, mais personne ne peut y écrire sans ton compte GitHub.
 Active la double authentification sur GitHub pour plus de sécurité.
 
-**Photos** : envoie-les telles quelles (20 Mo max par photo). Après chaque envoi, GitHub les réduit tout seul à 2400 px et moins de 1,2 Mo, et retire les données GPS. Compte 1 à 2 minutes.
+**Photos** : envoie-les telles quelles (20 Mo max par photo). GitHub les réduit tout seul, après l'envoi ou au moment de publier, à 2400 px et moins de 1,2 Mo, et retire les données GPS. Compte 1 à 2 minutes.
 
 **Où sont rangés les médias ?** Tout est dans **Médias** (`assets/medias`), avec un dossier par projet :
 
