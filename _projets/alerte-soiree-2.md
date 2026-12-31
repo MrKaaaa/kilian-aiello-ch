@@ -24,7 +24,7 @@ videos:
   - titre: " ALERTE SOIRÉE #2 - BURNING HOUSE"
     lien: https://youtu.be/m6WDR9T6YJ0?si=SU0Mx07eKFJpYIy2
     format: horizontale
-    place: apres
+    place: avant
 masquer_titre: false
 couleur_titre: "#FFFFFF"
 published: true
