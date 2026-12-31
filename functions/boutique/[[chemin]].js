@@ -1,0 +1,305 @@
+// ─────────────────────────────────────────────────────────────
+//  Boutique publique (Cloudflare Pages Functions)
+//    /boutique                        → tous les produits
+//    /boutique/<produit>              → un produit
+//    /boutique/panier                 → panier, pays et frais de port
+//    /boutique/commande/<jeton>       → suivi d'une commande et téléchargements
+//    /boutique/paiement-test/<jeton>  → faux paiement, tant qu'aucune clé Stripe n'est enregistrée
+//    /boutique/conditions             → conditions de vente
+//    /boutique/api/...                → données ; /boutique/m/... → photos des produits
+//  Le dashboard est à part : /g/boutique (functions/g/boutique).
+//  L'habillage (menu, pied de page) vient de boutique-gabarit.html, généré avec le reste du site.
+// ─────────────────────────────────────────────────────────────
+import {
+  VERSION_BOUTIQUE, TELECHARGEMENTS_MAX, Erreur, esc, prix, numero, json, corps, reponseErreur, preparerBase, lireReglages, venteEnCours, boutiqueOuverte,
+  lireProduits, epuise, paysLivres, nomPays, chiffrer, cleStripe, modeDe, creerSession, creerCommande, commandeParJeton, articlesDe, payer, liberer,
+  verifierPaiement, nettoyerAttentes, limiter,
+} from '../_boutique/commun.js';
+
+const HOTES_TECHNIQUES = /\.pages\.dev$/; // anciennes versions du site gardées par Cloudflare : pas de boutique
+const TYPES = { zine: 'Zine', tirage: 'Tirage photo', numerique: 'À télécharger', autre: '' };
+
+export async function onRequest(ctx) {
+  const { request, env } = ctx;
+  const url = new URL(request.url);
+  if (HOTES_TECHNIQUES.test(url.hostname)) return new Response('Introuvable', { status: 404 });
+  const [a, b, c] = url.pathname.replace(/^\/boutique\/?/, '').split('/').filter(Boolean).map((x) => { try { return decodeURIComponent(x); } catch { return ''; } });
+  const lecture = request.method === 'GET' || request.method === 'HEAD';
+  try {
+    if (!env.DB || !env.GALERIES) throw new Erreur(503, 'La boutique n’est pas encore configurée.');
+    await preparerBase(env, url.origin);
+    if (a === 'm' && lecture) return await image(env, b, c);
+    if (a === 'api') return await api(request, env, b, url);
+    if (!lecture) throw new Erreur(405, 'Méthode refusée');
+    if (a === 'telecharger') return await telecharger(request, env, b, c);
+    const r = await lireReglages(env);
+    if (a === 'commande' && b) return await pageCommande(env, url, r, b);
+    if (a === 'conditions') return await gabarit(env, url, 'Conditions de vente', `<section class="page b-page"><h1 class="titre-page">Conditions de vente</h1><div class="b-conditions">${conditions(r.conditions)}</div></section>`);
+    if (!boutiqueOuverte(r)) return await gabarit(env, url, r.titre, vide('La boutique est fermée', 'Elle rouvrira pour la prochaine sortie.', '/', 'Voir mes travaux'));
+    if (a === 'paiement-test' && b) return await pagePaiementTest(env, url, b);
+    if (a === 'panier') return await pagePanier(env, url, r);
+    if (!a) return await pageListe(env, url, r);
+    if (!b) return await pageProduit(env, url, a);
+    return await introuvable(env, url);
+  } catch (e) {
+    if (a === 'api' || a === 'm') return reponseErreur(e);
+    if (!e.status) console.error(e);
+    try { return await gabarit(env, url, 'Boutique', vide('Oups', e.status ? e.message : 'La boutique a un souci technique. Réessayez dans un instant.', '/boutique', 'Retour à la boutique'), { status: e.status || 500 }); }
+    catch { return reponseErreur(e); }
+  }
+}
+
+// ─── Habillage du site ───
+async function gabarit(env, url, titre, contenu, { status = 200, description = 'Zines, tirages photo et presets de Kilian Aiello.', image = '', prive = false } = {}) {
+  const r = await env.ASSETS.fetch(new Request(url.origin + '/boutique-gabarit/'));
+  if (!r.ok) throw new Error('gabarit absent');
+  const valeurs = { TITRE: esc(titre), DESCRIPTION: esc(description), CONTENU: contenu };
+  let html = (await r.text())
+    .replace(/@@(TITRE|DESCRIPTION|CONTENU)@@/g, (_, k) => valeurs[k])
+    .replaceAll('/boutique-gabarit/', esc(url.pathname))
+    .replace('@@VERSION@@', VERSION_BOUTIQUE);
+  if (image) html = html.replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(url.origin + image)}">`).replace(/\s*<meta property="og:image:(width|height)"[^>]*>/g, '');
+  const h = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' };
+  if (prive || status !== 200) h['x-robots-tag'] = 'noindex';
+  if (prive) { h['referrer-policy'] = 'no-referrer'; }
+  return new Response(html, { status, headers: h });
+}
+const vide = (titre, texte, lien, bouton) => `<section class="page perdu"><h1 class="titre-page">${esc(titre)}</h1><p class="chapeau">${esc(texte)}</p><a class="lien" href="${lien}">${esc(bouton)}</a></section>`;
+const introuvable = (env, url) => gabarit(env, url, 'Article introuvable', vide('Article introuvable', 'Il n’est plus en vente, ou l’adresse a changé.', '/boutique', 'Retour à la boutique'), { status: 404 });
+
+// *étoiles* = italique ; une ligne vide = nouveau paragraphe
+const mots = (t) => esc(t).replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+const paragraphes = (t) => String(t || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${mots(p).replace(/\n/g, '<br>')}</p>`).join('');
+const conditions = (t) => String(t || '').split(/\n(?=## )/).map((s) => {
+  const m = s.match(/^## (.*)\n?([\s\S]*)$/);
+  return m ? `<h2>${esc(m[1])}</h2>${paragraphes(m[2])}` : paragraphes(s);
+}).join('');
+
+const photo = (i, alt, sizes, premier) => `<img src="/boutique/m/${i.id}/grand" srcset="/boutique/m/${i.id}/mini ${mini(i)}w, /boutique/m/${i.id}/grand ${i.l}w" sizes="${sizes}" width="${i.l}" height="${i.h}" alt="${esc(alt)}"${premier ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
+const mini = (i) => Math.round(i.l * Math.min(1, 900 / Math.max(i.l, i.h)));
+
+function aPartirDe(p) {
+  const l = p.variantes.map((v) => v.prix), min = Math.min(...l);
+  return (Math.max(...l) > min ? 'Dès ' : '') + prix(min);
+}
+// « Édition de 50 exemplaires, il en reste 12 »
+function dispo(v) {
+  if (v.stock === 0) return 'Épuisé';
+  const reste = v.stock === null || v.stock === v.edition ? '' : v.stock === 1 ? 'dernier exemplaire' : `il en reste ${v.stock}`;
+  if (!v.edition) return v.stock !== null && v.stock <= 5 ? reste[0].toUpperCase() + reste.slice(1) : '';
+  return `Édition de ${v.edition} exemplaires${reste ? ', ' + reste : ''}`;
+}
+
+async function pageListe(env, url, r) {
+  const produits = await lireProduits(env);
+  const liste = produits.map((p, i) => {
+    const fini = epuise(p), v = p.variantes.length === 1 ? dispo(p.variantes[0]) : '';
+    return `<li class="b-article planche"><a href="/boutique/${esc(p.slug)}">
+      ${p.images[0] ? `<span class="b-photo${p.images[0].h > p.images[0].l ? ' haute' : ''}">${photo(p.images[0], p.titre, '(max-width: 760px) 92vw, 45vw', i === 0)}</span>` : ''}
+      <span class="b-legende"><strong>${esc(p.titre)}</strong><span>${TYPES[p.type] ? `${TYPES[p.type]}, ${(fini ? 'Épuisé' : aPartirDe(p)).replace(/^[DÉ]/, (x) => x.toLowerCase())}` : fini ? 'Épuisé' : aPartirDe(p)}</span>${v && !fini ? `<span class="b-gris">${v}</span>` : ''}</span></a></li>`;
+  }).join('');
+  return gabarit(env, url, r.titre, `<section class="b-liste-page">
+    <h1 class="titre-travaux">${esc(r.titre)}</h1>
+    ${r.intro ? `<div class="chapeau b-intro">${paragraphes(r.intro)}</div>` : ''}
+    ${produits.length ? `<ul class="b-liste">${liste}</ul>` : '<p class="chapeau">Rien en vente pour le moment.</p>'}
+    <p class="b-bas"><a class="lien" href="/boutique/conditions">Conditions de vente</a></p></section>`, { image: produits[0]?.images[0] ? `/boutique/m/${produits[0].images[0].id}/grand` : '' });
+}
+
+async function pageProduit(env, url, slug) {
+  const p = (await lireProduits(env)).find((x) => x.slug === slug);
+  if (!p) return introuvable(env, url);
+  const premiere = p.variantes.find((v) => v.stock !== 0) || p.variantes[0];
+  const fini = epuise(p);
+  const choix = p.variantes.length > 1 ? `<fieldset class="b-choix"><legend>Format</legend>${p.variantes.map((v) => `
+      <label><input type="radio" name="variante" value="${v.id}" data-prix="${prix(v.prix)}" data-dispo="${esc(dispo(v))}"${v === premiere ? ' checked' : ''}${v.stock === 0 ? ' disabled' : ''}><span>${esc(v.nom)}</span></label>`).join('')}</fieldset>`
+    : `<input type="hidden" name="variante" value="${premiere.id}">`;
+  const jsonld = { '@context': 'https://schema.org', '@type': 'Product', name: p.titre, description: p.texte.replace(/\*/g, ''), image: p.images.map((i) => `${url.origin}/boutique/m/${i.id}/grand`),
+    offers: p.variantes.map((v) => ({ '@type': 'Offer', price: (v.prix / 100).toFixed(2), priceCurrency: 'CHF', availability: 'https://schema.org/' + (v.stock === 0 ? 'SoldOut' : 'InStock'), url: url.origin + '/boutique/' + p.slug })) };
+  return gabarit(env, url, p.titre, `<article class="b-produit">
+    <div class="b-photos">${p.images.map((i, k) => `<figure class="planche b-photo${i.h > i.l ? ' haute' : ''}">${photo(i, `${p.titre}, image ${k + 1}`, '(max-width: 760px) 92vw, 56vw', k === 0)}</figure>`).join('')}</div>
+    <div class="b-infos"><div class="b-colle">
+      <p class="b-type">${esc(TYPES[p.type] || '')}</p>
+      <h1 class="titre-page b-titre">${esc(p.titre)}</h1>
+      <p class="b-prix" data-prix>${prix(premiere.prix)}</p>
+      <div class="b-texte">${paragraphes(p.texte)}</div>
+      <form class="b-achat" data-achat>
+        ${choix}
+        <p class="b-dispo" data-dispo aria-live="polite">${dispo(premiere)}</p>
+        <button class="bouton-plein" type="submit"${fini ? ' disabled' : ''}>${fini ? 'Épuisé' : 'Ajouter au panier <span aria-hidden="true">→</span>'}</button>
+        <a class="lien b-vers-panier" href="/boutique/panier" hidden>Voir le panier</a>
+      </form>
+      ${p.details.length ? `<dl class="fiche">${p.details.map((d) => `<div><dt>${esc(d.nom)}</dt><dd>${esc(d.valeur)}</dd></div>`).join('')}</dl>` : ''}
+      <p class="b-note">${p.type === 'numerique' ? 'Téléchargement immédiat après le paiement.' : 'Les frais de port s’affichent dans le panier, selon votre pays.'}</p>
+      <a class="lien" href="/boutique">Toute la boutique</a>
+    </div></div></article>
+    <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>`,
+  { description: p.texte.replace(/\*/g, '').replace(/\s+/g, ' ').slice(0, 160), image: p.images[0] ? `/boutique/m/${p.images[0].id}/grand` : '' });
+}
+
+async function pagePanier(env, url, r) {
+  const mode = modeDe(await cleStripe(env));
+  return gabarit(env, url, 'Panier', `<section class="page b-page" data-panier>
+    <h1 class="titre-page">Panier</h1>
+    ${mode === 'reel' ? '' : `<p class="b-essai">Boutique en test : aucun vrai paiement, rien ne sera envoyé.${mode === 'test' ? ' Carte de test : 4242 4242 4242 4242, une date future et trois chiffres au choix.' : ''}</p>`}
+    <div data-contenu class="b-panier"><p class="chapeau">Un instant…</p></div>
+    <template data-pays>${paysLivres(r).map((p) => `<option value="${p.code}">${esc(p.nom)}</option>`).join('')}</template>
+    <noscript><p class="chapeau">Le panier a besoin de JavaScript.</p></noscript></section>`, { prive: true });
+}
+
+const lignesCommande = (articles, c, liens) => `<ul class="b-lignes">${articles.map((x) => `<li><span><strong>${esc(x.titre)}</strong>${x.nom ? `, ${esc(x.nom)}` : ''}${x.qte > 1 ? ` × ${x.qte}` : ''}</span><span>${prix(x.prix * x.qte)}</span>
+  ${liens && x.type === 'numerique' ? `<div class="b-telecharger"><a class="bouton-plein" href="/boutique/telecharger/${c.jeton}/${x.id}" download>Télécharger <span aria-hidden="true">↓</span></a></div>` : ''}</li>`).join('')}
+  ${c.pays ? `<li><span>Envoi : ${esc(nomPays(c.pays))}</span><span>${prix(c.port)}</span></li>` : ''}
+  <li class="b-total"><strong>Total</strong><strong>${prix(c.total)}</strong></li></ul>`;
+
+async function pagePaiementTest(env, url, jeton) {
+  const c = await commandeParJeton(env, jeton);
+  if (!c || c.mode !== 'demo') return introuvable(env, url);
+  if (c.etat !== 'attente') return Response.redirect(`${url.origin}/boutique/commande/${c.jeton}`, 303);
+  return gabarit(env, url, 'Paiement de test', `<section class="page b-page">
+    <h1 class="titre-page">Paiement de test</h1>
+    <p class="chapeau">Aucun argent ne circule ici. Une fois Stripe relié, cette page est remplacée par sa page de paiement (carte, TWINT).</p>
+    ${lignesCommande(await articlesDe(env, c.jeton), c)}
+    <form class="formulaire b-test" data-paiement-test="${c.jeton}"><div class="champs">
+      <label class="champ"><span>Nom</span><input name="nom" value="Camille Exemple" required></label>
+      <label class="champ"><span>Email</span><input name="email" type="email" value="camille@example.com" required></label>
+      ${c.pays ? `<label class="champ champ-large"><span>Adresse</span><input name="rue" value="Rue de l’Essai 1" required></label>
+      <label class="champ"><span>Code postal</span><input name="npa" value="1000" required></label>
+      <label class="champ"><span>Ville (${esc(nomPays(c.pays))})</span><input name="ville" value="Lausanne" required></label>` : ''}</div>
+      <button class="bouton-plein" type="submit">Simuler le paiement de ${prix(c.total)}</button>
+      <a class="lien" href="/boutique/panier?annule=${c.jeton}">Simuler un abandon</a>
+      <p class="formulaire-etat" role="status"></p></form></section>`, { prive: true });
+}
+
+async function pageCommande(env, url, r, jeton) {
+  let c = await commandeParJeton(env, jeton);
+  if (!c) return introuvable(env, url);
+  c = await verifierPaiement(env, c);
+  if (c.etat === 'abandonnee') return gabarit(env, url, 'Commande abandonnée', vide('Commande abandonnée', 'Le paiement n’a pas été fait. Rien n’a été débité.', '/boutique/panier', 'Retour au panier'), { prive: true });
+  if (c.etat === 'attente') return gabarit(env, url, 'Paiement en cours', `<section class="page perdu" data-attente><h1 class="titre-page">Paiement en cours</h1><p class="chapeau">J’attends la confirmation du paiement. Cette page se met à jour toute seule.</p></section>`, { prive: true });
+  const articles = await articlesDe(env, c.jeton);
+  const adr = JSON.parse(c.adresse || '{}');
+  const etats = { a_envoyer: 'Votre paiement est confirmé. Je prépare votre colis.', envoyee: 'Votre colis est parti.', terminee: 'Votre paiement est confirmé. Votre fichier est prêt.', remboursee: 'Cette commande a été remboursée.' };
+  return gabarit(env, url, 'Commande ' + numero(c), `<section class="page b-page" data-commande="${c.jeton}">
+    <h1 class="titre-page">${c.etat === 'remboursee' ? 'Remboursée' : 'Merci !'}</h1>
+    <p class="chapeau">${etats[c.etat]}</p>
+    ${c.mode === 'reel' ? '' : '<p class="b-essai">Commande de test : rien n’a été débité, rien ne sera envoyé.</p>'}
+    <p class="b-numero">Commande ${numero(c)}</p>
+    ${lignesCommande(articles, c, c.etat !== 'remboursee')}
+    ${c.pays ? `<p class="b-note">Livraison : ${esc([c.nom, adr.city, nomPays(c.pays)].filter(Boolean).join(', '))}</p>` : ''}
+    ${c.suivi ? `<p class="b-note">Numéro de suivi : ${/^[A-Z0-9.\s]+$/i.test(c.suivi) ? `<a href="https://service.post.ch/ekp-web/ui/entry/search/${encodeURIComponent(c.suivi.replace(/[.\s]/g, ''))}" target="_blank" rel="noopener noreferrer">${esc(c.suivi)}</a>` : esc(c.suivi)}</p>` : ''}
+    <p class="b-note">Gardez le lien de cette page : il sert à suivre la commande${articles.some((x) => x.type === 'numerique') ? ' et à retélécharger votre fichier' : ''}.</p>
+    <p class="b-actions"><button class="bouton-plein" type="button" data-copier-lien>Copier le lien</button><a class="lien" href="/contact/">Une question ? M’écrire</a></p></section>`, { prive: true });
+}
+
+// ─── Fichiers ───
+async function image(env, id, taille) {
+  if (!/^[a-z0-9]{12}$/.test(id || '') || !['grand', 'mini'].includes(taille)) throw new Erreur(404, 'Introuvable');
+  const o = await env.GALERIES.get(`boutique/images/${id}/${taille}`);
+  if (!o) throw new Erreur(404, 'Introuvable');
+  return new Response(o.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', etag: o.httpEtag } });
+}
+
+async function telecharger(request, env, jeton, articleId) {
+  if (/prefetch/.test(request.headers.get('sec-purpose') || '')) return new Response(null, { status: 503 }); // pas compté comme un téléchargement
+  const a = await env.DB.prepare(`SELECT a.*, c.etat FROM boutique_articles a JOIN boutique_commandes c ON c.jeton = a.commande
+    WHERE a.id = ? AND a.commande = ? AND a.type = 'numerique'`).bind(articleId || '', jeton || '').first();
+  if (!a || !['a_envoyer', 'envoyee', 'terminee'].includes(a.etat)) throw new Erreur(404, 'Ce téléchargement n’existe pas ou n’est pas encore payé.');
+  const o = await env.GALERIES.get('boutique/fichiers/' + a.produit);
+  if (!o) throw new Erreur(404, 'Le fichier n’est plus là. Écrivez-moi et je vous le renvoie.');
+  if (request.method === 'GET') {
+    const ok = await env.DB.prepare('UPDATE boutique_articles SET telechargements = telechargements + 1 WHERE id = ? AND telechargements < ?').bind(a.id, TELECHARGEMENTS_MAX).run();
+    if (!ok.meta.changes) throw new Erreur(403, 'Ce lien a déjà servi de nombreuses fois. Écrivez-moi si vous avez encore besoin du fichier.');
+  }
+  const p = await env.DB.prepare('SELECT fichier_nom FROM boutique_produits WHERE id = ?').bind(a.produit).first();
+  const nom = p?.fichier_nom || decodeURIComponent(o.customMetadata?.nom || 'fichier');
+  return new Response(o.body, { headers: {
+    'content-type': 'application/octet-stream', 'content-length': String(o.size), 'x-content-type-options': 'nosniff',
+    'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(nom)}`, 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer',
+  } });
+}
+
+// ─── Données ───
+async function api(request, env, action, url) {
+  const m = request.method;
+  if (action === 'vitrine' && m === 'GET') return json(await vitrine(env), 200, { 'cache-control': 'public, max-age=60' });
+  if (m !== 'POST') throw new Erreur(404, 'Introuvable');
+
+  // Stripe prévient d'un paiement. On ne croit pas le message : on redemande l'état du paiement à Stripe.
+  if (action === 'stripe') {
+    const evt = await corps(request);
+    const session = String(evt.data?.object?.id || '');
+    const c = session.startsWith('cs_') && await env.DB.prepare('SELECT * FROM boutique_commandes WHERE stripe_session = ?').bind(session).first();
+    if (c) {
+      const apres = await verifierPaiement(env, c);
+      if (apres.etat === 'attente') return json({ erreur: 'à réessayer' }, 503); // Stripe rappellera
+    }
+    return json({ ok: true });
+  }
+
+  const b = await corps(request);
+  if (action === 'annuler') {
+    const c = await commandeParJeton(env, b.commande);
+    if (c) await verifierPaiement(env, c, { abandon: true });
+    return json({ ok: true });
+  }
+  // Première ouverture de la page « Merci » : le navigateur prévient Kilian par email (Web3Forms, comme le formulaire de contact)
+  if (action === 'annoncer') {
+    const r = await env.DB.prepare("UPDATE boutique_commandes SET annoncee = 1 WHERE jeton = ? AND annoncee = 0 AND payee_le <> '' RETURNING *").bind(String(b.commande)).first();
+    if (!r) return json({ premiere: false });
+    const articles = await articlesDe(env, r.jeton);
+    return json({ premiere: true, numero: numero(r), test: r.mode !== 'reel', total: prix(r.total), articles: articles.map((x) => `${x.qte} × ${x.titre}${x.nom ? ' ' + x.nom : ''}`).join(', '), dashboard: url.origin + '/g/boutique' });
+  }
+
+  const r = await lireReglages(env);
+  if (!boutiqueOuverte(r)) throw new Erreur(403, 'La boutique est fermée.');
+  if (action === 'devis') {
+    await nettoyerAttentes(env);
+    return json(await chiffrer(env, b, r));
+  }
+  if (action === 'commander') {
+    await limiter(env, request, 'commander', 12);
+    await nettoyerAttentes(env);
+    const d = await chiffrer(env, b, r);
+    if (!d.lignes.length) throw new Erreur(409, 'Votre panier est vide.', { devis: d });
+    if (d.erreurPort) throw new Erreur(409, d.erreurPort, { devis: d });
+    if (d.messages.length || d.total !== b.total) throw new Erreur(409, d.messages[0] || 'Un prix a changé. Vérifiez le nouveau total.', { devis: d });
+    const cle = await cleStripe(env), mode = modeDe(cle);
+    const c = await creerCommande(env, mode, d);
+    if (mode === 'demo') return json({ url: '/boutique/paiement-test/' + c.jeton });
+    try { return json({ url: await creerSession(env, cle, url.origin, c, d) }); }
+    catch (e) {
+      await liberer(env, c);
+      console.error(e.message);
+      throw new Erreur(502, 'Le paiement ne répond pas. Réessayez dans un instant.');
+    }
+  }
+  if (action === 'payer-test') {
+    const c = await commandeParJeton(env, b.commande);
+    if (!c || c.mode !== 'demo') throw new Erreur(404, 'Introuvable');
+    if (await cleStripe(env)) throw new Erreur(403, 'Le paiement de test n’est plus disponible.');
+    const t = (x) => String(x || '').trim().slice(0, 200);
+    await payer(env, c, { nom: t(b.nom), email: t(b.email), adresse: c.pays ? { line1: t(b.rue), postal_code: t(b.npa), city: t(b.ville), country: c.pays } : {} });
+    return json({ url: '/boutique/commande/' + c.jeton });
+  }
+  throw new Erreur(404, 'Introuvable');
+}
+
+// Ce que le reste du site a besoin de savoir : afficher « Boutique » dans le menu, et la vente à mettre en avant
+async function vitrine(env) {
+  const r = await lireReglages(env);
+  const ouverte = boutiqueOuverte(r), enVente = ouverte && venteEnCours(r);
+  const out = { menu: ouverte && (r.menu === 'toujours' || (r.menu === 'vente' && enVente)), vente: null };
+  if (!enVente) return out;
+  const v = r.vente;
+  const p = v.produit ? (await lireProduits(env)).find((x) => x.id === v.produit) : null;
+  const lien = p ? '/boutique/' + p.slug : '/boutique';
+  out.vente = {
+    fin: v.fin || '', lien, bandeau: v.bandeau ? (v.texte_bandeau || p?.titre || r.titre) : '',
+    accueil: !v.accueil ? null : {
+      titre: v.titre || p?.titre || r.titre, texte: v.texte, bouton: v.bouton || 'Découvrir',
+      infos: p ? [epuise(p) ? 'Épuisé' : aPartirDe(p), p.variantes.length === 1 && !epuise(p) ? dispo(p.variantes[0]).toLowerCase() : ''].filter(Boolean).join(', ') : '',
+      image: p?.images[0] ? { src: `/boutique/m/${p.images[0].id}/grand`, l: p.images[0].l, h: p.images[0].h } : null,
+    },
+  };
+  return out;
+}

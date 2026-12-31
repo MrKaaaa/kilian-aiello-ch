@@ -1,0 +1,257 @@
+// ─────────────────────────────────────────────────────────────
+//  Dashboard de la boutique : /g/boutique (même mot de passe et même connexion que les galeries, /g/admin)
+//    /g/boutique/api/...  → données, réservées à l'admin
+// ─────────────────────────────────────────────────────────────
+import { estAdmin, preparerBase as preparerGaleries } from '../[[chemin]].js';
+import {
+  VERSION_BOUTIQUE, LIMITE_STOCKAGE, REGLAGES_DEPART, Erreur, json, corps, reponseErreur, aleatoire, maintenant, numero, preparerBase, lireReglages, ecrireReglage,
+  venteEnCours, boutiqueOuverte, lireProduits, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes,
+} from '../../_boutique/commun.js';
+
+const TYPES = ['zine', 'tirage', 'numerique', 'autre'];
+const RESERVES = new Set(['api', 'm', 'panier', 'commande', 'conditions', 'telecharger', 'paiement-test']);
+const EVENEMENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired'];
+
+export async function onRequest(ctx) {
+  const { request, env } = ctx;
+  const url = new URL(request.url);
+  if (url.hostname.endsWith('.pages.dev')) return new Response('Introuvable', { status: 404 });
+  const chemin = url.pathname.replace(/^\/g\/boutique\/?/, '').split('/').filter(Boolean);
+  try {
+    if (!env.DB || !env.GALERIES || !env.ADMIN_MOT_DE_PASSE) throw new Erreur(503, 'Le stockage, la base ou le mot de passe admin manque (voir GALERIES-CLIENTS.md).');
+    if (chemin[0] !== 'api') return page();
+    await preparerGaleries(env);
+    if (!(await estAdmin(request, env))) throw new Erreur(401, 'Connexion nécessaire');
+    await preparerBase(env, url.origin);
+    return await api(request, env, chemin.slice(1), url);
+  } catch (e) { return reponseErreur(e); }
+}
+
+function page() {
+  return new Response(`<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="same-origin"><meta name="color-scheme" content="light dark">
+<title>Boutique · Admin</title>
+<link rel="icon" href="/assets/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/galerie/galerie.css?v=b${VERSION_BOUTIQUE}"><link rel="stylesheet" href="/assets/boutique/admin.css?v=${VERSION_BOUTIQUE}">
+</head><body class="g-admin"><div id="app" class="g-chargement"></div><script src="/assets/boutique/admin.js?v=${VERSION_BOUTIQUE}" defer></script></body></html>`,
+  { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY' } });
+}
+
+const texte = (v, max) => String(v ?? '').trim().slice(0, max);
+const entier = (v, min, max, quoi) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < min || n > max) throw new Erreur(400, `${quoi} : valeur refusée.`);
+  return n;
+};
+
+async function api(request, env, [a, b, c], url) {
+  const m = request.method;
+
+  if (a === 'tout' && m === 'GET') {
+    await nettoyerAttentes(env);
+    const [reglages, produits, cle, com, art, occupe] = await Promise.all([
+      lireReglages(env), lireProduits(env, { tous: true }), cleStripe(env),
+      env.DB.prepare("SELECT * FROM boutique_commandes WHERE etat <> 'abandonnee' ORDER BY id DESC LIMIT 300").all(),
+      env.DB.prepare("SELECT * FROM boutique_articles WHERE commande IN (SELECT jeton FROM boutique_commandes WHERE etat <> 'abandonnee' ORDER BY id DESC LIMIT 300) ORDER BY rowid").all(),
+      stockage(env),
+    ]);
+    const parCommande = Map.groupBy(art.results, (x) => x.commande);
+    return json({
+      reglages, produits, ouverte: boutiqueOuverte(reglages), en_vente: venteEnCours(reglages),
+      stripe: { mode: modeDe(cle), apercu: cle ? cle.slice(0, 8) + '…' + cle.slice(-4) : '' }, stockage: { occupe, limite: LIMITE_STOCKAGE },
+      commandes: com.results.map((x) => ({ ...x, numero: numero(x), adresse: JSON.parse(x.adresse || '{}'), pays_nom: x.pays ? nomPays(x.pays) : '', articles: parCommande.get(x.jeton) || [] })),
+    });
+  }
+
+  if (a === 'reglages' && m === 'PUT') {
+    const demande = await corps(request), ordres = [];
+    for (const [nom, v] of Object.entries(demande)) {
+      if (!(nom in REGLAGES_DEPART)) throw new Erreur(400, 'Réglage inconnu : ' + nom);
+      ordres.push(ecrireReglage(env, nom, validerReglage(nom, v)));
+    }
+    if (ordres.length) await env.DB.batch(ordres);
+    return json({ ok: true });
+  }
+
+  if (a === 'produits') return produits(request, env, m, b, c, url);
+
+  // Photo d'un produit : deux tailles, fabriquées par le navigateur
+  if (a === 'images' && m === 'PUT') {
+    const id = b === 'nouvelle' ? aleatoire(12) : b;
+    if (!/^[a-z0-9]{12}$/.test(id) || !['grand', 'mini'].includes(c)) throw new Erreur(400, 'Image refusée');
+    const donnees = await request.arrayBuffer();
+    if (donnees.byteLength > 8e6 || new Uint8Array(donnees)[0] !== 0xff) throw new Erreur(400, 'Image refusée');
+    await placeLibre(env, donnees.byteLength);
+    await env.GALERIES.put(`boutique/images/${id}/${c}`, donnees, { httpMetadata: { contentType: 'image/jpeg' } });
+    await env.DB.prepare('INSERT INTO boutique_images (id, taille, cree) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET taille = taille + ?2').bind(id, donnees.byteLength, Date.now()).run();
+    return json({ id });
+  }
+
+  if (a === 'commandes' && b === 'test' && m === 'DELETE') {
+    // Efface les commandes de test et remet leurs exemplaires en stock
+    const de = "SELECT jeton FROM boutique_commandes WHERE mode <> 'reel' AND etat <> 'attente'";
+    const deEnStock = "SELECT jeton FROM boutique_commandes WHERE mode <> 'reel' AND etat NOT IN ('attente', 'abandonnee')";
+    await env.DB.batch([
+      env.DB.prepare(`UPDATE boutique_variantes SET stock = stock + COALESCE((SELECT SUM(x.qte) FROM boutique_articles x WHERE x.variante = boutique_variantes.id AND x.commande IN (${deEnStock})), 0) WHERE stock IS NOT NULL`),
+      env.DB.prepare(`DELETE FROM boutique_articles WHERE commande IN (${de})`),
+      env.DB.prepare("DELETE FROM boutique_commandes WHERE mode <> 'reel' AND etat <> 'attente'"),
+    ]);
+    return json({ ok: true });
+  }
+  if (a === 'commandes' && b && m === 'PUT') {
+    const d = await corps(request);
+    if (!['a_envoyer', 'envoyee', 'terminee', 'remboursee'].includes(d.etat)) throw new Erreur(400, 'État inconnu');
+    const r = await env.DB.prepare("UPDATE boutique_commandes SET etat = ?1, suivi = ?2, envoyee_le = CASE WHEN ?1 = 'envoyee' THEN ?3 ELSE envoyee_le END WHERE jeton = ?4 AND etat NOT IN ('attente', 'abandonnee')")
+      .bind(d.etat, texte(d.suivi, 60), maintenant(), b).run();
+    if (!r.meta.changes) throw new Erreur(404, 'Commande introuvable');
+    return json({ ok: true });
+  }
+
+  if (a === 'stripe' && m === 'DELETE') {
+    await env.DB.prepare("DELETE FROM boutique_reglages WHERE nom = 'stripe_cle'").run();
+    return json({ ok: true });
+  }
+  if (a === 'stripe' && m === 'PUT') {
+    const cle = texte((await corps(request)).cle, 300);
+    if (/^pk_/.test(cle)) throw new Erreur(400, 'C’est la clé publique (pk_…). Il faut la clé secrète, qui commence par sk_ ou rk_.');
+    if (!/^(sk|rk)_(test|live)_[A-Za-z0-9_]+$/.test(cle)) throw new Erreur(400, 'Cette clé n’a pas la bonne forme : elle commence par sk_test_, sk_live_, rk_test_ ou rk_live_.');
+    await stripe(env, cle, 'GET', 'checkout/sessions?limit=1'); // la clé marche-t-elle ?
+    // Stripe préviendra la boutique de chaque paiement, même si le client ferme la page trop tôt
+    let alerte = '';
+    try {
+      const adresse = url.origin + '/boutique/api/stripe';
+      const deja = await stripe(env, cle, 'GET', 'webhook_endpoints?limit=100');
+      if (!deja.data.some((w) => w.url === adresse && w.status === 'enabled')) await stripe(env, cle, 'POST', 'webhook_endpoints', { url: adresse, enabled_events: EVENEMENTS });
+    } catch { alerte = 'La clé marche, mais elle n’a pas le droit de créer l’alerte de paiement. Les commandes seront confirmées au retour du client sur le site, ou à l’ouverture du dashboard.'; }
+    await ecrireReglage(env, 'stripe_cle', cle).run();
+    return json({ ok: true, mode: modeDe(cle), alerte });
+  }
+  throw new Erreur(404, 'Introuvable');
+}
+
+function validerReglage(nom, v) {
+  const parmi = (l) => { if (!l.includes(v)) throw new Erreur(400, 'Choix inconnu'); return v; };
+  const date = (d) => { if (!d) return ''; const t = Date.parse(d); if (Number.isNaN(t)) throw new Erreur(400, 'Date illisible'); return new Date(t).toISOString(); };
+  if (nom === 'etat') return parmi(['ouverte', 'ventes', 'fermee']);
+  if (nom === 'menu') return parmi(['toujours', 'vente', 'jamais']);
+  if (nom === 'titre') return texte(v, 60) || 'Boutique';
+  if (nom === 'intro') return texte(v, 1000);
+  if (nom === 'conditions') return texte(v, 20000);
+  if (nom === 'vente') {
+    const r = { active: !!v.active, debut: date(v.debut), fin: date(v.fin), produit: texte(v.produit, 20), bandeau: !!v.bandeau, texte_bandeau: texte(v.texte_bandeau, 90), accueil: !!v.accueil, titre: texte(v.titre, 80), texte: texte(v.texte, 400), bouton: texte(v.bouton, 40) };
+    if (r.debut && r.fin && r.debut >= r.fin) throw new Erreur(400, 'La fin de la vente doit être après le début.');
+    return r;
+  }
+  if (nom === 'zones') {
+    if (!Array.isArray(v) || !v.length || v.length > 12) throw new Erreur(400, 'Zones illisibles');
+    const vus = new Set();
+    const grille = (l, z, quoi) => (Array.isArray(l) ? l : []).slice(0, 12).map((p) => ({ jusqua: entier(p.jusqua, 1, 100000, `${z}, ${quoi}, poids`), prix: entier(p.prix, 0, 100000, `${z}, ${quoi}, prix`) })).sort((x, y) => x.jusqua - y.jusqua);
+    return v.map((z) => {
+      const nomZ = texte(z.nom, 60) || 'Zone';
+      const pays = [...new Set((z.pays || []).map(String))].filter((p) => /^[A-Z]{2}$/.test(p));
+      for (const p of pays) { if (vus.has(p)) throw new Erreur(400, `${nomPays(p)} est dans deux zones. Retire-le d’une des deux.`); vus.add(p); }
+      return { nom: nomZ, active: !!z.active, pays, enveloppe: grille(z.enveloppe, nomZ, 'enveloppe'), colis: grille(z.colis, nomZ, 'colis'), delai: texte(z.delai, 80) };
+    });
+  }
+  throw new Erreur(400, 'Réglage inconnu');
+}
+
+const slugifier = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
+
+async function produits(request, env, m, id, sous) {
+  if (!id && m === 'POST') {
+    const d = await corps(request);
+    const titre = texte(d.titre, 100);
+    if (!titre || !TYPES.includes(d.type)) throw new Erreur(400, 'Il faut un titre et un type.');
+    const pid = aleatoire(10);
+    let slug = slugifier(titre) || pid;
+    if (RESERVES.has(slug) || await env.DB.prepare('SELECT 1 FROM boutique_produits WHERE slug = ?').bind(slug).first()) slug += '-' + aleatoire(4);
+    await env.DB.batch([
+      // Caché au départ : il n'apparaît que quand Kilian coche « En vente »
+      env.DB.prepare('INSERT INTO boutique_produits (id, slug, titre, type, envoi, visible, ordre, cree_le) VALUES (?1, ?2, ?3, ?4, ?5, 0, (SELECT COALESCE(MIN(ordre), 0) - 1 FROM boutique_produits), ?6)').bind(pid, slug, titre, d.type, d.type === 'tirage' ? 'colis' : 'enveloppe', maintenant()),
+      env.DB.prepare('INSERT INTO boutique_variantes (id, produit, prix, poids, stock) VALUES (?, ?, 2000, ?, NULL)').bind(aleatoire(10), pid, d.type === 'numerique' ? 0 : 200),
+    ]);
+    return json({ id: pid });
+  }
+  if (id === 'ordre' && m === 'PUT') {
+    const { ids } = await corps(request);
+    if (Array.isArray(ids) && ids.length) await env.DB.batch(ids.slice(0, 200).map((x, i) => env.DB.prepare('UPDATE boutique_produits SET ordre = ? WHERE id = ?').bind(i, String(x))));
+    return json({ ok: true });
+  }
+  const p = id && await env.DB.prepare('SELECT * FROM boutique_produits WHERE id = ?').bind(id).first();
+  if (!p) throw new Erreur(404, 'Produit introuvable');
+
+  // Fichier vendu (preset, pdf…) : seulement dans le stockage privé
+  if (sous === 'fichier' && m === 'PUT') {
+    const taille = Number(request.headers.get('content-length'));
+    if (!taille || taille > 95e6) throw new Erreur(413, 'Fichier trop lourd : 95 Mo au maximum.');
+    await placeLibre(env, taille - p.fichier_taille);
+    const nom = texte(new URL(request.url).searchParams.get('nom'), 150).replace(/[\\/\u0000-\u001f]/g, '_') || 'fichier';
+    await env.GALERIES.put('boutique/fichiers/' + p.id, request.body, { customMetadata: { nom: encodeURIComponent(nom) } });
+    await env.DB.prepare('UPDATE boutique_produits SET fichier_nom = ?, fichier_taille = ? WHERE id = ?').bind(nom, taille, p.id).run();
+    return json({ ok: true });
+  }
+
+  if (!sous && m === 'DELETE') {
+    const vendu = await env.DB.prepare("SELECT 1 FROM boutique_articles a JOIN boutique_commandes c ON c.jeton = a.commande WHERE a.produit = ? AND c.mode = 'reel' AND c.payee_le <> ''").bind(p.id).first();
+    await env.DB.batch([env.DB.prepare('DELETE FROM boutique_produits WHERE id = ?').bind(p.id), env.DB.prepare('DELETE FROM boutique_variantes WHERE produit = ?').bind(p.id)]);
+    await supprimerImages(env, JSON.parse(p.images).map((i) => i.id));
+    if (!vendu) await env.GALERIES.delete('boutique/fichiers/' + p.id); // un acheteur garde l'accès à son fichier
+    return json({ ok: true });
+  }
+
+  if (!sous && m === 'PUT') {
+    const d = await corps(request);
+    const titre = texte(d.titre, 100), slug = slugifier(d.slug || titre);
+    if (!titre) throw new Erreur(400, 'Il faut un titre.');
+    if (!slug || RESERVES.has(slug)) throw new Erreur(400, 'Cette adresse est réservée, choisis-en une autre.');
+    if (await env.DB.prepare('SELECT 1 FROM boutique_produits WHERE slug = ? AND id <> ?').bind(slug, p.id).first()) throw new Erreur(409, 'Un autre produit a déjà cette adresse.');
+    if (!TYPES.includes(d.type)) throw new Erreur(400, 'Type inconnu');
+    if (!Array.isArray(d.variantes) || !d.variantes.length || d.variantes.length > 12) throw new Erreur(400, 'Il faut au moins un prix.');
+    const avant = (await env.DB.prepare('SELECT id FROM boutique_variantes WHERE produit = ?').bind(p.id).all()).results.map((v) => v.id);
+    const images = (Array.isArray(d.images) ? d.images : []).slice(0, 20).filter((i) => /^[a-z0-9]{12}$/.test(i.id)).map((i) => ({ id: i.id, l: entier(i.l, 1, 20000, 'Image'), h: entier(i.h, 1, 20000, 'Image') }));
+    const details = (Array.isArray(d.details) ? d.details : []).slice(0, 15).map((x) => ({ nom: texte(x.nom, 60), valeur: texte(x.valeur, 200) })).filter((x) => x.nom && x.valeur);
+    const ordres = [env.DB.prepare('UPDATE boutique_produits SET titre = ?, slug = ?, type = ?, texte = ?, details = ?, images = ?, envoi = ?, visible = ? WHERE id = ?')
+      .bind(titre, slug, d.type, texte(d.texte, 5000), JSON.stringify(details), JSON.stringify(images), d.envoi === 'colis' ? 'colis' : 'enveloppe', d.visible ? 1 : 0, p.id)];
+    const gardees = [];
+    d.variantes.forEach((v, i) => {
+      const nom = texte(v.nom, 60), pv = entier(v.prix, 100, 1000000, 'Prix (1 CHF au minimum)'), poids = d.type === 'numerique' ? 0 : entier(v.poids, 1, 30000, 'Poids');
+      const stock = v.stock === null || v.stock === '' ? null : entier(v.stock, 0, 100000, 'Stock'), edition = entier(v.edition || 0, 0, 100000, 'Édition');
+      if (d.variantes.length > 1 && !nom) throw new Erreur(400, 'Avec plusieurs formats, chacun a besoin d’un nom.');
+      if (avant.includes(v.id)) {
+        gardees.push(v.id);
+        // Le stock est corrigé de la différence saisie : une vente faite pendant que la page était ouverte n'est jamais effacée
+        const vu = v.stock_vu === null || v.stock_vu === undefined || v.stock_vu === '' ? null : entier(v.stock_vu, 0, 100000, 'Stock');
+        ordres.push(env.DB.prepare('UPDATE boutique_variantes SET nom = ?1, prix = ?2, poids = ?3, edition = ?4, ordre = ?5, stock = CASE WHEN ?6 IS NULL THEN NULL WHEN ?7 IS NULL OR stock IS NULL THEN ?6 ELSE MAX(0, stock + ?6 - ?7) END WHERE id = ?8')
+          .bind(nom, pv, poids, edition, i, stock, vu, v.id));
+      } else ordres.push(env.DB.prepare('INSERT INTO boutique_variantes (id, produit, nom, prix, poids, edition, ordre, stock) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(aleatoire(10), p.id, nom, pv, poids, edition, i, stock));
+    });
+    for (const v of avant) if (!gardees.includes(v)) ordres.push(env.DB.prepare('DELETE FROM boutique_variantes WHERE id = ?').bind(v));
+    await env.DB.batch(ordres);
+    const garde = new Set(images.map((i) => i.id));
+    await supprimerImages(env, JSON.parse(p.images).map((i) => i.id).filter((x) => !garde.has(x)));
+    await menageImages(env);
+    return json({ ok: true, slug });
+  }
+  throw new Erreur(404, 'Introuvable');
+}
+
+// ─── Stockage ───
+async function stockage(env) {
+  const r = await env.DB.prepare('SELECT (SELECT COALESCE(SUM(taille), 0) FROM boutique_images) + (SELECT COALESCE(SUM(fichier_taille), 0) FROM boutique_produits) AS n').first();
+  return r.n;
+}
+async function placeLibre(env, prevu) {
+  if (await stockage(env) + prevu > LIMITE_STOCKAGE) throw new Erreur(507, 'La boutique a atteint sa limite de 400 Mo. Supprime un ancien produit pour rester gratuit.');
+}
+async function supprimerImages(env, ids) {
+  if (!ids.length) return;
+  await env.GALERIES.delete(ids.flatMap((i) => [`boutique/images/${i}/grand`, `boutique/images/${i}/mini`]));
+  await env.DB.batch(ids.map((i) => env.DB.prepare('DELETE FROM boutique_images WHERE id = ?').bind(i)));
+}
+// Photos envoyées puis jamais enregistrées dans un produit : supprimées après un jour
+async function menageImages(env) {
+  const { results } = await env.DB.prepare("SELECT i.id FROM boutique_images i WHERE i.cree < ? AND NOT EXISTS (SELECT 1 FROM boutique_produits p WHERE INSTR(p.images, i.id) > 0) LIMIT 50").bind(Date.now() - 864e5).all();
+  await supprimerImages(env, results.map((x) => x.id));
+}

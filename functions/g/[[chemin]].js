@@ -13,8 +13,8 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '23';
-const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
+const VERSION_FRONT = '24';
+const RESERVES = new Set(['admin', 'api', 'm', 'assets', 'boutique']); // boutique : dashboard de la boutique (functions/g/boutique)
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
 const DUREE_SESSION_ADMIN = 30 * 86400;
@@ -84,7 +84,7 @@ async function renommerTable(env) {
   }
 }
 let basePrete = false;
-async function preparerBase(env) {
+export async function preparerBase(env) {
   if (basePrete) return;
   await renommerTable(env);
   await env.DB.batch([
@@ -517,7 +517,7 @@ async function media(request, env, chemin, url, ctx) {
 // ─── Admin ───
 // Le mot de passe fait partie de la session : le changer déconnecte tous les appareils
 const sujetAdmin = (env) => 'admin:' + env.ADMIN_MOT_DE_PASSE;
-async function estAdmin(request, env) {
+export async function estAdmin(request, env) {
   return jetonValide(env, sujetAdmin(env), cookies(request).ka_admin);
 }
 

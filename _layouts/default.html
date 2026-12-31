@@ -23,6 +23,12 @@
   <script>
     // Transitions entre les pages : prépare l'image qui « glisse » d'une page à l'autre (sommaire → série, série → suivante).
     document.documentElement.classList.add('js');
+    // Boutique (menu et vente en cours) : dernière réponse connue, pour que la barre du haut ne bouge pas pendant le chargement
+    try {
+      var vb = JSON.parse(localStorage.getItem('ka_vitrine') || 'null');
+      if (vb && vb.menu) document.documentElement.classList.add('avec-boutique');
+      if (vb && vb.vente && vb.vente.bandeau && !(vb.vente.fin && Date.parse(vb.vente.fin) < Date.now())) document.documentElement.classList.add('avec-bandeau');
+    } catch (_) {}
     addEventListener('pagereveal', function (e) {
       var morph = null;
       try { morph = sessionStorage.getItem('morph'); sessionStorage.removeItem('morph'); } catch (_) {}
@@ -34,31 +40,36 @@
       e.viewTransition.finished.finally(function () { c.style.viewTransitionName = ''; });
     });
   </script>
-  <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+  <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/boutique/*/*"}}]},"eagerness":"moderate"}]}</script>
 </head>
 <body class="{{ page.classe_body | default: layout.classe_body }}">
   <a class="aller-contenu" href="#contenu">{{ site.data.fixe.aller_contenu | default: "Aller au contenu" }}</a>
   {%- assign insta = site.data.contact.instagram | remove: "@" | strip -%}
-    {%- if page.url == "/contact/" -%}
+    {%- if page.boutique -%}
+  {%- assign bc_texte = "Panier" -%}{%- assign bc_lien = "/boutique/panier" -%}
+  {%- elsif page.url == "/contact/" -%}
   {%- assign bc_texte = site.data.fixe.bouton_sur_contact | default: "Écrire un email" -%}{%- capture bc_lien -%}mailto:{{ site.data.contact.email }}{% if site.data.textes.objet_mail and site.data.textes.objet_mail != "" %}?subject={{ site.data.textes.objet_mail | uri_escape }}{% endif %}{%- endcapture -%}
   {%- else -%}
   {%- assign bc_texte = site.data.textes.bouton_contact | default: "Me contacter" -%}{%- assign bc_lien = '/contact/' | relative_url -%}
   {%- endif %}
   <header class="entete">
+    <a class="bandeau-vente" href="/boutique" data-bandeau><span></span></a>
     <a class="logo" href="{{ '/' | relative_url }}">{{ site.title }}</a>
     <nav class="nav" aria-label="Menu principal">
       <a href="{{ '/' | relative_url }}#travaux"{% if page.collection == "projets" or page.collection == "rubriques" %} class="actif"{% endif %}>{{ site.data.fixe.menu_travaux | default: "Travaux" }}</a>
+      <a class="lien-boutique{% if page.boutique %} actif{% endif %}" href="/boutique">Boutique</a>
       <a href="{{ '/services/' | relative_url }}"{% if page.url == "/services/" %} class="actif"{% endif %}>Services</a>
       <a href="{{ '/a-propos/' | relative_url }}"{% if page.url == "/a-propos/" %} class="actif"{% endif %}>{{ site.data.fixe.menu_apropos | default: "À propos" }}</a>
       <a href="{{ '/contact/' | relative_url }}"{% if page.url == "/contact/" %} class="actif"{% endif %}>Contact</a>
     </nav>
     <div class="entete-tel">
-      <a class="bouton-contact bc-haut" href="{{ bc_lien }}">{{ bc_texte }}</a>
+      <a class="bouton-contact bc-haut" href="{{ bc_lien }}"{% if page.boutique %} data-panier-lien{% endif %}>{{ bc_texte }}</a>
       <button class="menu-bouton" type="button" aria-expanded="false" aria-controls="menu-tel">Menu</button>
     </div>
   </header>
   <div class="menu-tel" id="menu-tel" hidden>
     <a href="{{ '/' | relative_url }}#travaux">{{ site.data.fixe.menu_travaux | default: "Travaux" }}</a>
+    <a class="lien-boutique" href="/boutique">Boutique</a>
     <a href="{{ '/services/' | relative_url }}">Services</a>
     <a href="{{ '/a-propos/' | relative_url }}">{{ site.data.fixe.menu_apropos | default: "À propos" }}</a>
     <a href="{{ '/contact/' | relative_url }}">Contact</a>
@@ -77,7 +88,7 @@
       {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">YouTube</a>{% endif %}
     </span>
   </footer>
-  <a class="bouton-contact bc-bas" href="{{ bc_lien }}"><span class="roule"><span>{{ bc_texte }}</span><span aria-hidden="true">{{ bc_texte }}</span></span></a>
+  <a class="bouton-contact bc-bas" href="{{ bc_lien }}"{% if page.boutique %} data-panier-lien{% endif %}><span class="roule"><span>{{ bc_texte }}</span><span aria-hidden="true">{{ bc_texte }}</span></span></a>
   <div class="curseur" aria-hidden="true"></div>
   {% if jekyll.environment == "beta" %}<a class="badge-beta" href="https://kilian-aiello.ch">Version de test</a>{% endif %}
   <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ v_icones }}" defer></script>

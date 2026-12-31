@@ -63,7 +63,7 @@ body:has(.couverture) .entete:not(.sur-papier) { color: #fff; background: transp
 .menu-tel.ouvert { clip-path: inset(0); }
 .menu-tel > a { font-weight: 750; font-size: 13vw; line-height: .95; letter-spacing: -.04em; text-transform: uppercase; opacity: 0; transform: translateY(24px); transition: opacity .45s var(--doux), transform .55s var(--doux); }
 .menu-tel.ouvert > a { opacity: 1; transform: none; }
-.menu-tel.ouvert > a:nth-child(2) { transition-delay: .05s; } .menu-tel.ouvert > a:nth-child(3) { transition-delay: .1s; } .menu-tel.ouvert > a:nth-child(4) { transition-delay: .16s; }
+.menu-tel.ouvert > a:nth-child(2) { transition-delay: .05s; } .menu-tel.ouvert > a:nth-child(3) { transition-delay: .1s; } .menu-tel.ouvert > a:nth-child(4) { transition-delay: .16s; } .menu-tel.ouvert > a:nth-child(5) { transition-delay: .21s; }
 .menu-tel > a.menu-insta {
   align-self: flex-start; margin-top: 34px; display: inline-flex; align-items: center; gap: 10px;
   font-size: 17px; letter-spacing: 0; text-transform: none; font-weight: 650; line-height: 1;
@@ -72,6 +72,26 @@ body:has(.couverture) .entete:not(.sur-papier) { color: #fff; background: transp
 .icone-insta { width: 22px; height: 22px; flex: none; }
 html.menu-ouvert { overflow: hidden; }
 html.menu-ouvert .entete { color: var(--encre) !important; background: var(--papier) !important; transform: none; }
+
+/* ---------- Boutique : lien du menu, bandeau et bloc d'accueil pendant une vente ---------- */
+html:not(.avec-boutique) .lien-boutique { display: none; }
+.bandeau-vente { display: none; }
+html.avec-bandeau { --bandeau-h: 36px; --entete-h: 98px; }
+html.avec-bandeau .entete { padding-top: var(--bandeau-h); }
+html.avec-bandeau .bandeau-vente { position: absolute; inset: 0 0 auto 0; height: var(--bandeau-h); display: grid; place-items: center; padding: 0 var(--marge); background: var(--encre); color: var(--papier); font-size: var(--petit); font-weight: 650; }
+.bandeau-vente span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+@media (hover: hover) { .bandeau-vente:hover span { text-decoration: underline; text-underline-offset: 3px; } }
+.vente { padding: 90px var(--marge) 50px; }
+.vente[hidden] { display: none; }
+.vente-lien { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 30px 5vw; align-items: end; }
+.vente-photo { display: block; overflow: hidden; }
+.vente-photo.haute { width: min(78%, 54vh); justify-self: center; }
+.vente-photo img { width: 100%; height: auto; transition: transform 1.2s var(--doux); }
+.vente-titre { font-weight: 750; font-size: clamp(40px, 6vw, 104px); line-height: .92; letter-spacing: -.045em; text-transform: uppercase; text-wrap: balance; }
+.vente-phrase { font-weight: 650; font-size: clamp(19px, 1.7vw, 25px); line-height: 1.3; max-width: 30ch; margin-top: 24px; }
+.vente-infos { font-weight: 500; font-size: 16px; margin-top: 12px; }
+.vente .bouton-plein { margin-top: 26px; }
+@media (hover: hover) { .vente-lien:hover img { transform: scale(1.03); } }
 
 /* ---------- Bouton contact ---------- */
 .bouton-contact {
@@ -480,6 +500,11 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .entete { font-size: 16px; }
   .entete.cachee { transform: none; }
   .nav { display: none; }
+  html.avec-bandeau { --entete-h: 94px; }
+  .vente { padding: 54px var(--marge) 20px; }
+  .vente-lien { grid-template-columns: 1fr; gap: 20px; }
+  .vente-photo.haute { width: 82%; justify-self: start; }
+  .vente-titre { font-size: 12vw; }
   .entete-tel { display: flex; }
   .bc-bas { display: none; }
   .couverture-titre { font-size: 13vw; }

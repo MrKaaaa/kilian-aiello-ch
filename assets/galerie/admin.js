@@ -112,7 +112,7 @@
     document.title = 'Galeries · Admin';
     app.innerHTML = `
       <header class="a-entete"><h1>Galeries</h1>
-        <div class="g-actions"><button class="g-btn plein petit" data-a="nouvelle">+ Nouvelle galerie</button></div></header>
+        <div class="g-actions"><a class="g-btn petit" href="/g/boutique">Boutique</a><button class="g-btn plein petit" data-a="nouvelle">+ Nouvelle galerie</button></div></header>
       <div class="a-page">
         <div id="jauge"></div>
         ${galeries.length ? `<div class="a-liste">${galeries.map(carte).join('')}</div>`

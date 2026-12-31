@@ -25,6 +25,9 @@ classe_body: accueil
 </section>
 {% endif %}
 
+{%- comment -%} Vente en cours : rempli par site.js avec les réglages du dashboard de la boutique (/g/boutique). Vide = rien ne s'affiche. {%- endcomment %}
+<section class="vente" data-vente hidden></section>
+
 <section class="sommaire" id="travaux">
   <h2 class="titre-travaux">{{ acc.titre_travaux | default: "Travaux" }}</h2>
   {% include sommaire.html %}
