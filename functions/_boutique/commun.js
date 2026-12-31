@@ -131,10 +131,9 @@ export async function preparerBase(env, origine) {
 }
 
 // ─── Exemples de départ : un zine en exemplaires limités, un tirage, un preset. Créés une seule fois. ───
-// Le réglage « vente » est écrit dans le même lot que les produits : tant qu'il manque, la création n'est pas allée au bout.
-// « amorce » = heure de l'essai en cours. S'il a été coupé (visiteur parti trop tôt), un autre passage le reprend après une minute.
+// « amorce » = 'fait', écrit dans le même lot que les produits, ou l'heure de l'essai en cours. S'il a été coupé (visiteur parti trop tôt), un autre passage le reprend après une minute.
 async function amorcer(env, origine) {
-  const fini = await env.DB.prepare("SELECT 1 FROM boutique_reglages WHERE nom = 'vente' UNION ALL SELECT 1 FROM boutique_produits WHERE slug IN ('le-temps-de-souffler-un-peu', 'tirage-eclipse', 'preset-soleil-dur') LIMIT 1").first();
+  const fini = await env.DB.prepare("SELECT 1 FROM boutique_reglages WHERE nom = 'amorce' AND valeur = 'fait' UNION ALL SELECT 1 FROM boutique_produits WHERE slug IN ('le-temps-de-souffler-un-peu', 'tirage-eclipse', 'preset-soleil-dur') LIMIT 1").first();
   if (fini) return true;
   const pris = await env.DB.prepare(`INSERT INTO boutique_reglages (nom, valeur) VALUES ('amorce', ?1)
     ON CONFLICT(nom) DO UPDATE SET valeur = excluded.valeur WHERE CAST(valeur AS INTEGER) < ?2`).bind(String(Date.now()), Date.now() - 60000).run();
@@ -183,11 +182,12 @@ async function amorcer(env, origine) {
         produits.map((p, i) => [...p.slice(0, 5), JSON.stringify(p[5]), JSON.stringify(p[6]), ...p.slice(7), i, maintenant()])),
       inserer('boutique_variantes', 'id, produit, nom, prix, poids, stock, edition, ordre', variantes.map((v, i) => [aleatoire(10), ...v, i])),
       env.DB.prepare("INSERT OR IGNORE INTO boutique_reglages (nom, valeur) VALUES ('vente', ?)").bind(JSON.stringify(vente)),
+      env.DB.prepare("UPDATE boutique_reglages SET valeur = 'fait' WHERE nom = 'amorce'"),
     ]);
     return true;
   } catch (e) {
     // On réessaiera au prochain passage
-    await env.DB.prepare("DELETE FROM boutique_reglages WHERE nom = 'amorce'").run();
+    await env.DB.prepare("DELETE FROM boutique_reglages WHERE nom = 'amorce' AND valeur <> 'fait'").run();
     throw e;
   }
 }
