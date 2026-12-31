@@ -11,6 +11,7 @@
 //  L'habillage (menu, pied de page) vient de boutique-gabarit.html, généré avec le reste du site.
 // ─────────────────────────────────────────────────────────────
 import {
+  maxParCommande,
   VERSION_BOUTIQUE, TELECHARGEMENTS_MAX, Erreur, esc, prix, numero, json, corps, reponseErreur, preparerBase, lireReglages, venteEnCours, boutiqueOuverte,
   lireProduits, epuise, paysLivres, nomPays, chiffrer, cleStripe, modeDe, creerSession, creerCommande, commandeParJeton, articlesDe, payer, liberer,
   verifierPaiement, nettoyerAttentes, limiter,
@@ -36,7 +37,7 @@ export async function onRequest(ctx) {
     if (a === 'telecharger') return await telecharger(request, env, b, c);
     const r = await lireReglages(env);
     if (a === 'commande' && b) return await pageCommande(env, url, r, b);
-    if (a === 'conditions') return await gabarit(env, url, 'Conditions de vente', `<section class="page b-page"><h1 class="titre-page">Conditions de vente</h1><div class="b-conditions">${conditions(r.conditions)}</div></section>`);
+    if (a === 'conditions') return await gabarit(env, url, 'Conditions de vente', `<section class="page b-page">${RETOUR}<h1 class="titre-page">Conditions de vente</h1><div class="b-conditions">${conditions(r.conditions)}</div></section>`);
     if (!boutiqueOuverte(r)) return await gabarit(env, url, r.titre, vide('La boutique est fermée', 'Elle rouvrira pour la prochaine sortie.', '/', 'Voir mes travaux'));
     if (a === 'paiement-test' && b) return await pagePaiementTest(env, url, b);
     if (a === 'panier') return await pagePanier(env, url, r);
@@ -66,6 +67,7 @@ async function gabarit(env, url, titre, contenu, { status = 200, description = '
   if (prive) { h['referrer-policy'] = 'no-referrer'; }
   return new Response(html, { status, headers: h });
 }
+const RETOUR = '<a class="b-retour" href="/boutique"><span aria-hidden="true">←</span> Boutique</a>';
 const vide = (titre, texte, lien, bouton) => `<section class="page perdu"><h1 class="titre-page">${esc(titre)}</h1><p class="chapeau">${esc(texte)}</p><a class="lien" href="${lien}">${esc(bouton)}</a></section>`;
 const introuvable = (env, url) => gabarit(env, url, 'Article introuvable', vide('Article introuvable', 'Il n’est plus en vente, ou l’adresse a changé.', '/boutique', 'Retour à la boutique'), { status: 404 });
 
@@ -113,11 +115,12 @@ async function pageProduit(env, url, slug) {
   const premiere = p.variantes.find((v) => v.stock !== 0) || p.variantes[0];
   const fini = epuise(p);
   const choix = p.variantes.length > 1 ? `<fieldset class="b-choix"><legend>Format</legend>${p.variantes.map((v) => `
-      <label><input type="radio" name="variante" value="${v.id}" data-prix="${prix(v.prix)}" data-dispo="${esc(dispo(v))}"${v === premiere ? ' checked' : ''}${v.stock === 0 ? ' disabled' : ''}><span>${esc(v.nom)}</span></label>`).join('')}</fieldset>`
-    : `<input type="hidden" name="variante" value="${premiere.id}">`;
+      <label><input type="radio" name="variante" value="${v.id}" data-prix="${prix(v.prix)}" data-dispo="${esc(dispo(v))}" data-max="${maxParCommande(p, v)}"${v === premiere ? ' checked' : ''}${v.stock === 0 ? ' disabled' : ''}><span>${esc(v.nom)}</span></label>`).join('')}</fieldset>`
+    : `<input type="hidden" name="variante" value="${premiere.id}" data-max="${maxParCommande(p, premiere)}">`;
   const jsonld = { '@context': 'https://schema.org', '@type': 'Product', name: p.titre, description: p.texte.replace(/\*/g, ''), image: p.images.map((i) => `${url.origin}/boutique/m/${i.id}/grand`),
     offers: p.variantes.map((v) => ({ '@type': 'Offer', price: (v.prix / 100).toFixed(2), priceCurrency: 'CHF', availability: 'https://schema.org/' + (v.stock === 0 ? 'SoldOut' : 'InStock'), url: url.origin + '/boutique/' + p.slug })) };
   return gabarit(env, url, p.titre, `<article class="b-produit${p.images.length ? '' : ' sans-photo'}">
+    ${RETOUR}
     ${p.images.length ? `<div class="b-photos">${p.images.map((i, k) => `<figure class="planche b-photo${i.h > i.l ? ' haute' : ''}">${photo(i, `${p.titre}, image ${k + 1}`, '(max-width: 760px) 92vw, 56vw', k === 0)}</figure>`).join('')}</div>` : ''}
     <div class="b-infos"><div class="b-colle">
       <p class="b-type">${esc(TYPES[p.type] || '')}</p>
@@ -127,12 +130,14 @@ async function pageProduit(env, url, slug) {
       <form class="b-achat" data-achat>
         ${choix}
         <p class="b-dispo" data-dispo aria-live="polite">${dispo(premiere)}</p>
-        <button class="bouton-plein" type="submit"${fini ? ' disabled' : ''}>${fini ? 'Épuisé' : 'Ajouter au panier <span aria-hidden="true">→</span>'}</button>
+        <div class="b-ajout">
+        ${fini || p.type === 'numerique' ? '' : '<div class="b-qte" role="group" aria-label="Quantité"><button type="button" data-pas="-1" aria-label="Un de moins" disabled>−</button><span data-nombre aria-live="polite">1</span><button type="button" data-pas="1" aria-label="Un de plus">+</button></div>'}
+        <button class="bouton-plein" type="submit"${fini ? ' disabled' : ''}>${fini ? 'Épuisé' : 'Ajouter au panier <span aria-hidden="true">→</span>'}</button></div>
+        <p class="b-plein" data-plein role="status" hidden>Vous avez déjà le maximum dans votre panier.</p>
         <a class="lien b-vers-panier" href="/boutique/panier" hidden>Voir le panier</a>
       </form>
       ${p.details.length ? `<dl class="fiche">${p.details.map((d) => `<div><dt>${esc(d.nom)}</dt><dd>${esc(d.valeur)}</dd></div>`).join('')}</dl>` : ''}
       <p class="b-note">${p.type === 'numerique' ? 'Téléchargement immédiat après le paiement.' : 'Les frais de port s’affichent dans le panier, selon votre pays.'}</p>
-      <a class="lien" href="/boutique">Toute la boutique</a>
     </div></div></article>
     <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>`,
   { description: p.texte.replace(/\*/g, '').replace(/\s+/g, ' ').slice(0, 160), image: p.images[0] ? `/boutique/m/${p.images[0].id}/grand` : '' });
@@ -140,7 +145,7 @@ async function pageProduit(env, url, slug) {
 
 async function pagePanier(env, url, r) {
   const mode = modeDe(await cleStripe(env));
-  return gabarit(env, url, 'Panier', `<section class="page b-page" data-panier>
+  return gabarit(env, url, 'Panier', `<section class="page b-page" data-panier>${RETOUR}
     <h1 class="titre-page">Panier</h1>
     ${mode === 'reel' ? '' : `<p class="b-essai">Boutique en test : aucun vrai paiement, rien ne sera envoyé.${mode === 'test' ? ' Carte de test : 4242 4242 4242 4242, une date future et trois chiffres au choix.' : ''}</p>`}
     <div data-contenu class="b-panier"><p class="chapeau">Un instant…</p></div>

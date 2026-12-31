@@ -9,7 +9,7 @@
   const total = p => Object.values(p).reduce((s, n) => s + n, 0);
   const compter = () => {
     const n = total(lire()), texte = n ? `Panier (${n})` : 'Panier';
-    $$('[data-panier-lien]').forEach(a => { const r = $$('.roule > span', a); r.length ? r.forEach(x => { x.textContent = texte; }) : a.textContent = texte; });
+    $$('[data-panier-lien]').forEach(a => { const r = $$('.roule > span', a); (r.length ? r : $$('span', a)).forEach(x => { x.textContent = texte; }); });
   };
   const ecrire = p => { try { localStorage.setItem('ka_panier', JSON.stringify(p)); } catch (_) {} compter(); };
   const poster = async (action, donnees) => {
@@ -25,22 +25,43 @@
   // ---------- Un produit ----------
   const achat = $('[data-achat]');
   if (achat) {
-    const bouton = $('button', achat), voir = $('.b-vers-panier', achat), dispo = $('p[data-dispo]', achat);
+    const bouton = $('[type=submit]', achat), voir = $('.b-vers-panier', achat), dispo = $('p[data-dispo]', achat);
+    const nombre = $('[data-nombre]', achat), plein = $('[data-plein]', achat);
+    let n = 1, retour;
+    const choisi = () => $('input[name=variante]:checked', achat) || $('input[name=variante]', achat);
+    // On ne peut pas demander plus que le stock, en comptant ce qui est déjà dans le panier
+    const reste = () => Number(choisi().dataset.max) - (lire()[choisi().value] || 0);
+    const regler = q => {
+      const r = reste();
+      n = Math.max(1, Math.min(q, r));
+      if (r > 0) plein.hidden = true;
+      if (!nombre) return;
+      nombre.textContent = n;
+      $('[data-pas="-1"]', achat).disabled = n <= 1;
+      $('[data-pas="1"]', achat).disabled = n >= r;
+    };
     achat.addEventListener('change', e => {
       const v = e.target;
       $('[data-prix]:not(input)').textContent = v.dataset.prix;
       dispo.textContent = v.dataset.dispo;
+      plein.hidden = true;
+      regler(n);
     });
-    let retour;
+    achat.addEventListener('click', e => { const b = e.target.closest('[data-pas]'); if (b) regler(n + Number(b.dataset.pas)); });
     const depart = bouton.innerHTML;
     achat.addEventListener('submit', e => {
       e.preventDefault();
-      const id = new FormData(achat).get('variante'), p = lire();
-      p[id] = Math.min(20, (p[id] || 0) + 1);
+      voir.hidden = false;
+      if (reste() < 1) { plein.hidden = false; return; }
+      const id = choisi().value, p = lire();
+      p[id] = (p[id] || 0) + n;
       ecrire(p);
-      bouton.textContent = 'Ajouté'; voir.hidden = false;
+      bouton.textContent = n > 1 ? `${n} ajoutés` : 'Ajouté';
+      regler(1);
       clearTimeout(retour); retour = setTimeout(() => { bouton.innerHTML = depart; }, 1600);
     });
+    regler(1);
+    addEventListener('pageshow', () => regler(n));
   }
 
   // ---------- Panier ----------
