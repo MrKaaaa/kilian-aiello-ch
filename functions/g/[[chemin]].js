@@ -296,8 +296,9 @@ function page(titre, contenu, script, status = 200, attrs = '') {
 <meta property="og:title" content="Vos photos · Kilian Aiello">
 <meta property="og:description" content="Galerie privée">
 <meta property="og:image" content="/assets/logo/partage.jpg">
-<link rel="icon" href="/favicon-32.png" sizes="32x32">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/assets/galerie/icone-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/assets/galerie/icone-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/assets/galerie/icone-telephone.png">
 <link rel="preload" href="/assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/galerie/galerie.css?v=${VERSION_FRONT}">
 </head><body ${attrs}>${contenu}${script}</body></html>`;
