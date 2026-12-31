@@ -100,7 +100,7 @@ content:
           - name: client
             label: Client
             type: string
-            description: Facultatif.
+            description: "Facultatif. Écris le même nom sur plusieurs projets : ils se renvoient les uns aux autres en bas de page (« Avec Ymyk »)."
           - name: role
             label: Mon rôle
             type: string
@@ -421,6 +421,7 @@ content:
       - { name: bouton_categorie, label: Lien de contact sous le texte d'une catégorie, type: string, description: "Mène à la page Contact, avec le message prérempli (« Bonjour, je vous contacte pour un projet Mariage »)." }
       - { name: fin_serie, label: Mot à la fin d'un projet, type: string }
       - { name: serie_suivante, label: Lien vers le projet suivant, type: string }
+      - { name: meme_client, label: Mot avant le nom du client (autres projets du même client), type: string, description: "Ex. : « Avec » donne « Avec Ymyk » en bas de ses projets." }
 
   - name: publication
     label: "🚦 Mise en ligne"

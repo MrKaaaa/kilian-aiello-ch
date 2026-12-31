@@ -91,7 +91,7 @@ C'est tout. Toutes les images du dossier apparaissent automatiquement dans la pa
 | `couverture` | non | `03.jpg` | Image de la vignette sur l'accueil (sinon la première) |
 | `video` | non | `https://vimeo.com/123456` | Lien YouTube ou Vimeo, la vidéo s'affiche en grand |
 | `videos` | non | voir plus bas | Plusieurs vidéos dans un même projet |
-| `client` | non | `Nina` | Affiché sous le titre |
+| `client` | non | `Nina` | Affiché sous le titre. Le même nom sur plusieurs projets les relie en bas de page (« Avec Nina ») |
 | `role` | non | `Cadrage et montage` | Affiché sous le titre |
 | `texte` | non | `"#ffffff"` | Couleur du texte si tu choisis un fond foncé (noir par défaut avec `fond`) |
 | `montrer_couverture` | non | `true` | Remontre l'image de couverture dans la galerie (masquée par défaut, elle est déjà en haut) |

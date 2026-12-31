@@ -266,6 +266,17 @@ html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
 .lecteur.lance { cursor: auto; }
 .lecteur.lance .lecteur-bouton, .lecteur.lance .lecteur-affiche { opacity: 0; pointer-events: none; }
 
+/* ---------- « Avec [client] » : les autres projets faits pour le même client ---------- */
+.meme-client { padding: 9vh var(--marge) 2vh; }
+.meme-client h2 { font-weight: 750; font-size: clamp(28px, 3vw, 46px); line-height: 1.02; letter-spacing: -.035em; text-transform: uppercase; margin-bottom: 26px; overflow-wrap: anywhere; }
+.meme-client ul { list-style: none; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px 2vw; }
+.meme-client li { max-width: 100%; }
+.mc-projet { display: grid; justify-items: start; }
+.mc-vignette { width: auto; height: auto; max-width: min(100%, 30vw); max-height: min(38vh, 340px); margin-bottom: 12px; transition: transform .8s var(--doux); }
+.mc-projet strong { font-weight: 700; font-size: 18px; line-height: 1.2; letter-spacing: -.015em; }
+.mc-projet span { font-weight: 500; font-size: var(--petit); color: var(--gris); }
+@media (hover: hover) { .mc-projet:hover .mc-vignette { transform: scale(1.02); } }
+
 /* ---------- Fin de série ---------- */
 .fin { min-height: 92vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 80px var(--marge); text-align: center; }
 .fin-mot { font-weight: 750; font-size: 19px; }
@@ -526,6 +537,9 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .insta-bloc { grid-template-columns: 1fr; gap: 12px; }
   .insta-photos { grid-column: 1; grid-row: auto; width: 100%; }
   .champs { grid-template-columns: 1fr; }
+  .meme-client ul { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 28px 12px; }
+  .mc-vignette { width: 100%; max-width: 100%; max-height: none; margin-bottom: 8px; }
+  .mc-projet strong { font-size: 16px; }
   .fin { min-height: 70vh; }
   .fin-vignette { max-width: 58vw; }
   .pied { padding-bottom: 80px; display: grid; grid-template-columns: 1fr auto; row-gap: 10px; }

@@ -81,8 +81,34 @@ classe_body: page-projet
 
   {% include projets-visibles.html %}{% assign tous = projets_visibles %}
   {% for p in tous %}{% if p.url == page.url %}{% assign i = forloop.index0 %}{% endif %}{% endfor %}
-  {% assign i_suiv = i | plus: 1 %}{% if i_suiv >= tous.size %}{% assign i_suiv = 0 %}{% endif %}
-  {% assign suivant = tous[i_suiv] %}
+  {%- comment -%} Autres projets visibles du même client (champ « Client » du CMS ; majuscules et espaces ignorés). {%- endcomment -%}
+  {% assign cle_client = page.client | slugify %}{% assign meme_client = "" | split: "" %}
+  {% if cle_client and cle_client != "" %}{% for p in tous %}{% assign cle_p = p.client | slugify %}{% if cle_p == cle_client and p.url != page.url %}{% assign meme_client = meme_client | push: p %}{% endif %}{% endfor %}{% endif %}
+  {% if meme_client.size > 0 %}
+  <section class="meme-client" aria-labelledby="meme-client-titre">
+    <h2 id="meme-client-titre">{{ site.data.textes.meme_client | default: "Avec" }} {{ page.client | strip | escape }}</h2>
+    <ul>
+      {% for p in meme_client %}{% include photos-projet.html projet=p %}{% assign cat_p = p.categorie | default: "photo" | downcase | replace: "é", "e" %}
+      <li><a class="mc-projet" href="{{ p.url | replace: 'index.html', '' | relative_url }}">
+        {% if couv %}{% include img-leger.html src=couv sizes="(max-width: 760px) 50vw, 30vw" %}<img class="mc-vignette" src="{{ couv | relative_url }}"{{ srcset_attr }} alt="" loading="lazy">{% endif %}
+        <strong>{{ p.title }}</strong>
+        <span>{% if cat_p == "video" %}Vidéo{% else %}Photo{% endif %}{% if p.date %}, {{ p.date | date: "%Y" }}{% endif %}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {%- comment -%} Série suivante : la première après celle-ci qui n'est pas déjà montrée juste au-dessus. {%- endcomment -%}
+  {% assign suivant = nil %}{% assign repli = nil %}
+  {% for k in (1..tous.size) %}
+    {% if i %}{% assign j = i | plus: k %}{% else %}{% assign j = k | minus: 1 %}{% endif %}{% assign j = j | modulo: tous.size %}{% assign p = tous[j] %}
+    {% if p.url == page.url %}{% continue %}{% endif %}
+    {% unless repli %}{% assign repli = p %}{% endunless %}
+    {% assign cle_p = p.client | slugify %}
+    {% if cle_client and cle_client != "" and cle_p == cle_client %}{% continue %}{% endif %}
+    {% assign suivant = p %}{% break %}
+  {% endfor %}
+  {% unless suivant %}{% assign suivant = repli %}{% endunless %}
   <footer class="fin">
     <p class="fin-mot">{{ site.data.textes.fin_serie | default: "Fin." }}</p>
     {% if suivant and suivant.url != page.url %}

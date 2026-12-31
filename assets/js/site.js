@@ -65,7 +65,7 @@
 
   // ---------- Apparitions au défilement ----------
   const aVoir = $$('.planche');
-  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .etape, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .fin > *').forEach(el => {
+  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .etape, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .meme-client h2, .meme-client li, .fin > *').forEach(el => {
     el.classList.add('apparait');
     const freres = [...el.parentElement.children];
     el.style.setProperty('--i', Math.min(freres.indexOf(el), 8));
@@ -135,9 +135,9 @@
   if (!calme) {
     addEventListener('click', e => {
       if (!effets) return;
-      const a = e.target.closest('.serie a, .fin-suivant');
+      const a = e.target.closest('.serie a, .fin-suivant, .mc-projet');
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-      let img = $('.serie-vignette, .fin-vignette', a);
+      let img = $('.serie-vignette, .fin-vignette, .mc-vignette', a);
       const li = a.closest('.serie');
       if (li && li.closest('.au-defilement')) img = $(`.apercu-item[data-n="${li.dataset.n}"] img`);
       if (!img || !img.complete) return;
@@ -487,7 +487,7 @@
   const feuil = $('.feuilleter');
   if (feuil && imgsSerie.length) {
     const figs = imgsSerie.map(img => img.closest('.photo'));
-    const num = $('.f-num', feuil), prec = $('.f-prec', feuil), suiv = $('.f-suiv', feuil), fin = $('.fin');
+    const num = $('.f-num', feuil), prec = $('.f-prec', feuil), suiv = $('.f-suiv', feuil), fin = $('.meme-client, .fin');
     let actuelle = 0;
     const centre = f => { const r = f.getBoundingClientRect(); return r.top + r.height / 2; };
     const maj = () => {
