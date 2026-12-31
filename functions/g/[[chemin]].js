@@ -27,6 +27,8 @@ const LIMITE_STOCKAGE_GO = 9.5;
 // Après la livraison, le lien reste ouvert ce nombre de jours, puis la galerie et ses fichiers sont supprimés.
 // Durée du lien après la livraison : réglée par galerie (0 = pas de suppression automatique)
 const joursValides = (n) => Math.max(0, Math.min(3650, parseInt(n, 10) || 0));
+const PROJET_PAGES = 'kilian-aiello-beta.pages.dev';
+const ADRESSE_GALERIES = 'https://galerie.kilian-aiello.ch';
 const CONTACT = 'contact@kilian-aiello.ch';
 const STATUTS = new Set(['', 'oui', 'peut', 'non']);
 // Web3Forms (même clé que le formulaire de contact, _data/fixe.yml) pour prévenir Kilian
@@ -41,6 +43,10 @@ export async function onRequest(ctx) {
   const { request, env } = ctx;
   const url = new URL(request.url);
   const chemin = url.pathname.replace(/^\/g\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  // Les galeries ne s'ouvrent que par le vrai domaine. Cloudflare garde chaque ancienne version du site à une adresse
+  // « xxxx.kilian-aiello-beta.pages.dev » : elle ne doit jamais donner accès aux galeries (ni toucher à la base).
+  if (url.hostname === PROJET_PAGES) return Response.redirect(ADRESSE_GALERIES + url.pathname + url.search, 302);
+  if (url.hostname.endsWith('.pages.dev')) return new Response('Introuvable', { status: 404 });
   try {
     if (!env.DB || !env.GALERIES || !env.ADMIN_MOT_DE_PASSE) {
       if (chemin[0] === 'api' || chemin[0] === 'm') throw new Erreur(503, 'Les galeries ne sont pas encore configurées (voir GALERIES-CLIENTS.md).');
@@ -64,11 +70,25 @@ export async function onRequest(ctx) {
 }
 
 // ─── Base de données (créée automatiquement au premier passage) ───
+// La table s'appelait « galeries ». Sous son nouveau nom, les anciennes versions du site encore en ligne chez Cloudflare
+// ne trouvent plus aucune galerie. Conséquence : ne pas revenir à une version d'avant ce changement (rollback) sans
+// remettre l'ancien nom (ALTER TABLE galeries_clients RENAME TO galeries), sinon la liste paraît vide.
+async function renommerTable(env) {
+  const existe = async (nom) => !!(await env.DB.prepare("SELECT 1 AS oui FROM sqlite_master WHERE type = 'table' AND name = ?").bind(nom).first());
+  if (await existe('galeries_clients') || !(await existe('galeries'))) return;
+  try {
+    await env.DB.prepare('ALTER TABLE galeries RENAME TO galeries_clients').run();
+  } catch (e) {
+    // Deux visites en même temps : l'autre l'a peut-être déjà fait. Sinon on s'arrête, sans créer de table vide.
+    if (!(await existe('galeries_clients'))) throw e;
+  }
+}
 let basePrete = false;
 async function preparerBase(env) {
   if (basePrete) return;
+  await renommerTable(env);
   await env.DB.batch([
-    `CREATE TABLE IF NOT EXISTS galeries (
+    `CREATE TABLE IF NOT EXISTS galeries_clients (
       id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL, titre TEXT NOT NULL, client TEXT DEFAULT '',
       message TEXT DEFAULT '', date_shooting TEXT DEFAULT '',
       mdp_hash TEXT DEFAULT '', mdp_sel TEXT DEFAULT '', expire_le TEXT DEFAULT '',
@@ -96,15 +116,15 @@ async function preparerBase(env) {
   // Ajouts après la première version (ignorés si la colonne existe déjà)
   for (const sql of [
     'ALTER TABLE versions ADD COLUMN terminee INTEGER DEFAULT 0',
-    "ALTER TABLE galeries ADD COLUMN livree_le TEXT DEFAULT ''",
+    "ALTER TABLE galeries_clients ADD COLUMN livree_le TEXT DEFAULT ''",
     'ALTER TABLE fichiers ADD COLUMN livre INTEGER DEFAULT 0',
-    'ALTER TABLE galeries ADD COLUMN purgee INTEGER DEFAULT 0',
+    'ALTER TABLE galeries_clients ADD COLUMN purgee INTEGER DEFAULT 0',
     "ALTER TABLE versions ADD COLUMN partie TEXT DEFAULT ''",
     'ALTER TABLE versions ADD COLUMN numero INTEGER DEFAULT 0',
     "ALTER TABLE fichiers ADD COLUMN telecharge_le TEXT DEFAULT ''",
-    "ALTER TABLE galeries ADD COLUMN telecharge_premier TEXT DEFAULT ''",
-    'ALTER TABLE galeries ADD COLUMN jours_apres_livraison INTEGER DEFAULT 0',
-    "ALTER TABLE galeries ADD COLUMN telecharge_dernier TEXT DEFAULT ''",
+    "ALTER TABLE galeries_clients ADD COLUMN telecharge_premier TEXT DEFAULT ''",
+    'ALTER TABLE galeries_clients ADD COLUMN jours_apres_livraison INTEGER DEFAULT 0',
+    "ALTER TABLE galeries_clients ADD COLUMN telecharge_dernier TEXT DEFAULT ''",
     'ALTER TABLE fichiers ADD COLUMN taille_lecture INTEGER DEFAULT 0',
   ]) {
     try { await env.DB.prepare(sql).run(); } catch { /* colonne déjà là */ }
@@ -298,11 +318,11 @@ function pageAdmin() {
 
 // ─── Lecture des galeries ───
 async function galerieParSlug(env, slug) {
-  return env.DB.prepare('SELECT * FROM galeries WHERE slug = ?').bind(String(slug).toLowerCase()).first();
+  return env.DB.prepare('SELECT * FROM galeries_clients WHERE slug = ?').bind(String(slug).toLowerCase()).first();
 }
 
 async function galerieParId(env, id) {
-  const g = await env.DB.prepare('SELECT * FROM galeries WHERE id = ?').bind(id).first();
+  const g = await env.DB.prepare('SELECT * FROM galeries_clients WHERE id = ?').bind(id).first();
   if (!g) throw new Erreur(404, 'Galerie introuvable');
   return g;
 }
@@ -353,7 +373,7 @@ async function apiClient(request, env, chemin, ctx) {
   if (!action && methode === 'GET' && g.livree_le) {
     // Projet livré : uniquement les fichiers que Kilian a livrés, téléchargeables en pleine qualité
     const fichiers = await env.DB.prepare('SELECT * FROM fichiers WHERE galerie = ? AND pret = 1 AND livre = 1').bind(g.id).all();
-    if (!(await estAdmin(request, env))) await env.DB.prepare('UPDATE galeries SET vue_le = ? WHERE id = ?').bind(maintenant(), g.id).run();
+    if (!(await estAdmin(request, env))) await env.DB.prepare('UPDATE galeries_clients SET vue_le = ? WHERE id = ?').bind(maintenant(), g.id).run();
     return json({
       galerie: {
         id: g.id, slug: g.slug, titre: g.titre, client: g.client, message: g.message, date_shooting: g.date_shooting,
@@ -371,7 +391,7 @@ async function apiClient(request, env, chemin, ctx) {
       env.DB.prepare('SELECT c.fichier, c.statut, c.commentaire FROM choix c JOIN fichiers f ON f.id = c.fichier JOIN versions v ON v.id = f.version WHERE c.galerie = ? AND v.visible = 1').bind(g.id).all(),
     ]);
     if (!(await estAdmin(request, env))) {
-      await env.DB.prepare('UPDATE galeries SET vue_le = ? WHERE id = ?').bind(maintenant(), g.id).run();
+      await env.DB.prepare('UPDATE galeries_clients SET vue_le = ? WHERE id = ?').bind(maintenant(), g.id).run();
     }
     return json({
       galerie: {
@@ -428,7 +448,7 @@ async function media(request, env, chemin, url, ctx) {
   if (!gid || !fid || !['mini', 'apercu', 'video', 'original'].includes(variante)) throw new Erreur(404, 'Introuvable');
   const admin = await estAdmin(request, env);
   const f = await env.DB.prepare(`SELECT f.*, g.livree_le, g.expire_le, g.mdp_sel, v.visible AS version_visible
-    FROM fichiers f JOIN galeries g ON g.id = f.galerie JOIN versions v ON v.id = f.version WHERE f.id = ? AND f.galerie = ?`).bind(fid, gid).first();
+    FROM fichiers f JOIN galeries_clients g ON g.id = f.galerie JOIN versions v ON v.id = f.version WHERE f.id = ? AND f.galerie = ?`).bind(fid, gid).first();
   if (!admin) {
     if (!f || !(await jetonValide(env, sujetMedia(gid, f.mdp_sel), url.searchParams.get('t')))) throw new Erreur(403, 'Lien expiré, rechargez la page.');
     // Mêmes règles que la page du client : galerie ouverte, version visible, et après la livraison seulement les fichiers livrés
@@ -455,7 +475,7 @@ async function media(request, env, chemin, url, ctx) {
       const le = maintenant();
       ctx.waitUntil(env.DB.batch([
         env.DB.prepare("UPDATE fichiers SET telecharge_le = ? WHERE id = ? AND COALESCE(telecharge_le, '') = ''").bind(le, fid),
-        env.DB.prepare("UPDATE galeries SET telecharge_dernier = ?, telecharge_premier = CASE WHEN COALESCE(telecharge_premier, '') = '' THEN ? ELSE telecharge_premier END WHERE id = ?").bind(le, le, gid),
+        env.DB.prepare("UPDATE galeries_clients SET telecharge_dernier = ?, telecharge_premier = CASE WHEN COALESCE(telecharge_premier, '') = '' THEN ? ELSE telecharge_premier END WHERE id = ?").bind(le, le, gid),
       ]).catch(() => {}));
     }
   }
@@ -526,7 +546,7 @@ async function apiAdmin(request, env, chemin, url) {
       (SELECT COUNT(*) FROM fichiers f WHERE f.galerie = g.id AND f.livre = 1 AND f.pret = 1) AS nb_livres,
       (SELECT COUNT(*) FROM fichiers f WHERE f.galerie = g.id AND f.livre = 1 AND f.pret = 1 AND COALESCE(f.telecharge_le, '') <> '') AS nb_telecharges,
       (SELECT f.id FROM fichiers f WHERE f.galerie = g.id AND f.pret = 1 ORDER BY f.nom LIMIT 1) AS premier
-      FROM galeries g ORDER BY g.cree_le DESC`).all();
+      FROM galeries_clients g ORDER BY g.cree_le DESC`).all();
     const galeries = await Promise.all(r.results.map(async (g) => ({
       ...sansSecret(g), jeton: await jetonMedia(env, g),
     })));
@@ -541,7 +561,7 @@ async function apiAdmin(request, env, chemin, url) {
     const slug = await slugLibre(env, (slugifier(x.slug || titre) || 'galerie') + '-' + aleatoire(6));
     const le = maintenant();
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO galeries (id, slug, titre, client, jours_apres_livraison, filigrane, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, 0, ?, ?)').bind(id, slug, titre, texte(x.client, 120), joursValides(x.jours_apres_livraison), le, le),
+      env.DB.prepare('INSERT INTO galeries_clients (id, slug, titre, client, jours_apres_livraison, filigrane, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, 0, ?, ?)').bind(id, slug, titre, texte(x.client, 120), joursValides(x.jours_apres_livraison), le, le),
       env.DB.prepare('INSERT INTO versions (id, galerie, nom, ordre, numero, cree_le) VALUES (?, ?, ?, 1, 1, ?)').bind(aleatoire(12), id, 'Version 1', le),
     ]);
     return json({ id, slug });
@@ -593,7 +613,7 @@ async function apiAdmin(request, env, chemin, url) {
       }
       champs.maj_le = maintenant();
       const cles = Object.keys(champs);
-      await env.DB.prepare(`UPDATE galeries SET ${cles.map((k) => k + ' = ?').join(', ')} WHERE id = ?`)
+      await env.DB.prepare(`UPDATE galeries_clients SET ${cles.map((k) => k + ' = ?').join(', ')} WHERE id = ?`)
         .bind(...cles.map((k) => champs[k]), g.id).run();
       return json({ galerie: sansSecret(await galerieParId(env, g.id)) });
     }
@@ -603,7 +623,7 @@ async function apiAdmin(request, env, chemin, url) {
         env.DB.prepare('DELETE FROM choix WHERE galerie = ?').bind(g.id),
         env.DB.prepare('DELETE FROM fichiers WHERE galerie = ?').bind(g.id),
         env.DB.prepare('DELETE FROM versions WHERE galerie = ?').bind(g.id),
-        env.DB.prepare('DELETE FROM galeries WHERE id = ?').bind(g.id),
+        env.DB.prepare('DELETE FROM galeries_clients WHERE id = ?').bind(g.id),
       ]);
       return json({ ok: true });
     }
@@ -619,13 +639,13 @@ async function apiAdmin(request, env, chemin, url) {
       reqs.push(env.DB.prepare('UPDATE versions SET terminee = 1 WHERE galerie = ?').bind(g.id));
       const jours = joursValides(g.jours_apres_livraison);
       const fin = jours ? new Date(Date.now() + jours * 86400000).toISOString().slice(0, 10) : g.expire_le || '';
-      reqs.push(env.DB.prepare('UPDATE galeries SET livree_le = ?, maj_le = ?, expire_le = ? WHERE id = ?').bind(maintenant(), maintenant(), fin, g.id));
+      reqs.push(env.DB.prepare('UPDATE galeries_clients SET livree_le = ?, maj_le = ?, expire_le = ? WHERE id = ?').bind(maintenant(), maintenant(), fin, g.id));
       await env.DB.batch(reqs);
       return json({ ok: true });
     }
     if (c === 'rouvrir' && m === 'POST') {
       // la date de fin posée par la livraison tombe ; une date choisie à la main (sans durée auto) reste
-      await env.DB.prepare(`UPDATE galeries SET livree_le = '', ${joursValides(g.jours_apres_livraison) ? "expire_le = ''," : ''} maj_le = ? WHERE id = ?`).bind(maintenant(), g.id).run();
+      await env.DB.prepare(`UPDATE galeries_clients SET livree_le = '', ${joursValides(g.jours_apres_livraison) ? "expire_le = ''," : ''} maj_le = ? WHERE id = ?`).bind(maintenant(), g.id).run();
       return json({ ok: true });
     }
     if (c === 'versions' && m === 'POST') {
@@ -801,13 +821,13 @@ async function supprimerObjets(env, liste) {
 // Supprime les fichiers des galeries expirées (la galerie reste pour afficher « expirée » au client)
 async function purgerExpirees(env) {
   const aujourdhui = maintenant().slice(0, 10);
-  const r = await env.DB.prepare("SELECT id FROM galeries WHERE expire_le <> '' AND expire_le < ? AND COALESCE(purgee, 0) = 0 LIMIT 3").bind(aujourdhui).all();
+  const r = await env.DB.prepare("SELECT id FROM galeries_clients WHERE expire_le <> '' AND expire_le < ? AND COALESCE(purgee, 0) = 0 LIMIT 3").bind(aujourdhui).all();
   for (const { id } of r.results) {
     await viderStockage(env, `g/${id}/`);
     await env.DB.batch([
       env.DB.prepare('DELETE FROM choix WHERE galerie = ?').bind(id),
       env.DB.prepare('DELETE FROM fichiers WHERE galerie = ?').bind(id),
-      env.DB.prepare('UPDATE galeries SET purgee = 1 WHERE id = ?').bind(id),
+      env.DB.prepare('UPDATE galeries_clients SET purgee = 1 WHERE id = ?').bind(id),
     ]);
   }
 }
