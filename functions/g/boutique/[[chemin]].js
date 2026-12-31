@@ -22,7 +22,9 @@ export async function onRequest(ctx) {
     if (chemin[0] !== 'api') return page();
     await preparerGaleries(env);
     if (!(await estAdmin(request, env))) throw new Erreur(401, 'Connexion nécessaire');
-    await preparerBase(env, url.origin);
+    const base = preparerBase(env, url.origin);
+    ctx.waitUntil(base.catch(() => {})); // va au bout même si le visiteur quitte la page
+    await base;
     return await api(request, env, chemin.slice(1), url);
   } catch (e) { return reponseErreur(e); }
 }
