@@ -30,6 +30,7 @@ Tant que ces réglages manquent, `/g/admin` affiche « Pas encore configuré ».
 2. **Glissez les photos et vidéos** dans le cadre. Le navigateur fabrique lui-même les aperçus (2048 px) et les vignettes : le client ne voit jamais la pleine qualité tant que vous ne l'autorisez pas.
    - Photos : JPEG conseillés.
    - Vidéos : MP4 (H.264), 1080p de préférence pour que ça se lise partout. Les gros fichiers sont envoyés en morceaux.
+   - **Version légère d'une vidéo** : bouton cadenas sur la vignette. Ajoutez un export réduit (720p, avec filigrane si vous voulez) : le client regarde celui-là, et l'original reste bloqué jusqu'à la livraison. Sans version légère, la vignette affiche « ⚠ Original » : le client regarde alors le fichier original.
    - « Garder la pleine qualité » : décochez si vous livrerez par SwissTransfer (envoi plus rapide, moins de stockage).
    - ★ sur une vignette = photo de couverture.
 3. **Réglages** : lien personnalisé, mot de passe (facultatif), date d'expiration, nombre de photos à choisir (ex. 60), commentaires, filigrane (désactivé par défaut, à cocher si besoin).
@@ -50,6 +51,8 @@ Tant que ces réglages manquent, `/g/admin` affiche « Pas encore configuré ».
 
 - Les fichiers ne sont pas publics : sans le lien (et le mot de passe), impossible de les voir. Les adresses des images expirent.
 - Le client ne voit que des aperçus réduits, la pleine qualité reste fermée jusqu'à la livraison, et seulement pour les fichiers livrés.
+- Pour les vidéos, l'original n'est vraiment bloqué que si une version légère a été ajoutée.
+- Cacher une version, faire expirer une galerie ou changer son mot de passe coupe aussitôt l'accès aux images, même avec une ancienne adresse.
 - Clic droit, glisser-déposer, enregistrer (⌘S) et imprimer sont bloqués.
 - **Captures d'écran** : aucun site ne peut les empêcher (même Snapchat ne fait que prévenir). La vraie protection, ce sont les aperçus réduits + le **filigrane** (texte répété sur les photos, réglable).
 
@@ -57,6 +60,6 @@ Tant que ces réglages manquent, `/g/admin` affiche « Pas encore configuré ».
 
 - Serveur : `functions/g/[[chemin]].js` (Cloudflare Pages Functions, gratuit jusqu'à 100 000 requêtes par jour).
 - Interface : `assets/galerie/` (`client.js`, `admin.js`, `galerie.css`).
-- Fichiers dans R2 : `g/<galerie>/<fichier>/mini|apercu|original`.
+- Fichiers dans R2 : `g/<galerie>/<fichier>/mini|apercu|original|lecture` (lecture = version légère d'une vidéo).
 - Variables facultatives : `SECRET` (clé de signature, sinon dérivée du mot de passe admin ; changer le mot de passe admin déconnecte tout le monde), `WEB3FORMS_CLE`.
 - Les galeries vivent sur le projet Cloudflare (aujourd'hui l'adresse beta). Si un jour le site public passe aussi sur Cloudflare Pages, les liens deviennent `kilian-aiello.ch/g/...` sans rien changer d'autre.

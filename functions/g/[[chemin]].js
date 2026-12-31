@@ -5,7 +5,7 @@
 //    /g/admin                      → outil admin (caché, protégé par mot de passe)
 //    /g/<lien>                     → galerie d'un client
 //    /g/api/...                    → données (JSON)
-//    /g/m/<galerie>/<fichier>/<v>  → photos et vidéos (jamais publiques)
+//    /g/m/<galerie>/<fichier>/<v>  → photos et vidéos (jamais publiques, droits vérifiés à chaque fichier)
 //
 //  Les photos ne sont PAS sur GitHub : elles vivent dans un stockage privé
 //  Cloudflare R2 (binding « GALERIES »), les infos dans une base D1 (binding « DB »).
@@ -13,13 +13,14 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '21';
+const VERSION_FRONT = '22';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets']);
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
 const DUREE_SESSION_ADMIN = 30 * 86400;
 const ESSAIS_MAX = 8; // mauvais mots de passe tolérés…
 const ESSAIS_FENETRE = 15 * 60; // …par quart d'heure et par adresse IP
+const ESSAIS_MAX_TOTAL = 300; // …et toutes adresses confondues, pour une même galerie (ou l'admin)
 // Garde-fou : on refuse tout nouvel envoi au-delà de cette taille, pour rester dans les 10 Go gratuits de R2.
 // Modifiable avec la variable LIMITE_STOCKAGE_GO (par ex. 9.5).
 const LIMITE_STOCKAGE_GO = 9.5;
@@ -104,6 +105,7 @@ async function preparerBase(env) {
     "ALTER TABLE galeries ADD COLUMN telecharge_premier TEXT DEFAULT ''",
     'ALTER TABLE galeries ADD COLUMN jours_apres_livraison INTEGER DEFAULT 0',
     "ALTER TABLE galeries ADD COLUMN telecharge_dernier TEXT DEFAULT ''",
+    'ALTER TABLE fichiers ADD COLUMN taille_lecture INTEGER DEFAULT 0',
   ]) {
     try { await env.DB.prepare(sql).run(); } catch { /* colonne déjà là */ }
   }
@@ -171,9 +173,11 @@ async function jetonValide(env, sujet, valeur) {
 }
 
 // Les liens d'images changent toutes les heures (même lien pendant 1 h → le navigateur garde son cache).
-async function jetonMedia(env, galerieId) {
+// Changer le mot de passe d'une galerie annule les liens d'images déjà donnés.
+const sujetMedia = (galerieId, sel) => 'm:' + galerieId + ':' + (sel || '');
+async function jetonMedia(env, g) {
   const exp = (Math.floor(sec() / 3600) + 1) * 3600 + DUREE_JETON_MEDIA;
-  return exp + '.' + (await signer(env, 'm:' + galerieId + ':' + exp));
+  return exp + '.' + (await signer(env, sujetMedia(g.id, g.mdp_sel) + ':' + exp));
 }
 
 function cookies(request) {
@@ -208,23 +212,42 @@ function slugifier(s) {
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
 }
 
-// Limite les mots de passe essayés au hasard
-async function verifierEssais(env, request, cible) {
-  const cle = cible + ':' + (request.headers.get('cf-connecting-ip') || 'local');
-  const row = await env.DB.prepare('SELECT n, depuis FROM essais WHERE cle = ?').bind(cle).first();
-  if (row && row.depuis > sec() - ESSAIS_FENETRE && row.n >= ESSAIS_MAX) {
-    throw new Erreur(429, 'Trop d’essais. Réessayez dans un quart d’heure.');
+// En IPv6, une même connexion dispose d'une plage entière (/64) : on compte par plage
+function reseau(ip) {
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [avant, apres] = ip.split('::');
+  const g = avant ? avant.split(':') : [];
+  if (apres !== undefined) {
+    const fin = apres ? apres.split(':').length : 0;
+    while (g.length < 8 - fin) g.push('0');
   }
+  return g.slice(0, 4).map((x) => x.toLowerCase().replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+
+// Limite les mots de passe essayés au hasard. L'essai est compté AVANT de vérifier le mot de passe,
+// en une seule opération : des essais envoyés tous en même temps sont comptés aussi.
+async function verifierEssais(env, request, cible) {
+  const cleIp = cible + ':' + reseau(request.headers.get('cf-connecting-ip') || 'local');
+  const cleTotal = cible + ':total';
+  const debut = sec() - ESSAIS_FENETRE;
+  const refus = () => { throw new Erreur(429, 'Trop d’essais. Réessayez dans un quart d’heure.'); };
+  const bloque = await env.DB.prepare('SELECT 1 AS oui FROM essais WHERE depuis > ? AND ((cle = ? AND n >= ?) OR (cle = ? AND n >= ?))')
+    .bind(debut, cleIp, ESSAIS_MAX, cleTotal, ESSAIS_MAX_TOTAL).first();
+  if (bloque) refus();
+  const compter = async (cle) => (await env.DB.prepare(`INSERT INTO essais (cle, n, depuis) VALUES (?1, 1, ?2)
+    ON CONFLICT(cle) DO UPDATE SET n = CASE WHEN essais.depuis <= ?3 THEN 1 ELSE essais.n + 1 END,
+      depuis = CASE WHEN essais.depuis <= ?3 THEN ?2 ELSE essais.depuis END
+    RETURNING n`).bind(cle, sec(), debut).first()).n;
+  const n = await compter(cleIp);
+  if (n > ESSAIS_MAX) refus();
+  if ((await compter(cleTotal)) > ESSAIS_MAX_TOTAL) refus();
+  if (n === 1) await env.DB.prepare('DELETE FROM essais WHERE depuis < ?').bind(sec() - 86400).run();
   return {
-    async echec() {
-      if (!row || row.depuis <= sec() - ESSAIS_FENETRE) {
-        await env.DB.prepare('INSERT OR REPLACE INTO essais (cle, n, depuis) VALUES (?, 1, ?)').bind(cle, sec()).run();
-      } else {
-        await env.DB.prepare('UPDATE essais SET n = n + 1 WHERE cle = ?').bind(cle).run();
-      }
-    },
     async reussite() {
-      if (row) await env.DB.prepare('DELETE FROM essais WHERE cle = ?').bind(cle).run();
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM essais WHERE cle = ?').bind(cleIp),
+        env.DB.prepare('UPDATE essais SET n = MAX(n - 1, 0) WHERE cle = ?').bind(cleTotal),
+      ]);
     },
   };
 }
@@ -316,7 +339,6 @@ async function apiClient(request, env, chemin, ctx) {
     const { mot_de_passe } = await corps(request);
     const essais = await verifierEssais(env, request, 'g:' + g.id);
     if (!g.mdp_hash || !egal(await hacherMdp(String(mot_de_passe || ''), g.mdp_sel), g.mdp_hash)) {
-      await essais.echec();
       throw new Erreur(403, 'Mot de passe incorrect.');
     }
     await essais.reussite();
@@ -338,7 +360,7 @@ async function apiClient(request, env, chemin, ctx) {
         couverture: g.couverture, livree_le: g.livree_le, expire_le: g.expire_le,
       },
       versions: (await env.DB.prepare('SELECT id, nom, ordre, partie FROM versions WHERE galerie = ? AND id IN (SELECT version FROM fichiers WHERE galerie = ? AND livre = 1 AND pret = 1) ORDER BY ordre').bind(g.id, g.id).all()).results,
-      fichiers: fichiers.results.map(fichierPublic), choix: [], jeton: await jetonMedia(env, g.id),
+      fichiers: fichiers.results.map(fichierPublic), choix: [], jeton: await jetonMedia(env, g),
     });
   }
 
@@ -346,7 +368,7 @@ async function apiClient(request, env, chemin, ctx) {
     const [versions, fichiers, choix] = await Promise.all([
       env.DB.prepare('SELECT id, nom, ordre, envoyee_le, terminee, partie FROM versions WHERE galerie = ? AND visible = 1 ORDER BY ordre').bind(g.id).all(),
       env.DB.prepare('SELECT f.* FROM fichiers f JOIN versions v ON v.id = f.version WHERE f.galerie = ? AND f.pret = 1 AND v.visible = 1').bind(g.id).all(),
-      env.DB.prepare('SELECT fichier, statut, commentaire FROM choix WHERE galerie = ?').bind(g.id).all(),
+      env.DB.prepare('SELECT c.fichier, c.statut, c.commentaire FROM choix c JOIN fichiers f ON f.id = c.fichier JOIN versions v ON v.id = f.version WHERE c.galerie = ? AND v.visible = 1').bind(g.id).all(),
     ]);
     if (!(await estAdmin(request, env))) {
       await env.DB.prepare('UPDATE galeries SET vue_le = ? WHERE id = ?').bind(maintenant(), g.id).run();
@@ -361,7 +383,7 @@ async function apiClient(request, env, chemin, ctx) {
       versions: versions.results,
       fichiers: fichiers.results.map(fichierPublic),
       choix: choix.results,
-      jeton: await jetonMedia(env, g.id),
+      jeton: await jetonMedia(env, g),
     });
   }
 
@@ -405,17 +427,29 @@ async function media(request, env, chemin, url, ctx) {
   const [gid, fid, variante] = chemin;
   if (!gid || !fid || !['mini', 'apercu', 'video', 'original'].includes(variante)) throw new Erreur(404, 'Introuvable');
   const admin = await estAdmin(request, env);
-  if (!admin && !(await jetonValide(env, 'm:' + gid, url.searchParams.get('t')))) throw new Erreur(403, 'Lien expiré, rechargez la page.');
+  const f = await env.DB.prepare(`SELECT f.*, g.livree_le, g.expire_le, g.mdp_sel, v.visible AS version_visible
+    FROM fichiers f JOIN galeries g ON g.id = f.galerie JOIN versions v ON v.id = f.version WHERE f.id = ? AND f.galerie = ?`).bind(fid, gid).first();
+  if (!admin) {
+    if (!f || !(await jetonValide(env, sujetMedia(gid, f.mdp_sel), url.searchParams.get('t')))) throw new Erreur(403, 'Lien expiré, rechargez la page.');
+    // Mêmes règles que la page du client : galerie ouverte, version visible, et après la livraison seulement les fichiers livrés
+    if (expiree(f) || !(f.livree_le ? f.livre : f.version_visible)) throw new Erreur(403, 'Ce fichier n’est pas disponible.');
+  }
+  if (!f) throw new Erreur(404, 'Introuvable');
 
   let cle = `g/${gid}/${fid}/${variante}`;
   let nomTelechargement = null;
   if (variante === 'video' || variante === 'original') {
-    const f = await env.DB.prepare('SELECT f.*, g.livree_le, g.expire_le FROM fichiers f JOIN galeries g ON g.id = f.galerie WHERE f.id = ? AND f.galerie = ?').bind(fid, gid).first();
-    if (!f || !f.original) throw new Erreur(404, 'Introuvable');
-    if (variante === 'original' && !admin && (!f.livree_le || !f.livre || expiree(f))) throw new Erreur(403, 'Ce fichier n’est pas encore livré.');
+    if (!f.original) throw new Erreur(404, 'Introuvable');
+    if (variante === 'original' && !admin && !f.livree_le) throw new Erreur(403, 'Ce fichier n’est pas encore livré.');
     if (variante === 'video' && f.type !== 'video') throw new Erreur(404, 'Introuvable');
     cle = `g/${gid}/${fid}/original`;
-    if (url.searchParams.has('dl')) nomTelechargement = f.nom;
+    if (variante === 'video' && !f.livree_le && (!admin || url.searchParams.has('t'))) {
+      // Avant la livraison, le client regarde la version légère si Kilian en a mis une (l'original reste alors fermé).
+      // Sans version légère, l'original se lit dans la page, mais ne s'ouvre pas seul et ne se télécharge pas par son adresse.
+      if (f.taille_lecture) cle = `g/${gid}/${fid}/lecture`;
+      else if (['document', 'iframe'].includes(request.headers.get('sec-fetch-dest'))) throw new Erreur(403, 'Ce fichier n’est pas encore livré.');
+    }
+    if (variante === 'original' && url.searchParams.has('dl')) nomTelechargement = f.nom;
     if (variante === 'original' && !admin) {
       // Pour l'admin : le client a bien téléchargé (quand, et quels fichiers)
       const le = maintenant();
@@ -432,7 +466,7 @@ async function media(request, env, chemin, url, ctx) {
   obj.writeHttpMetadata(h);
   h.set('etag', obj.httpEtag);
   h.set('accept-ranges', 'bytes');
-  h.set('cache-control', admin ? 'private, no-store' : 'private, max-age=86400');
+  h.set('cache-control', admin ? 'private, no-store' : variante === 'video' ? 'private, no-cache' : 'private, max-age=86400');
   h.set('x-robots-tag', 'noindex, noimageindex');
   h.set('cross-origin-resource-policy', 'same-origin');
   if (nomTelechargement) {
@@ -465,7 +499,6 @@ async function apiAdmin(request, env, chemin, url) {
     const attendu = await crypto.subtle.digest('SHA-256', enc.encode(String(env.ADMIN_MOT_DE_PASSE)));
     const donne = await crypto.subtle.digest('SHA-256', enc.encode(String(mot_de_passe || '')));
     if (!egal(b64url(attendu), b64url(donne))) {
-      await essais.echec();
       throw new Erreur(403, 'Mot de passe incorrect.');
     }
     await essais.reussite();
@@ -486,7 +519,7 @@ async function apiAdmin(request, env, chemin, url) {
     const r = await env.DB.prepare(`SELECT g.*,
       (SELECT COUNT(*) FROM fichiers f WHERE f.galerie = g.id AND f.pret = 1 AND f.type = 'photo') AS nb_photos,
       (SELECT COUNT(*) FROM fichiers f WHERE f.galerie = g.id AND f.pret = 1 AND f.type = 'video') AS nb_videos,
-      (SELECT COALESCE(SUM(f.taille * f.original + f.taille_apercu), 0) FROM fichiers f WHERE f.galerie = g.id) AS octets,
+      (SELECT COALESCE(SUM(f.taille * f.original + f.taille_apercu + COALESCE(f.taille_lecture, 0)), 0) FROM fichiers f WHERE f.galerie = g.id) AS octets,
       (SELECT COUNT(*) FROM choix c WHERE c.galerie = g.id AND c.statut = 'oui') AS nb_oui,
       (SELECT COUNT(*) FROM choix c WHERE c.galerie = g.id AND c.statut <> '') AS nb_choix,
       (SELECT MAX(v.envoyee_le) FROM versions v WHERE v.galerie = g.id) AS envoyee_le,
@@ -495,7 +528,7 @@ async function apiAdmin(request, env, chemin, url) {
       (SELECT f.id FROM fichiers f WHERE f.galerie = g.id AND f.pret = 1 ORDER BY f.nom LIMIT 1) AS premier
       FROM galeries g ORDER BY g.cree_le DESC`).all();
     const galeries = await Promise.all(r.results.map(async (g) => ({
-      ...sansSecret(g), jeton: await jetonMedia(env, g.id),
+      ...sansSecret(g), jeton: await jetonMedia(env, g),
     })));
     return json({ galeries });
   }
@@ -525,7 +558,7 @@ async function apiAdmin(request, env, chemin, url) {
       ]);
       return json({
         galerie: sansSecret(g), versions: versions.results, fichiers: fichiers.results,
-        choix: choix.results, jeton: await jetonMedia(env, g.id),
+        choix: choix.results, jeton: await jetonMedia(env, g),
       });
     }
     if (!c && m === 'PATCH') {
@@ -618,12 +651,7 @@ async function apiAdmin(request, env, chemin, url) {
       if (!v) throw new Erreur(404, 'Version introuvable');
       const type = x.type === 'video' ? 'video' : 'photo';
       const taille = parseInt(x.taille, 10) || 0;
-      const limite = limiteStockage(env);
-      const occupe = await stockageOccupe(env);
-      const prevu = (type === 'video' || x.garder !== false ? taille : 0) + 3e6;
-      if (occupe + prevu > limite) {
-        throw new Erreur(507, `Stockage plein (${(occupe / 1e9).toFixed(1).replace('.', ',')} Go sur ${(limite / 1e9).toFixed(1).replace('.', ',')} Go) : supprimez une ancienne galerie pour rester gratuit.`);
-      }
+      await verifierPlace(env, (type === 'video' || x.garder !== false ? taille : 0) + 3e6);
       const id = aleatoire(14);
       await env.DB.prepare(`INSERT INTO fichiers (id, galerie, version, nom, type, ext, mime, largeur, hauteur, duree, taille, cree_le)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
@@ -687,7 +715,21 @@ async function apiAdmin(request, env, chemin, url) {
         .bind(x.original ? 1 : 0, parseInt(x.taille_apercu, 10) || 0, f.id).run();
       return json({ ok: true });
     }
-    if (['mini', 'apercu', 'original'].includes(c)) {
+    // Version légère d'une vidéo : ce que le client regarde avant la livraison
+    if (c === 'lecture' && f.type !== 'video') throw new Erreur(400, 'Une version légère, c’est seulement pour une vidéo.');
+    if (c === 'lecture' && !d && m === 'POST') {
+      const x = await corps(request);
+      const taille = Math.max(0, parseInt(x.taille, 10) || 0);
+      if (!x.prete) await verifierPlace(env, taille);
+      else await env.DB.prepare('UPDATE fichiers SET taille_lecture = ? WHERE id = ?').bind(taille, f.id).run();
+      return json({ ok: true });
+    }
+    if (c === 'lecture' && !d && m === 'DELETE') {
+      await env.DB.prepare('UPDATE fichiers SET taille_lecture = 0 WHERE id = ?').bind(f.id).run();
+      await env.GALERIES.delete(`g/${f.galerie}/${f.id}/lecture`);
+      return json({ ok: true });
+    }
+    if (['mini', 'apercu', 'original', 'lecture'].includes(c)) {
       const cle = `g/${f.galerie}/${f.id}/${c}`;
       const type = request.headers.get('content-type') || 'application/octet-stream';
       // Envoi d'un coup (jusqu'à ~95 Mo)
@@ -727,8 +769,16 @@ async function apiAdmin(request, env, chemin, url) {
 
 const limiteStockage = (env) => (Number(env.LIMITE_STOCKAGE_GO) || LIMITE_STOCKAGE_GO) * 1e9;
 async function stockageOccupe(env) {
-  const r = await env.DB.prepare('SELECT COALESCE(SUM(CASE WHEN pret = 1 THEN taille * original + taille_apercu ELSE taille END), 0) AS n FROM fichiers').first();
+  const r = await env.DB.prepare('SELECT COALESCE(SUM(CASE WHEN pret = 1 THEN taille * original + taille_apercu + COALESCE(taille_lecture, 0) ELSE taille END), 0) AS n FROM fichiers').first();
   return r.n;
+}
+
+async function verifierPlace(env, prevu) {
+  const limite = limiteStockage(env);
+  const occupe = await stockageOccupe(env);
+  if (occupe + prevu > limite) {
+    throw new Erreur(507, `Stockage plein (${(occupe / 1e9).toFixed(1).replace('.', ',')} Go sur ${(limite / 1e9).toFixed(1).replace('.', ',')} Go) : supprimez une ancienne galerie pour rester gratuit.`);
+  }
 }
 
 function sansSecret(g) {
@@ -742,7 +792,7 @@ async function slugLibre(env, s) {
   return slug;
 }
 
-const cles = (gid, fid) => ['mini', 'apercu', 'original'].map((v) => `g/${gid}/${fid}/${v}`);
+const cles = (gid, fid) => ['mini', 'apercu', 'original', 'lecture'].map((v) => `g/${gid}/${fid}/${v}`);
 
 async function supprimerObjets(env, liste) {
   for (let i = 0; i < liste.length; i += 1000) await env.GALERIES.delete(liste.slice(i, i + 1000));
