@@ -14,6 +14,7 @@
   };
   ICO.image = '<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M4.5 16l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/><circle cx="15.5" cy="9.5" r="1.4"/>';
   ICO.bulle = '<path d="M7.5 4.5h9a2.5 2.5 0 0 1 2.5 2.5v5.5a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V15h.5A2.5 2.5 0 0 1 5 12.5V7a2.5 2.5 0 0 1 2.5-2.5z"/>';
+  ICO.cadenas = '<rect x="5.5" y="10.5" width="13" height="9" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>';
   const ico = (k) => (ICO[k] ? `<svg class="g-ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>` : '');
 
   let E = { liste: null, g: null, onglet: 'fichiers', version: null, envois: 0, format: 'ligne' };
@@ -305,6 +306,7 @@
         await api('/versions/' + E.version, { method: 'PATCH', body: { rouvrir: true } });
         await ouvrirGalerie(g.id);
       }
+      if (a === 'version-legere') return fenetreVersionLegere(E.g.fichiers.find((x) => x.id === t.dataset.id));
       if (a === 'image-video') return fenetreImageVideo(E.g.fichiers.find((x) => x.id === t.dataset.id));
       if (a === 'voir-com') {
         const f = E.g.fichiers.find((x) => x.id === t.dataset.id);
@@ -374,11 +376,12 @@
             ${f.pret ? `<img loading="lazy" alt="" src="${media(g.id, f.id, 'mini')}">` : ''}
             ${c?.statut ? `<span class="etat ${c.statut}">${ico(c.statut)}</span>` : ''}
             ${c?.commentaire ? `<button class="a-bulle" data-a="voir-com" data-id="${f.id}" title="${esc(c.commentaire)}" aria-label="Lire le commentaire">${ico('bulle')}</button>` : ''}
-            ${f.type === 'video' ? '<span class="video">▶</span>' : ''}
+            ${f.type === 'video' ? `<span class="video"${!f.pret || g.livree_le ? '' : f.taille_lecture ? ' title="Le client voit la version légère, l’original est bloqué"' : ' title="Pas de version légère : le client regarde l’original"'}>▶${!f.pret || g.livree_le ? '' : f.taille_lecture ? ' Légère' : ' ⚠ Original'}</span>` : ''}
             ${g.livree_le && f.livre ? '<span class="livre" title="Livré au client">↓</span>' : ''}
             ${f.pret ? '' : '<span class="nom">⚠ incomplet</span>'}
             <span class="outils">
               ${f.pret ? `<button data-a="couverture" data-id="${f.id}" title="Utiliser en couverture">★</button>` : ''}
+              ${f.pret && f.type === 'video' && f.original && !g.livree_le ? `<button data-a="version-legere" data-id="${f.id}" title="Version légère pour la validation">${ico('cadenas')}</button>` : ''}
               ${f.pret && f.type === 'video' && f.original ? `<button data-a="image-video" data-id="${f.id}" title="Choisir l’image de la vidéo">${ico('image')}</button>` : ''}
               <button data-a="supprimer-fichier" data-id="${f.id}" title="Supprimer">✕</button></span>
           </div>`;
@@ -594,6 +597,42 @@
   }
 
   // Choisir à la main l'image d'une vidéo (celle qu'on voit dans la grille et avant la lecture)
+  // Avant la livraison, le client regarde cette version légère ; l'original reste bloqué.
+  function fenetreVersionLegere(f) {
+    const g = E.g.galerie;
+    const m = modale(`<h3>Version légère de la vidéo</h3>
+      <p>${f.taille_lecture ? `Le client regarde une version légère (${octets(f.taille_lecture)}). L’original reste bloqué jusqu’à la livraison.`
+        : 'Pour l’instant, le client regarde le fichier original : quelqu’un de débrouillard peut l’enregistrer avant la livraison.'}</p>
+      <p>Exportez la même vidéo en plus petit (MP4 H.264, 720p, avec un filigrane si vous voulez) et ajoutez-la ici. À la livraison, le client reçoit l’original.</p>
+      <label class="g-champ"><span>${f.taille_lecture ? 'Remplacer par' : 'Fichier'}</span><input class="g-input" type="file" accept="video/mp4,.mp4,.m4v"></label>
+      <p class="g-erreur" role="alert"></p>
+      <div class="boutons">${f.taille_lecture ? '<button class="g-btn danger" data-retirer>Retirer</button>' : ''}<button class="g-btn" data-fermer>Annuler</button><button class="g-btn plein" data-ok>Ajouter</button></div>`);
+    const ok = $('[data-ok]', m), erreur = $('.g-erreur', m);
+    const finir = async (texte) => { m.remove(); await ouvrirGalerie(g.id); toast(texte); };
+    $('[data-retirer]', m)?.addEventListener('click', async () => {
+      if (!confirm('Retirer la version légère ? Le client regardera de nouveau l’original.')) return;
+      try { await api(`/fichiers/${f.id}/lecture`, { method: 'DELETE' }); await finir('Version légère retirée'); } catch (e) { erreur.textContent = e.message; }
+    });
+    ok.addEventListener('click', async () => {
+      const fichier = $('input[type=file]', m).files[0];
+      if (!fichier) { erreur.textContent = 'Choisissez d’abord un fichier vidéo.'; return; }
+      ok.disabled = true; erreur.textContent = '';
+      E.envois++;
+      let fait = false;
+      try {
+        const chemin = `/fichiers/${f.id}/lecture`;
+        const suivi = (n) => { ok.textContent = Math.round(n / fichier.size * 100) + ' %'; };
+        await api(chemin, { method: 'POST', body: { taille: fichier.size } });
+        if (fichier.size > LIMITE_DIRECT) await televerserMorceaux(chemin, fichier, 'video/mp4', suivi);
+        else await televerser(chemin, fichier, 'video/mp4', suivi);
+        await api(chemin, { method: 'POST', body: { taille: fichier.size, prete: true } });
+        fait = true;
+      } catch (e) { erreur.textContent = e.message || 'Envoi impossible'; ok.disabled = false; ok.textContent = 'Ajouter'; }
+      E.envois--;
+      if (fait) await finir('Version légère ajoutée : l’original est bloqué');
+    });
+  }
+
   function fenetreImageVideo(f) {
     const g = E.g.galerie;
     const m = modale(`<h3>Image de la vidéo</h3>
