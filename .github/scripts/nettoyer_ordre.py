@@ -1,4 +1,4 @@
-"""Retire de _data/ordre.yml et _data/ordre_categories.yml (CMS « 🗂 Ordre des projets / des catégories »)
+"""Retire de _data/ordre.yml et _data/ordre_categories.yml (CMS « Ordre des projets » et « Ordre des catégories »)
 les projets et catégories qui n'existent plus.
 
 Lancé par le workflow optimiser-photos.yml à chaque changement dans _projets/ ou _rubriques/.

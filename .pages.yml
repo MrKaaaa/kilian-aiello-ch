@@ -46,154 +46,181 @@ actions:
       button: "Publier"
 
 content:
-  - name: projets
+  - name: groupe_projets
     label: "🎬 Projets"
-    type: collection
-    path: _projets
-    site:
-      path: /projets/{basename}/
-    filename: "{primary}.md"
-    subfolders: false
-    view:
-      fields: [title, date, published]
-      primary: title
-      sort: [date, title]
-      default:
-        sort: date
-        order: desc
-    fields:
-      - name: title
-        label: Titre
-        type: string
-        required: true
-      - name: date
-        label: Date
-        type: date
-        required: true
-        description: "Les projets sont classés du plus récent au plus ancien (sauf si tu choisis « Mon ordre » dans 🗂 Ordre des projets)."
-      - name: rubriques
-        label: Catégories
-        type: reference
-        description: Une ou plusieurs (Mariage, Musique…).
-        options:
-          collection: rubriques
-          multiple: true
-          label: "{fields.title}"
-          search: title
-      - name: categorie
-        label: Photo ou vidéo
-        type: select
-        required: true
-        default: photo
-        options:
-          values:
-            - { value: photo, label: Photo }
-            - { value: video, label: Vidéo }
-      - name: lieu
-        label: Lieu
-        type: string
-        description: "Ex. : Lausanne. Facultatif."
-      - name: client
-        label: Client
-        type: string
-        description: Facultatif.
-      - name: role
-        label: Mon rôle
-        type: string
-        description: "Ex. : Réalisation, cadrage, montage"
-      - name: body
-        label: Texte
-        type: rich-text
-        description: 2 à 4 phrases pour raconter le projet.
-      - name: couverture
-        label: Photo de couverture
-        type: image
-        required: true
-        description: La grande photo en haut du projet et dans la liste des travaux.
-        options:
-          media: medias
-          path: assets/medias/projets
-          extensions: [jpg, jpeg, png, webp, gif]
-          maxsize: 20MB
-      - name: photos
-        label: Photos
-        type: image
-        description: Dans l'ordre d'affichage. Réduites automatiquement après l'envoi.
-        options:
-          media: medias
-          path: assets/medias/projets
-          extensions: [jpg, jpeg, png, webp, gif]
-          multiple: true
-          maxsize: 20MB
-      - name: disposition
-        label: Disposition des photos
-        type: select
-        default: liste
-        description: "Liste = grandes photos les unes sous les autres. Grille = plusieurs petites photos par ligne, pratique pour les grands projets ; un clic agrandit la photo."
-        options:
-          values:
-            - { value: liste, label: "Liste (grandes photos)" }
-            - { value: grille, label: "Grille (plusieurs photos par ligne)" }
-      - name: video
-        label: Vidéo YouTube ou Vimeo (lien)
-        type: string
-        description: "Ex. : https://vimeo.com/123456789. Vide pour un projet photo."
-      - name: video_fichier
-        label: Ou vidéo en fichier .mp4
+    type: group
+    items:
+      - name: projets
+        label: "Les projets"
+        type: collection
+        path: _projets
+        site:
+          path: /projets/{basename}/
+        filename: "{primary}.md"
+        subfolders: false
+        view:
+          fields: [title, date, published]
+          primary: title
+          sort: [date, title]
+          default:
+            sort: date
+            order: desc
+        fields:
+          - name: title
+            label: Titre
+            type: string
+            required: true
+          - name: date
+            label: Date
+            type: date
+            required: true
+            description: "Les projets sont classés du plus récent au plus ancien (sauf si tu choisis « Mon ordre » dans 🎬 Projets → Ordre des projets)."
+          - name: rubriques
+            label: Catégories
+            type: reference
+            description: Une ou plusieurs (Mariage, Musique…).
+            options:
+              collection: rubriques
+              multiple: true
+              label: "{fields.title}"
+              search: title
+          - name: categorie
+            label: Photo ou vidéo
+            type: select
+            required: true
+            default: photo
+            options:
+              values:
+                - { value: photo, label: Photo }
+                - { value: video, label: Vidéo }
+          - name: lieu
+            label: Lieu
+            type: string
+            description: "Ex. : Lausanne. Facultatif."
+          - name: client
+            label: Client
+            type: string
+            description: Facultatif.
+          - name: role
+            label: Mon rôle
+            type: string
+            description: "Ex. : Réalisation, cadrage, montage"
+          - name: body
+            label: Texte
+            type: rich-text
+            description: 2 à 4 phrases pour raconter le projet.
+          - name: couverture
+            label: Photo de couverture
+            type: image
+            required: true
+            description: La grande photo en haut du projet et dans la liste des travaux.
+            options:
+              media: medias
+              path: assets/medias/projets
+              extensions: [jpg, jpeg, png, webp, gif]
+              maxsize: 20MB
+          - name: photos
+            label: Photos
+            type: image
+            description: Dans l'ordre d'affichage. Réduites automatiquement après l'envoi.
+            options:
+              media: medias
+              path: assets/medias/projets
+              extensions: [jpg, jpeg, png, webp, gif]
+              multiple: true
+              maxsize: 20MB
+          - name: disposition
+            label: Disposition des photos
+            type: select
+            default: liste
+            description: "Liste = grandes photos les unes sous les autres. Grille = plusieurs petites photos par ligne, pratique pour les grands projets ; un clic agrandit la photo."
+            options:
+              values:
+                - { value: liste, label: "Liste (grandes photos)" }
+                - { value: grille, label: "Grille (plusieurs photos par ligne)" }
+          - name: video
+            label: Vidéo YouTube ou Vimeo (lien)
+            type: string
+            description: "Ex. : https://vimeo.com/123456789. Vide pour un projet photo."
+          - name: video_fichier
+            label: Ou vidéo en fichier .mp4
+            type: file
+            description: Si tu n'as pas de lien YouTube ou Vimeo.
+            options:
+              media: medias
+              path: assets/medias/projets
+              extensions: [mp4]
+              maxsize: 90MB
+          - name: video_banniere
+            label: Petit extrait en boucle (facultatif)
+            type: file
+            description: "5 à 15 secondes muettes en .mp4. Tourne en haut du projet et dans la liste des travaux, à la place de la photo de couverture."
+            options:
+              media: medias
+              path: assets/medias/projets
+              extensions: [mp4]
+              maxsize: 90MB
+          - name: masquer_titre
+            label: Ne pas écrire le titre sur la photo
+            type: boolean
+            description: "À cocher quand le titre est déjà dans l'image de couverture. Il reste écrit dans la liste des travaux."
+          - name: couleur_titre
+            label: "Couleur du titre"
+            type: select
+            default: "#FFFFFF"
+            description: "Couleur du grand titre sur la photo du projet. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
+            options:
+              values:
+                - { value: "#FFFFFF", label: "⬜ Blanc (par défaut)" }
+                - { value: "#FFD23F", label: "🟨 Jaune" }
+                - { value: "#FF8FB8", label: "🩷 Rose" }
+                - { value: "#8FD3FF", label: "🩵 Bleu ciel" }
+                - { value: "#7BE495", label: "🟩 Vert" }
+                - { value: "#111111", label: "⬛ Noir" }
+                - { value: "autre", label: "Autre (code couleur ci-dessous)" }
+          - name: couleur_titre_perso
+            label: "Code couleur perso (si « Autre »)"
+            type: string
+            description: "Ex. : #FFD23F"
+          - name: published
+            label: Publié
+            type: boolean
+            default: true
+            description: "Décoché = brouillon, invisible partout."
+          - name: cacher
+            label: Masquer de la liste des travaux
+            type: boolean
+            description: "Le projet reste visible par son lien, pour l'envoyer à un client précis. Pour trouver le lien : enregistre, puis clique sur l'icône 🔗 en haut de la page."
+          - name: epingle
+            label: Épingler en tête de liste
+            type: boolean
+          - name: publier_le
+            label: Programmer la publication
+            type: date
+            description: Le projet apparaît tout seul ce jour-là (dans la matinée). Vide = tout de suite.
+      - name: ordre
+        label: "Ordre des projets"
         type: file
-        description: Si tu n'as pas de lien YouTube ou Vimeo.
-        options:
-          media: medias
-          path: assets/medias/projets
-          extensions: [mp4]
-          maxsize: 90MB
-      - name: video_banniere
-        label: Petit extrait en boucle (facultatif)
-        type: file
-        description: "5 à 15 secondes muettes en .mp4. Tourne en haut du projet et dans la liste des travaux, à la place de la photo de couverture."
-        options:
-          media: medias
-          path: assets/medias/projets
-          extensions: [mp4]
-          maxsize: 90MB
-      - name: masquer_titre
-        label: Ne pas écrire le titre sur la photo
-        type: boolean
-        description: "À cocher quand le titre est déjà dans l'image de couverture. Il reste écrit dans la liste des travaux."
-      - name: couleur_titre
-        label: "Couleur du titre"
-        type: select
-        default: "#FFFFFF"
-        description: "Couleur du grand titre sur la photo du projet. Choisis « Autre » pour mettre ton propre code couleur juste en dessous."
-        options:
-          values:
-            - { value: "#FFFFFF", label: "⬜ Blanc (par défaut)" }
-            - { value: "#FFD23F", label: "🟨 Jaune" }
-            - { value: "#FF8FB8", label: "🩷 Rose" }
-            - { value: "#8FD3FF", label: "🩵 Bleu ciel" }
-            - { value: "#7BE495", label: "🟩 Vert" }
-            - { value: "#111111", label: "⬛ Noir" }
-            - { value: "autre", label: "Autre (code couleur ci-dessous)" }
-      - name: couleur_titre_perso
-        label: "Code couleur perso (si « Autre »)"
-        type: string
-        description: "Ex. : #FFD23F"
-      - name: published
-        label: Publié
-        type: boolean
-        default: true
-        description: "Décoché = brouillon, invisible partout."
-      - name: cacher
-        label: Masquer de la liste des travaux
-        type: boolean
-        description: "Le projet reste visible par son lien, pour l'envoyer à un client précis. Pour trouver le lien : enregistre, puis clique sur l'icône 🔗 en haut de la page."
-      - name: epingle
-        label: Épingler en tête de liste
-        type: boolean
-      - name: publier_le
-        label: Programmer la publication
-        type: date
-        description: Le projet apparaît tout seul ce jour-là (dans la matinée). Vide = tout de suite.
+        path: _data/ordre.yml
+        fields:
+          - name: mode
+            label: Ordre des projets
+            type: select
+            default: date
+            description: "S'applique partout : accueil, catégories, série suivante. Un projet épinglé reste toujours en tête."
+            options:
+              values:
+                - { value: date, label: "Par date (le plus récent en premier)" }
+                - { value: choix, label: "Mon ordre (la liste ci-dessous)" }
+          - name: projets
+            label: Mon ordre
+            type: reference
+            list: true
+            description: "Attrape un projet par la poignée ⋮⋮ et fais-le glisser. Un nouveau projet absent de la liste s'affiche en premier, jusqu'à ce que tu le places."
+            options:
+              collection: projets
+              label: "{fields.title}"
+              search: title
 
   - name: groupe_categories
     label: "🏷 Catégories"
@@ -241,30 +268,6 @@ content:
               collection: rubriques
               label: "{fields.title}"
               search: title
-
-  - name: ordre
-    label: "🗂 Ordre des projets"
-    type: file
-    path: _data/ordre.yml
-    fields:
-      - name: mode
-        label: Ordre des projets
-        type: select
-        default: date
-        description: "S'applique partout : accueil, catégories, série suivante. Un projet épinglé reste toujours en tête."
-        options:
-          values:
-            - { value: date, label: "Par date (le plus récent en premier)" }
-            - { value: choix, label: "Mon ordre (la liste ci-dessous)" }
-      - name: projets
-        label: Mon ordre
-        type: reference
-        list: true
-        description: "Attrape un projet par la poignée ⋮⋮ et fais-le glisser. Un nouveau projet absent de la liste s'affiche en premier, jusqu'à ce que tu le places."
-        options:
-          collection: projets
-          label: "{fields.title}"
-          search: title
 
   - name: accueil
     label: "🏠 Accueil"
