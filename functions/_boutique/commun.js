@@ -100,7 +100,8 @@ export const REGLAGES_DEPART = {
 let basePrete = false;
 export async function preparerBase(env, origine) {
   if (basePrete) return;
-  await env.DB.batch([
+  const existe = await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'boutique_images'").first();
+  if (!existe) await env.DB.batch([
     `CREATE TABLE IF NOT EXISTS boutique_reglages (nom TEXT PRIMARY KEY, valeur TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS boutique_produits (
       id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL, titre TEXT NOT NULL, type TEXT NOT NULL,
@@ -125,14 +126,22 @@ export async function preparerBase(env, origine) {
     `CREATE TABLE IF NOT EXISTS boutique_images (id TEXT PRIMARY KEY, taille INTEGER DEFAULT 0, cree INTEGER NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS essais (cle TEXT PRIMARY KEY, n INTEGER, depuis INTEGER)`,
   ].map((sql) => env.DB.prepare(sql)));
-  await amorcer(env, origine);
-  basePrete = true;
+  // Un souci avec les exemples ne doit jamais bloquer la boutique : on réessaie au passage suivant.
+  try { basePrete = await amorcer(env, origine); } catch (e) { console.error(e); }
 }
 
 // ─── Exemples de départ : un zine en exemplaires limités, un tirage, un preset. Créés une seule fois. ───
+// Le réglage « vente » est écrit dans le même lot que les produits : tant qu'il manque, la création n'est pas allée au bout.
+// « amorce » = heure de l'essai en cours. S'il a été coupé (visiteur parti trop tôt), un autre passage le reprend après une minute.
 async function amorcer(env, origine) {
-  const pris = await env.DB.prepare("INSERT OR IGNORE INTO boutique_reglages (nom, valeur) VALUES ('amorce', '1')").run();
-  if (!pris.meta.changes) return;
+  const fini = await env.DB.prepare("SELECT 1 FROM boutique_reglages WHERE nom = 'vente' UNION ALL SELECT 1 FROM boutique_produits LIMIT 1").first();
+  if (fini) return true;
+  const pris = await env.DB.prepare(`INSERT INTO boutique_reglages (nom, valeur) VALUES ('amorce', ?1)
+    ON CONFLICT(nom) DO UPDATE SET valeur = excluded.valeur WHERE CAST(valeur AS INTEGER) < ?2`).bind(String(Date.now()), Date.now() - 60000).run();
+  if (!pris.meta.changes) return false;
+  // Peu de requêtes : l'offre gratuite de Cloudflare en limite le nombre par visite.
+  const inserer = (table, colonnes, lignes) => env.DB.prepare(`INSERT INTO ${table} (${colonnes}) VALUES ${lignes.map((l) => `(${l.map(() => '?')})`)}`).bind(...lignes.flat());
+  const photos = [];
   try {
     const image = async (nom, l, h) => {
       const id = aleatoire(12);
@@ -144,7 +153,7 @@ async function amorcer(env, origine) {
         taille += b.byteLength;
         await env.GALERIES.put(`boutique/images/${id}/${t}`, b, { httpMetadata: { contentType: 'image/jpeg' } });
       }
-      await env.DB.prepare('INSERT INTO boutique_images (id, taille, cree) VALUES (?, ?, ?)').bind(id, taille, Date.now()).run();
+      photos.push([id, taille, Date.now()]);
       return { id, l, h };
     };
     const zine = aleatoire(10), tirage = aleatoire(10), preset = aleatoire(10);
@@ -169,11 +178,13 @@ async function amorcer(env, origine) {
     const dans30j = new Date(Date.now() + 30 * 864e5).toISOString();
     const vente = { active: true, debut: '', fin: dans30j, produit: zine, bandeau: true, texte_bandeau: 'Nouveau zine : 50 exemplaires seulement', accueil: true, titre: '', texte: 'Mon premier zine est disponible. *50 exemplaires, pas un de plus.*', bouton: 'Découvrir le zine' };
     await env.DB.batch([
-      ...produits.map((p, i) => env.DB.prepare('INSERT INTO boutique_produits (id, slug, titre, type, texte, details, images, envoi, fichier_nom, fichier_taille, ordre, cree_le) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(p[0], p[1], p[2], p[3], p[4], JSON.stringify(p[5]), JSON.stringify(p[6]), p[7], p[8], p[9], i, maintenant())),
-      ...variantes.map((v, i) => env.DB.prepare('INSERT INTO boutique_variantes (id, produit, nom, prix, poids, stock, edition, ordre) VALUES (?,?,?,?,?,?,?,?)').bind(aleatoire(10), ...v, i)),
+      inserer('boutique_images', 'id, taille, cree', photos),
+      inserer('boutique_produits', 'id, slug, titre, type, texte, details, images, envoi, fichier_nom, fichier_taille, ordre, cree_le',
+        produits.map((p, i) => [...p.slice(0, 5), JSON.stringify(p[5]), JSON.stringify(p[6]), ...p.slice(7), i, maintenant()])),
+      inserer('boutique_variantes', 'id, produit, nom, prix, poids, stock, edition, ordre', variantes.map((v, i) => [aleatoire(10), ...v, i])),
       env.DB.prepare("INSERT OR IGNORE INTO boutique_reglages (nom, valeur) VALUES ('vente', ?)").bind(JSON.stringify(vente)),
     ]);
+    return true;
   } catch (e) {
     // On réessaiera au prochain passage
     await env.DB.prepare("DELETE FROM boutique_reglages WHERE nom = 'amorce'").run();

@@ -27,7 +27,9 @@ export async function onRequest(ctx) {
   const lecture = request.method === 'GET' || request.method === 'HEAD';
   try {
     if (!env.DB || !env.GALERIES) throw new Erreur(503, 'La boutique n’est pas encore configurée.');
-    await preparerBase(env, url.origin);
+    const base = preparerBase(env, url.origin);
+    ctx.waitUntil(base.catch(() => {})); // va au bout même si le visiteur quitte la page
+    await base;
     if (a === 'm' && lecture) return await image(env, b, c);
     if (a === 'api') return await api(request, env, b, url);
     if (!lecture) throw new Erreur(405, 'Méthode refusée');
