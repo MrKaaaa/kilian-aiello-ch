@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Compresse les vidéos (accueil, bannières de projets) : 1920 px de large max, sans son, lecture rapide sur le web.
+# Compresse les vidéos : 1920 px de côté max, lecture rapide sur le web. Le son est gardé pour les projets (clips, reels),
+# enlevé pour l'accueil (vidéo de fond toujours muette).
 # Crée aussi une version légère « -apercu.mp4 » (720 px) pour les vignettes et les téléphones.
 # Une vidéo déjà traitée porte la mention « optimise-site » et n'est plus retouchée.
 set -euo pipefail
@@ -24,10 +25,19 @@ for f in assets/medias/**/*.mp4; do
   tag=$(ffprobe -v error -show_entries format_tags=comment -of default=nw=1:nk=1 "$f" || true)
   if [ "$tag" = "optimise-site" ]; then continue; fi
   avant=$(stat -c %s "$f")
-  ffmpeg -loglevel error -y -i "$f" -an \
-    -vf "scale='min(1920,iw)':-2,format=yuv420p" \
-    -c:v libx264 -crf 28 -preset slow -movflags +faststart \
+  case "$f" in
+    assets/medias/accueil/*) son=(-an); crf=28 ;;
+    *) son=(-c:a aac -b:a 160k); crf=24 ;;
+  esac
+  ffmpeg -loglevel error -y -i "$f" "${son[@]}" \
+    -vf "scale='if(gte(iw,ih),min(1920,iw),-2)':'if(gte(iw,ih),-2,min(1920,ih))',format=yuv420p" \
+    -c:v libx264 -crf "$crf" -preset slow -movflags +faststart \
     -metadata comment=optimise-site /tmp/video-opti.mp4
+  # Déjà bien compressée à l'envoi : on garde l'image d'origine
+  if [ "$(stat -c %s /tmp/video-opti.mp4)" -ge "$avant" ]; then
+    copie=(-c copy); if [ "${son[0]}" = "-an" ]; then copie+=(-an); fi
+    ffmpeg -loglevel error -y -i "$f" "${copie[@]}" -movflags +faststart -metadata comment=optimise-site /tmp/video-opti.mp4
+  fi
   mv /tmp/video-opti.mp4 "$f"
   apres=$(stat -c %s "$f")
   echo "$f : $((avant / 1024)) Ko -> $((apres / 1024)) Ko"

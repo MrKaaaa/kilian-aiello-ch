@@ -119,8 +119,16 @@ body:has(.couverture) .entete:not(.sur-papier) .bc-haut { background: var(--papi
 .couverture-lecture { position: absolute; z-index: 3; left: 50%; bottom: 74px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 22px; border-radius: 999px; background: #fff; color: #111; font-weight: 650; font-size: 16px; white-space: nowrap; transition: transform .5s var(--doux), background-color .3s; }
 .couverture-lecture span { font-size: 12px; }
 @media (hover: hover) { .couverture-lecture:hover { transform: translateX(-50%) scale(1.04); } }
-.videos-projet { padding-top: 4vh; scroll-margin-top: var(--entete-h); }
-.videos-projet .lecteur { margin-top: 0; }
+#video { scroll-margin-top: var(--entete-h); }
+/* Vidéos d'un projet : l'une sous l'autre, les verticales (reels) côte à côte */
+.videos-projet { display: flex; flex-direction: column; gap: 6vh; padding: 4vh var(--marge) 6vh; }
+.video-projet { margin: 0; }
+.video-projet figcaption { margin-top: 10px; font-weight: 650; font-size: 16px; }
+.rangee-verticale { display: flex; flex-wrap: wrap; justify-content: center; gap: 4vh 2vw; }
+.video-projet.verticale { flex: 0 1 min(44vh, 29vw); min-width: 200px; }
+.video-projet.verticale:only-child { flex-basis: 44vh; }
+.video-projet.verticale .lecteur { aspect-ratio: 9 / 16; }
+.video-projet.verticale .lecteur-bouton { font-size: 24px; }
 .couverture-sig { position: absolute; z-index: 2; left: 0; right: 0; bottom: 28px; text-align: center; font-weight: 650; font-size: 16px; color: #fff; }
 
 /* ---------- Petits éléments communs ---------- */
@@ -249,9 +257,9 @@ html.entete-cachee .filtres { top: 0; }
 html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
 
 /* ---------- Lecteur vidéo ---------- */
-.lecteur { position: relative; margin: 4vh var(--marge) 6vh; aspect-ratio: 16 / 9; background: #000; overflow: hidden; cursor: pointer; }
+.lecteur { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; cursor: pointer; }
 .lecteur video, .lecteur iframe, .lecteur-affiche { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
-.lecteur video { object-fit: contain; background: #000; }
+.lecteur.lance video { object-fit: contain; background: #000; }
 .lecteur-affiche { transition: transform 1.2s var(--doux), opacity .5s; }
 .lecteur:hover .lecteur-affiche { transform: scale(1.03); }
 .lecteur-bouton {
@@ -528,7 +536,14 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .planche.paire .photo { flex: 1 1 0; }
   .planche.paire .photo img { width: 100%; height: auto; max-width: none; }
   .js .planche img { clip-path: none; transform: translateY(20px); transition: opacity .7s var(--doux), transform .8s var(--doux); }
-  .lecteur { margin: 3vh 0 5vh; }
+  /* Téléphone : horizontales bord à bord ; plusieurs verticales = une rangée qui défile du doigt */
+  .videos-projet { gap: 4vh; padding: 3vh 0 5vh; }
+  .video-projet figcaption { padding: 0 var(--marge); }
+  .rangee-verticale { flex-wrap: nowrap; justify-content: flex-start; gap: 10px; padding: 0 var(--marge); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--marge); scrollbar-width: none; }
+  .rangee-verticale::-webkit-scrollbar { display: none; }
+  .video-projet.verticale { flex: 0 0 72vw; scroll-snap-align: start; }
+  .video-projet.verticale:only-child { flex-basis: 100%; }
+  .video-projet.verticale figcaption { padding: 0; }
   .lecteur-bouton { font-size: 22px; }
   .service { grid-template-columns: minmax(0, 1fr) 96px; gap: 10px 14px; padding: 18px 0 20px; }
   .service-titre { grid-column: 1; font-size: 30px; }

@@ -1,19 +1,22 @@
 {%- comment -%} Entrée : include.url (YouTube ou Vimeo). Sortie : variables embed et video_vignette (YouTube seulement). {%- endcomment -%}
-{%- assign v = include.url | strip -%}
+{%- assign lien_video = include.url | strip -%}
 {%- assign embed = "" -%}
 {%- assign video_vignette = "" -%}
 {%- assign id = "" -%}
-{%- if v contains "youtu.be/" -%}
-  {%- assign id = v | split: "youtu.be/" | last | split: "?" | first -%}
-{%- elsif v contains "youtube.com/shorts/" -%}
-  {%- assign id = v | split: "shorts/" | last | split: "?" | first -%}
-{%- elsif v contains "youtube.com" -%}
-  {%- assign id = v | split: "v=" | last | split: "&" | first -%}
-{%- elsif v contains "vimeo.com" -%}
-  {%- assign vid = v | split: "vimeo.com/" | last | split: "?" | first | split: "/" | first -%}
+{%- if lien_video contains "youtu.be/" -%}
+  {%- assign id = lien_video | split: "youtu.be/" | last | split: "?" | first -%}
+{%- elsif lien_video contains "youtube.com/shorts/" -%}
+  {%- assign id = lien_video | split: "shorts/" | last | split: "?" | first -%}
+{%- elsif lien_video contains "youtube.com" -%}
+  {%- assign id = lien_video | split: "v=" | last | split: "&" | first -%}
+{%- elsif lien_video contains "vimeo.com" -%}
+  {%- assign vid = lien_video | split: "vimeo.com/" | last | split: "?" | first | split: "/" | first -%}
   {%- assign embed = "https://player.vimeo.com/video/" | append: vid | append: "?dnt=1" -%}
+  {%- comment -%} Vidéo « non répertoriée » : vimeo.com/123/abc, le code après le numéro est indispensable {%- endcomment -%}
+  {%- assign morceaux = lien_video | split: "vimeo.com/" | last | split: "?" | first | split: "/" -%}{%- assign cle_vimeo = morceaux[1] -%}
+  {%- if cle_vimeo and cle_vimeo != "" -%}{%- assign embed = embed | append: "&h=" | append: cle_vimeo -%}{%- endif -%}
 {%- endif -%}
 {%- if id != "" -%}
   {%- assign embed = "https://www.youtube-nocookie.com/embed/" | append: id -%}
-  {%- assign video_vignette = "https://i.ytimg.com/vi/" | append: id | append: "/hqdefault.jpg" -%}
+  {%- assign video_vignette = "https://i.ytimg.com/vi/" | append: id | append: "/maxresdefault.jpg" -%}
 {%- endif -%}

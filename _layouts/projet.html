@@ -3,28 +3,22 @@ layout: default
 classe_body: page-projet
 ---
 {% include photos-projet.html projet=page %}
-{% assign cat = page.categorie | default: "photo" | downcase | replace: "é", "e" %}
 {%- include couleur-titre.html source=page -%}
-{%- assign a_video = false -%}
-{%- if page.video_fichier and page.video_fichier != "" -%}{%- assign a_video = true -%}{%- endif -%}
-{%- if page.video and page.video != "" -%}{%- assign a_video = true -%}{%- endif -%}
-{%- if page.videos and page.videos.size > 0 -%}{%- assign a_video = true -%}{%- endif -%}
+{%- comment -%} Vidéos du projet : chacune se place avant ou après les photos (champ « Place » du CMS). {%- endcomment -%}
+{%- assign videos_avant = false -%}{%- assign videos_apres = false -%}
+{%- for v in page.videos -%}{%- if v.place == "apres" -%}{%- assign videos_apres = true -%}{%- else -%}{%- assign videos_avant = true -%}{%- endif -%}{%- endfor -%}
 <article class="projet">
   <header class="couverture" style="--titre: {{ couleur_titre }}">
     {% if couv %}{% include img-leger.html src=couv %}<img class="couverture-media" src="{{ couv | relative_url }}"{{ srcset_attr }} fetchpriority="high" alt="{{ page.title | escape }}">{% endif %}
     {% if page.video_banniere and page.video_banniere != "" %}<video class="couverture-media couverture-video" data-src="{{ page.video_banniere | relative_url }}" data-telephone muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
     {%- comment -%} Titre déjà écrit dans l'image : il reste dans la page pour Google et les lecteurs d'écran, sans s'afficher. {%- endcomment -%}
     <h1 class="{% if page.masquer_titre == true %}hors-ecran{% else %}couverture-titre{% endif %}"><span>{{ page.title }}</span></h1>
-    {% if a_video %}<a class="couverture-lecture" href="#video" data-lancer>{{ site.data.fixe.regarder | default: "Regarder" }} <span aria-hidden="true">▶</span></a>{% endif %}
-    <p class="couverture-sig">{% if cat == "video" %}Vidéo{% else %}Photo{% endif %}{% if page.lieu %}, {{ page.lieu }}{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</p>
+    {% if videos_avant %}<a class="couverture-lecture" href="#video" data-lancer>{{ site.data.fixe.regarder | default: "Regarder" }} <span aria-hidden="true">▶</span></a>{% endif %}
+    <p class="couverture-sig">{% include type-projet.html projet=page %}{{ type_txt }}{% if page.lieu %}, {{ page.lieu }}{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</p>
   </header>
 
-  {%- if a_video %}
-  <div class="videos-projet" id="video">
-    {% if page.video_fichier and page.video_fichier != "" %}{% include lecteur.html fichier=page.video_fichier poster=couv titre=page.title %}{% endif %}
-    {% if page.video %}{% include lecteur.html url=page.video poster=couv titre=page.title %}{% endif %}
-    {% if page.videos %}{% for v in page.videos %}{% include lecteur.html url=v poster=couv titre=page.title %}{% endfor %}{% endif %}
-  </div>
+  {%- if videos_avant %}
+  <div id="video">{% include videos-projet.html place="avant" %}</div>
   {%- endif %}
 
   <section class="colophon-projet">
@@ -79,6 +73,8 @@ classe_body: page-projet
   {% endif %}
   {% endif %}
 
+  {% if videos_apres %}{% include videos-projet.html place="apres" %}{% endif %}
+
   {% include projets-visibles.html %}{% assign tous = projets_visibles %}
   {% for p in tous %}{% if p.url == page.url %}{% assign i = forloop.index0 %}{% endif %}{% endfor %}
   {%- comment -%} Autres projets visibles du même client (champ « Client » du CMS ; majuscules et espaces ignorés). {%- endcomment -%}
@@ -88,11 +84,11 @@ classe_body: page-projet
   <section class="meme-client" aria-labelledby="meme-client-titre">
     <h2 id="meme-client-titre">{{ site.data.textes.meme_client | default: "Avec" }} {{ page.client | strip | escape }}</h2>
     <ul>
-      {% for p in meme_client %}{% include photos-projet.html projet=p %}{% assign cat_p = p.categorie | default: "photo" | downcase | replace: "é", "e" %}
+      {% for p in meme_client %}{% include photos-projet.html projet=p %}{% include type-projet.html projet=p %}
       <li><a class="mc-projet" href="{{ p.url | replace: 'index.html', '' | relative_url }}">
         {% if couv %}{% include img-leger.html src=couv sizes="(max-width: 760px) 50vw, 30vw" %}<img class="mc-vignette" src="{{ couv | relative_url }}"{{ srcset_attr }} alt="" loading="lazy">{% endif %}
         <strong>{{ p.title }}</strong>
-        <span>{% if cat_p == "video" %}Vidéo{% else %}Photo{% endif %}{% if p.date %}, {{ p.date | date: "%Y" }}{% endif %}</span>
+        <span>{{ type_txt }}{% if p.date %}, {{ p.date | date: "%Y" }}{% endif %}</span>
       </a></li>
       {% endfor %}
     </ul>

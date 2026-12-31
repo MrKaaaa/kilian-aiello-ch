@@ -346,9 +346,15 @@
   $$('.lecteur').forEach(l => {
     const lancer = () => {
       if (l.classList.contains('lance')) return;
+      // Une seule vidéo à la fois : les autres s'arrêtent
+      $$('.lecteur.lance').forEach(a => {
+        const va = $('video', a), fa = $('iframe', a);
+        if (va) va.pause();
+        if (fa) { fa.remove(); a.classList.remove('lance'); }
+      });
       l.classList.add('lance');
       const v = $('video', l);
-      if (v) { v.controls = true; v.play().catch(() => {}); return; }
+      if (v) { v.controls = true; if (v.currentTime) v.currentTime = 0; v.play().catch(() => {}); return; }
       if (l.dataset.embed) {
         const f = document.createElement('iframe');
         f.src = l.dataset.embed; f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.title = 'Vidéo';
@@ -357,6 +363,16 @@
     };
     l.addEventListener('click', lancer);
     l.lancer = lancer;
+    const v = $('video', l);
+    if (v) v.addEventListener('play', () => $$('.lecteur video').forEach(a => { if (a !== v) a.pause(); }));
+    // YouTube n'a pas toujours la grande vignette : il renvoie alors une image grise de 120 px, on prend la petite
+    const a = $('.lecteur-affiche', l);
+    if (a && a.src.includes('/maxresdefault.jpg')) {
+      const petite = () => { a.src = a.src.replace('maxresdefault', 'hqdefault'); };
+      const verifier = () => { if (a.naturalWidth && a.naturalWidth <= 120) petite(); };
+      a.addEventListener('error', petite, { once: true });
+      a.complete ? verifier() : a.addEventListener('load', verifier, { once: true });
+    }
   });
   // Bouton « Regarder la vidéo » de la couverture : descend jusqu'au lecteur et lance la vidéo
   $$('[data-lancer]').forEach(b => b.addEventListener('click', e => {
@@ -487,7 +503,7 @@
   const feuil = $('.feuilleter');
   if (feuil && imgsSerie.length) {
     const figs = imgsSerie.map(img => img.closest('.photo'));
-    const num = $('.f-num', feuil), prec = $('.f-prec', feuil), suiv = $('.f-suiv', feuil), fin = $('.meme-client, .fin');
+    const num = $('.f-num', feuil), prec = $('.f-prec', feuil), suiv = $('.f-suiv', feuil), fin = $('.videos-apres, .meme-client, .fin');
     let actuelle = 0;
     const centre = f => { const r = f.getBoundingClientRect(); return r.top + r.height / 2; };
     const maj = () => {

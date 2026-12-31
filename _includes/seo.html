@@ -16,8 +16,7 @@
 {%- endif -%}
 {%- assign est_projet = false -%}{%- if page.collection == "projets" -%}{%- assign est_projet = true -%}{%- endif -%}
 {%- assign est_rubrique = false -%}{%- if page.collection == "rubriques" -%}{%- assign est_rubrique = true -%}{%- endif -%}
-{%- assign cat = page.categorie | default: "photo" | downcase | replace: "é", "e" -%}
-{%- if cat == "video" -%}{%- assign type_txt = "Vidéo" -%}{%- else -%}{%- assign type_txt = "Photo" -%}{%- endif -%}
+{%- include type-projet.html projet=page -%}
 
 {%- comment -%} Titre {%- endcomment -%}
 {%- if page.url == "/" -%}
@@ -143,7 +142,7 @@
   }
   </script>
 {%- elsif est_projet %}
-{%- assign url_video = page.video | default: page.videos.first -%}
+{%- assign url_video = nil -%}{%- for v in page.videos -%}{%- if v.lien and v.lien != "" -%}{%- assign url_video = v.lien -%}{%- break -%}{%- endif -%}{%- endfor -%}
 {%- assign embed = "" -%}{%- assign video_vignette = "" -%}
 {%- if url_video -%}{%- include video-embed.html url=url_video -%}{%- endif -%}
 {%- if img == "" and video_vignette != "" -%}{%- assign img = video_vignette -%}{%- endif -%}

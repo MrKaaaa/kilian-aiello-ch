@@ -86,42 +86,43 @@ C'est tout. Toutes les images du dossier apparaissent automatiquement dans la pa
 | Champ | Obligatoire | Exemple | À quoi ça sert |
 |---|---|---|---|
 | `title` | oui | `Clip pour Nina` | Titre affiché |
-| `categorie` | oui | `photo` ou `video` | Pour les filtres Photo / Vidéo |
+| `categorie` | oui | `photo`, `video` ou `mixte` | Écrit « Photo », « Vidéo » ou « Photo et vidéo » sous le titre |
 | `date` | oui | `2026-09-14` | Sert à trier : le plus récent en premier |
 | `couverture` | non | `03.jpg` | Image de la vignette sur l'accueil (sinon la première) |
-| `video` | non | `https://vimeo.com/123456` | Lien YouTube ou Vimeo, la vidéo s'affiche en grand |
-| `videos` | non | voir plus bas | Plusieurs vidéos dans un même projet |
+| `videos` | non | voir plus bas | Une ou plusieurs vidéos, avec ou sans photos |
 | `client` | non | `Nina` | Affiché sous le titre. Le même nom sur plusieurs projets les relie en bas de page (« Avec Nina ») |
 | `role` | non | `Cadrage et montage` | Affiché sous le titre |
 | `texte` | non | `"#ffffff"` | Couleur du texte si tu choisis un fond foncé (noir par défaut avec `fond`) |
 | `montrer_couverture` | non | `true` | Remontre l'image de couverture dans la galerie (masquée par défaut, elle est déjà en haut) |
 | `cacher` | non | `true` | Cache le projet sans le supprimer |
 
-## Projet vidéo
+## Vidéos (avec ou sans photos)
 
-Les vidéos ne sont **pas** mises sur le site directement (trop lourdes) : mets-les sur **Vimeo** ou **YouTube**
-(elles peuvent être « non répertoriées »), puis colle le lien dans `video:`.
-Ajoute quand même **une image de couverture** (une capture d'un beau plan) dans le dossier, pour la vignette.
+Un projet peut mélanger des photos et autant de vidéos que tu veux. Pour un clip, mets-le sur **YouTube** ou **Vimeo**
+et colle le lien. Un reel court peut être envoyé directement en `.mp4` (90 Mo au maximum).
 
 ```
 ---
-title: Clip pour Nina
-categorie: video
+title: Les saisons passent sans toi
+categorie: mixte
 date: 2026-08-20
-role: Cadrage et montage
 couverture: couverture.jpg
-video: https://vimeo.com/123456789
----
-Tournage en une nuit à Lausanne.
-```
-
-Plusieurs vidéos :
-
-```
 videos:
-  - https://vimeo.com/111
-  - https://youtu.be/abc
+  - titre: Clip officiel
+    lien: https://youtu.be/abc
+    format: horizontale
+    place: avant
+  - titre: Reel 1
+    fichier: /assets/medias/projets/nom-du-projet/reel-1.mp4
+    format: verticale
+    place: apres
+---
+Toute l'image d'un album, du clip aux reels.
 ```
+
+- `place` : `avant` ou `apres` les photos.
+- `format` : `horizontale` ou `verticale`. Les verticales qui se suivent se mettent côte à côte.
+- `image` : image montrée avant la lecture. Sans elle, le site prend une image de la vidéo.
 
 ## Modifier ou supprimer
 

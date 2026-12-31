@@ -1,13 +1,19 @@
 {%- comment -%}
-  Lecteur vidéo soigné. include.fichier = .mp4 hébergé sur le site, ou include.url = lien YouTube / Vimeo.
-  On affiche d'abord la photo de couverture avec « Lecture » ; la vidéo ne se charge qu'au clic (site plus rapide).
+  Lecteur vidéo. include.fichier = .mp4 hébergé sur le site, ou include.url = lien YouTube / Vimeo.
+  Avant le clic, on montre dans l'ordre : l'image choisie (include.image), sinon une image de la vidéo elle-même
+  (.mp4 ou YouTube), sinon la couverture du projet (include.secours, cas de Vimeo). La lecture ne démarre qu'au clic.
 {%- endcomment -%}
-{%- assign embed = "" -%}
-{%- if include.url -%}{%- include video-embed.html url=include.url -%}{%- endif -%}
-{%- if include.fichier or embed != "" -%}
+{%- assign embed = "" -%}{%- assign video_vignette = "" -%}
+{%- assign fichier_video = include.fichier | default: "" -%}
+{%- if fichier_video == "" and include.url and include.url != "" -%}{%- include video-embed.html url=include.url -%}{%- endif -%}
+{%- assign affiche = include.image | default: "" -%}
+{%- if affiche != "" -%}{%- assign affiche = affiche | relative_url -%}
+{%- elsif fichier_video == "" and video_vignette != "" -%}{%- assign affiche = video_vignette -%}
+{%- elsif fichier_video == "" and include.secours -%}{%- assign affiche = include.secours | relative_url -%}{%- endif -%}
+{%- if fichier_video != "" or embed != "" -%}
 <div class="lecteur"{% if embed != "" %} data-embed="{{ embed }}{% if embed contains '?' %}&{% else %}?{% endif %}autoplay=1"{% endif %}>
-  {% if include.fichier %}<video src="{{ include.fichier | relative_url }}" preload="none" playsinline controlslist="nodownload noplaybackrate" disablepictureinpicture{% if include.poster %} poster="{{ include.poster | relative_url }}"{% endif %}></video>{% endif %}
-  {% if include.poster %}<img class="lecteur-affiche" src="{{ include.poster | relative_url }}" alt="" loading="lazy">{% elsif video_vignette != "" %}<img class="lecteur-affiche" src="{{ video_vignette }}" alt="" loading="lazy">{% endif %}
-  <button class="lecteur-bouton" type="button" aria-label="Lire la vidéo {{ include.titre | escape }}"><span class="lecteur-rond"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8v12.4L16.2 10z" fill="currentColor"/></svg></span><span>{{ site.data.textes.projet.lecture | default: "Lecture" }}</span></button>
+  {% if fichier_video != "" %}<video src="{{ fichier_video | relative_url }}{% if affiche == '' %}#t=1{% endif %}" preload="{% if affiche == '' %}metadata{% else %}none{% endif %}" playsinline controlslist="nodownload noplaybackrate" disablepictureinpicture></video>{% endif %}
+  {% if affiche != "" %}<img class="lecteur-affiche" src="{{ affiche }}" alt="" loading="lazy">{% endif %}
+  <button class="lecteur-bouton" type="button" aria-label="Lire la vidéo {{ include.titre | escape }}"><span class="lecteur-rond"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8v12.4L16.2 10z" fill="currentColor"/></svg></span><span>Lecture</span></button>
 </div>
 {%- endif -%}

@@ -1,0 +1,3 @@
+{%- comment -%} Entrée : include.projet. Sortie : type_txt (« Photo », « Vidéo » ou « Photo et vidéo »), d'après le champ « Type de projet ». {%- endcomment -%}
+{%- assign cat = include.projet.categorie | default: "photo" | downcase | replace: "é", "e" -%}
+{%- if cat == "video" -%}{%- assign type_txt = "Vidéo" -%}{%- elsif cat == "mixte" -%}{%- assign type_txt = "Photo et vidéo" -%}{%- else -%}{%- assign type_txt = "Photo" -%}{%- endif -%}
