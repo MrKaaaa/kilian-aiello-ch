@@ -134,7 +134,7 @@ export async function preparerBase(env, origine) {
 // Le réglage « vente » est écrit dans le même lot que les produits : tant qu'il manque, la création n'est pas allée au bout.
 // « amorce » = heure de l'essai en cours. S'il a été coupé (visiteur parti trop tôt), un autre passage le reprend après une minute.
 async function amorcer(env, origine) {
-  const fini = await env.DB.prepare("SELECT 1 FROM boutique_reglages WHERE nom = 'vente' UNION ALL SELECT 1 FROM boutique_produits LIMIT 1").first();
+  const fini = await env.DB.prepare("SELECT 1 FROM boutique_reglages WHERE nom = 'vente' UNION ALL SELECT 1 FROM boutique_produits WHERE slug IN ('le-temps-de-souffler-un-peu', 'tirage-eclipse', 'preset-soleil-dur') LIMIT 1").first();
   if (fini) return true;
   const pris = await env.DB.prepare(`INSERT INTO boutique_reglages (nom, valeur) VALUES ('amorce', ?1)
     ON CONFLICT(nom) DO UPDATE SET valeur = excluded.valeur WHERE CAST(valeur AS INTEGER) < ?2`).bind(String(Date.now()), Date.now() - 60000).run();
