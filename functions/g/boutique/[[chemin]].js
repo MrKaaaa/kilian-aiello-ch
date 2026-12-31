@@ -34,7 +34,9 @@ function page() {
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow"><meta name="referrer" content="same-origin"><meta name="color-scheme" content="light dark">
 <title>Boutique · Admin</title>
-<link rel="icon" href="/assets/favicon-32.png" type="image/png"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="icon" href="/assets/boutique/icone-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/assets/boutique/icone-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/assets/boutique/icone-telephone.png">
 <link rel="stylesheet" href="/assets/galerie/galerie.css?v=b${VERSION_BOUTIQUE}"><link rel="stylesheet" href="/assets/boutique/admin.css?v=${VERSION_BOUTIQUE}">
 </head><body class="g-admin"><div id="app" class="g-chargement"></div><script src="/assets/boutique/admin.js?v=${VERSION_BOUTIQUE}" defer></script></body></html>`,
   { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY' } });

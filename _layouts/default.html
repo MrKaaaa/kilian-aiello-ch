@@ -14,9 +14,11 @@
   <meta name="theme-color" content="#ffffff">
   {%- endif %}
   {% include seo.html %}
-  {% assign v_icones = site.time | date: "%s" %}<link rel="icon" href="{{ '/assets/favicon-32.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="32x32">
+  {% assign v_icones = site.time | date: "%s" %}{% if page.boutique %}<link rel="icon" href="{{ '/assets/boutique/icone-32.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="32x32">
+  <link rel="icon" href="{{ '/assets/boutique/icone-192.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="{{ '/assets/boutique/icone-telephone.png' | relative_url }}?v={{ v_icones }}">{% else %}<link rel="icon" href="{{ '/assets/favicon-32.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="32x32">
   <link rel="icon" href="{{ '/assets/favicon-192.png' | relative_url }}?v={{ v_icones }}" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="{{ '/assets/apple-touch-icon.png' | relative_url }}?v={{ v_icones }}">
+  <link rel="apple-touch-icon" href="{{ '/assets/apple-touch-icon.png' | relative_url }}?v={{ v_icones }}">{% endif %}
   <link rel="preload" href="{{ '/assets/fonts/inter-tight-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v={{ v_icones }}">
   <link rel="expect" href="#contenu" blocking="render">
