@@ -117,8 +117,8 @@ async function pageProduit(env, url, slug) {
     : `<input type="hidden" name="variante" value="${premiere.id}">`;
   const jsonld = { '@context': 'https://schema.org', '@type': 'Product', name: p.titre, description: p.texte.replace(/\*/g, ''), image: p.images.map((i) => `${url.origin}/boutique/m/${i.id}/grand`),
     offers: p.variantes.map((v) => ({ '@type': 'Offer', price: (v.prix / 100).toFixed(2), priceCurrency: 'CHF', availability: 'https://schema.org/' + (v.stock === 0 ? 'SoldOut' : 'InStock'), url: url.origin + '/boutique/' + p.slug })) };
-  return gabarit(env, url, p.titre, `<article class="b-produit">
-    <div class="b-photos">${p.images.map((i, k) => `<figure class="planche b-photo${i.h > i.l ? ' haute' : ''}">${photo(i, `${p.titre}, image ${k + 1}`, '(max-width: 760px) 92vw, 56vw', k === 0)}</figure>`).join('')}</div>
+  return gabarit(env, url, p.titre, `<article class="b-produit${p.images.length ? '' : ' sans-photo'}">
+    ${p.images.length ? `<div class="b-photos">${p.images.map((i, k) => `<figure class="planche b-photo${i.h > i.l ? ' haute' : ''}">${photo(i, `${p.titre}, image ${k + 1}`, '(max-width: 760px) 92vw, 56vw', k === 0)}</figure>`).join('')}</div>` : ''}
     <div class="b-infos"><div class="b-colle">
       <p class="b-type">${esc(TYPES[p.type] || '')}</p>
       <h1 class="titre-page b-titre">${esc(p.titre)}</h1>
