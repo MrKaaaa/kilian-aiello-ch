@@ -5,6 +5,20 @@
 set -euo pipefail
 modifies=0
 shopt -s nullglob nocaseglob globstar
+
+# Installer ffmpeg prend une quinzaine de secondes : on ne le fait que s'il y a vraiment une vidéo à traiter.
+a_faire=0
+for f in assets/medias/**/*.mp4; do
+  case "$f" in *-apercu.mp4|*-APERCU.mp4) continue ;; esac
+  if ! grep -qa "optimise-site" "$f" || [ ! -f "${f%.*}-apercu.mp4" ]; then a_faire=1; fi
+done
+if [ "$a_faire" = 0 ]; then
+  echo "Aucune vidéo à traiter."
+  if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "videos=0" >> "$GITHUB_OUTPUT"; fi
+  exit 0
+fi
+command -v ffmpeg >/dev/null || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+
 for f in assets/medias/**/*.mp4; do
   case "$f" in *-apercu.mp4|*-APERCU.mp4) continue ;; esac
   tag=$(ffprobe -v error -show_entries format_tags=comment -of default=nw=1:nk=1 "$f" || true)
