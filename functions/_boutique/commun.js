@@ -7,7 +7,7 @@
 //  Guide : BOUTIQUE.md
 // ─────────────────────────────────────────────────────────────
 
-export const VERSION_BOUTIQUE = '2';
+export const VERSION_BOUTIQUE = '3';
 const STRIPE_VERSION = '2026-12-16.endive';
 const DUREE_PAIEMENT = 31 * 60; // Stripe demande au moins 30 minutes ; le stock est réservé pendant ce temps
 const ATTENTE_MAX = DUREE_PAIEMENT + 60;
@@ -243,6 +243,8 @@ export function paysLivres(r) {
   const tous = r.zones.filter((z) => z.active).flatMap((z) => z.pays).map((code) => ({ code, nom: nomPays(code) }));
   return tous.sort((a, b) => (b.code === 'CH') - (a.code === 'CH') || a.nom.localeCompare(b.nom, 'fr'));
 }
+export const maxParCommande = (p, v) => (p.type === 'numerique' ? 1 : Math.min(20, v.stock ?? 20));
+
 // lignes : [{ type, envoi, poids, qte }] → { prix, zone } ; tout part ensemble, au tarif du colis dès qu'un article en a besoin
 export function calculerPort(r, pays, lignes) {
   const physiques = lignes.filter((l) => l.type !== 'numerique');
@@ -272,7 +274,7 @@ export async function chiffrer(env, demande, r) {
     if (v.stock === 0) { messages.push(`« ${p.titre} » vient d’être épuisé.`); continue; }
     let qte = p.type === 'numerique' ? 1 : demandee;
     if (v.stock !== null && qte > v.stock) { qte = v.stock; messages.push(`Il ne reste que ${v.stock} exemplaire${v.stock > 1 ? 's' : ''} de « ${p.titre} ».`); }
-    lignes.push({ variante: v.id, produit: p.id, slug: p.slug, titre: p.titre, nom: v.nom, type: p.type, envoi: p.envoi, poids: v.poids, prix: v.prix, qte, max: p.type === 'numerique' ? 1 : Math.min(20, v.stock ?? 20), image: p.images[0] || null });
+    lignes.push({ variante: v.id, produit: p.id, slug: p.slug, titre: p.titre, nom: v.nom, type: p.type, envoi: p.envoi, poids: v.poids, prix: v.prix, qte, max: maxParCommande(p, v), image: p.images[0] || null });
   }
   const sousTotal = lignes.reduce((s, l) => s + l.prix * l.qte, 0);
   const physique = lignes.some((l) => l.type !== 'numerique');

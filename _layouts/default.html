@@ -46,7 +46,7 @@
   <a class="aller-contenu" href="#contenu">{{ site.data.fixe.aller_contenu | default: "Aller au contenu" }}</a>
   {%- assign insta = site.data.contact.instagram | remove: "@" | strip -%}
     {%- if page.boutique -%}
-  {%- assign bc_texte = "Panier" -%}{%- assign bc_lien = "/boutique/panier" -%}
+  {%- assign bc_texte = "Panier" -%}{%- capture bc_icone -%}<svg class="ico-panier" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h18l-1.8 9a2 2 0 0 1-2 1.5H6.8a2 2 0 0 1-2-1.5zM7.5 9.5 10.5 4M16.5 9.5 13.5 4M9.5 13v3.5M14.5 13v3.5"/></svg>{%- endcapture -%}{%- assign bc_lien = "/boutique/panier" -%}
   {%- elsif page.url == "/contact/" -%}
   {%- assign bc_texte = site.data.fixe.bouton_sur_contact | default: "Écrire un email" -%}{%- capture bc_lien -%}mailto:{{ site.data.contact.email }}{% if site.data.textes.objet_mail and site.data.textes.objet_mail != "" %}?subject={{ site.data.textes.objet_mail | uri_escape }}{% endif %}{%- endcapture -%}
   {%- else -%}
@@ -63,7 +63,7 @@
       <a href="{{ '/contact/' | relative_url }}"{% if page.url == "/contact/" %} class="actif"{% endif %}>Contact</a>
     </nav>
     <div class="entete-tel">
-      <a class="bouton-contact bc-haut" href="{{ bc_lien }}"{% if page.boutique %} data-panier-lien{% endif %}>{{ bc_texte }}</a>
+      <a class="bouton-contact bc-haut" href="{{ bc_lien }}"{% if page.boutique %} data-panier-lien{% endif %}>{{ bc_icone }}<span>{{ bc_texte }}</span></a>
       <button class="menu-bouton" type="button" aria-expanded="false" aria-controls="menu-tel">Menu</button>
     </div>
   </header>
@@ -88,7 +88,7 @@
       {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">YouTube</a>{% endif %}
     </span>
   </footer>
-  <a class="bouton-contact bc-bas" href="{{ bc_lien }}"{% if page.boutique %} data-panier-lien{% endif %}><span class="roule"><span>{{ bc_texte }}</span><span aria-hidden="true">{{ bc_texte }}</span></span></a>
+  <a class="bouton-contact bc-bas" href="{{ bc_lien }}"{% if page.boutique %} data-panier-lien{% endif %}>{{ bc_icone }}<span class="roule"><span>{{ bc_texte }}</span><span aria-hidden="true">{{ bc_texte }}</span></span></a>
   <div class="curseur" aria-hidden="true"></div>
   {% if jekyll.environment == "beta" %}<a class="badge-beta" href="https://kilian-aiello.ch">Version de test</a>{% endif %}
   <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ v_icones }}" defer></script>
