@@ -6,7 +6,8 @@
 2. Ouvre le dépôt **kilian-aiello-ch**.
 3. Rubrique **Projets** → **Add an entry** (ajouter), remplis le formulaire :
    titre, date, catégories, photo de couverture, photos, vidéo, texte.
-4. Clique **Save**. Le site se met à jour tout seul en 1 à 2 minutes.
+4. Clique **Save**. Tes changements sont enregistrés, mais le site ne bouge pas encore : tu peux en faire autant que tu veux.
+5. Quand tout est prêt, clique **Publier les modifications** dans le menu du CMS. Tout part en ligne en une fois, en quelques minutes.
 
 Le CMS ne contient que ce que tu risques de modifier : Projets, Catégories, Accueil, À propos,
 Services, Contact, Petits textes et Mise en ligne. Les réglages fixes (Google, clé du formulaire,

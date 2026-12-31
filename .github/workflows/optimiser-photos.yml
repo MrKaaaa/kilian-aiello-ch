@@ -1,5 +1,8 @@
 # Réduit automatiquement les photos trop lourdes après chaque envoi (CMS ou GitHub), sur main comme sur beta.
+# Lancé par le bouton « Publier les modifications » du CMS (workflow_dispatch), il fait la même chose
+# puis ajoute un commit SANS [CF-Pages-Skip] : c'est lui qui met le site à jour, avec tout ce qui attendait.
 name: Optimiser les photos et vidéos
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'Publier les modifications' || 'Optimiser les photos et vidéos' }}
 
 on:
   push:
@@ -20,14 +23,21 @@ on:
       - ".github/scripts/versions_legeres.py"
       - ".github/workflows/optimiser-photos.yml"
   workflow_dispatch:
+    inputs:
+      payload:   # demandé par Pages CMS, pas utilisé ici
+        description: Contexte Pages CMS (JSON)
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
   group: optimiser-photos-${{ github.ref_name }}
-  # Plusieurs envois d'affilée (une série de photos dans le CMS) = une seule optimisation, à la fin.
-  cancel-in-progress: true
+  # « Publier » passe devant une optimisation en cours (il la refait), mais un enregistrement
+  # n'annule jamais une publication. GitHub ne garde qu'une exécution en attente : une série
+  # d'envois donne donc deux optimisations au plus.
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
 
 jobs:
   optimiser:
@@ -37,6 +47,8 @@ jobs:
         if: github.event_name == 'push'
         run: sleep 20
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}   # la dernière version, pas celle du moment du clic
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -53,10 +65,16 @@ jobs:
         run: python .github/scripts/generer_icones.py
       - id: ordre
         run: python .github/scripts/nettoyer_ordre.py
-      - if: steps.opti.outputs.modifies != '0' || steps.legeres.outputs.legeres != '0' || steps.videos.outputs.videos != '0' || steps.icones.outputs.icones == '1' || steps.ordre.outputs.ordre == '1'
+      - name: Enregistrer (et publier si demandé)
+        if: github.event_name == 'workflow_dispatch' || steps.opti.outputs.modifies != '0' || steps.legeres.outputs.legeres != '0' || steps.videos.outputs.videos != '0' || steps.icones.outputs.icones == '1' || steps.ordre.outputs.ordre == '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A assets/medias assets/leger assets/logo assets/*.png _projets _data/orientations.yml _data/ordre.yml _data/ordre_categories.yml
-          git commit -m "Photos, vidéos, icônes et ordre des projets et catégories mis à jour automatiquement"
-          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && break; sleep 5; done
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            git commit --allow-empty -m "Publication des modifications du CMS"
+          else
+            git commit -m "[CF-Pages-Skip] Photos, vidéos, icônes et ordre des projets et catégories mis à jour automatiquement"
+          fi
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && exit 0; sleep 5; done
+          exit 1

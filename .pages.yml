@@ -10,21 +10,40 @@ media:
     output: /assets/medias
     extensions: [jpg, jpeg, png, webp, gif, mp4]
     rename: safe
-    # Envoyer une photo ne relance pas la construction du site de test ([CF-Pages-Skip]) :
-    # c'est l'enregistrement du projet (puis l'optimisation automatique) qui met le site à jour.
     commit:
+      # Rien de ce qui est enregistré dans le CMS ne met le site à jour tout seul ([CF-Pages-Skip]) :
+      # tout part d'un coup avec le bouton « Publier » (voir « actions » plus bas).
       templates:
         create: "[CF-Pages-Skip] Create {path} (via Pages CMS)"
         update: "[CF-Pages-Skip] Update {path} (via Pages CMS)"
+        delete: "[CF-Pages-Skip] Delete {path} (via Pages CMS)"
+        rename: "[CF-Pages-Skip] Rename {oldPath} to {newPath} (via Pages CMS)"
 
 # Bouton « Ouvrir la page » (icône maillon) en haut de chaque projet : l'adresse suit la branche ouverte dans le CMS.
 settings:
+  commit:
+    templates:
+      create: "[CF-Pages-Skip] Create {path} (via Pages CMS)"
+      update: "[CF-Pages-Skip] Update {path} (via Pages CMS)"
+      delete: "[CF-Pages-Skip] Delete {path} (via Pages CMS)"
+      rename: "[CF-Pages-Skip] Rename {oldPath} to {newPath} (via Pages CMS)"
   site:
     branches:
       main:
         url: https://kilian-aiello.ch
       beta:
         url: https://beta.kilian-aiello.ch
+
+# Bouton « Publier » : met en ligne, en une fois, tout ce qui a été enregistré depuis la dernière publication.
+actions:
+  - name: publier
+    label: "Publier les modifications"
+    workflow: optimiser-photos.yml
+    icon: Rocket01
+    confirm:
+      title: "Publier les modifications ?"
+      message: "Tout ce que tu as enregistré depuis la dernière publication part en ligne en une fois. Compte quelques minutes."
+      button: "Publier"
 
 content:
   - name: projets
