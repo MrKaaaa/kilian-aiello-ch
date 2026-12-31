@@ -111,6 +111,7 @@ async function preparerBase(env) {
       fichier TEXT PRIMARY KEY, galerie TEXT NOT NULL, statut TEXT DEFAULT '',
       commentaire TEXT DEFAULT '', maj_le TEXT)`,
     `CREATE INDEX IF NOT EXISTS choix_galerie ON choix(galerie)`,
+    `CREATE TABLE IF NOT EXISTS cles (nom TEXT PRIMARY KEY, valeur TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS essais (cle TEXT PRIMARY KEY, n INTEGER, depuis INTEGER)`,
   ].map((sql) => env.DB.prepare(sql)));
   // Ajouts après la première version (ignorés si la colonne existe déjà)
@@ -164,10 +165,18 @@ function b64url(buf) {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+// Clé qui signe les sessions et les liens d'images : tirée au hasard une fois pour toutes et gardée dans la base privée.
+// Elle ne dépend pas du mot de passe admin. La variable SECRET, si elle existe, la remplace.
+async function cleSignature(env) {
+  if (env.SECRET) return env.SECRET;
+  await env.DB.prepare("INSERT OR IGNORE INTO cles (nom, valeur) VALUES ('signature', ?)").bind(b64url(crypto.getRandomValues(new Uint8Array(32)))).run();
+  return (await env.DB.prepare("SELECT valeur FROM cles WHERE nom = 'signature'").first()).valeur;
+}
+
 let cleHmac = null;
 async function signer(env, texte) {
   if (!cleHmac) {
-    const brut = await crypto.subtle.digest('SHA-256', enc.encode('ka-galeries:' + (env.SECRET || env.ADMIN_MOT_DE_PASSE)));
+    const brut = await crypto.subtle.digest('SHA-256', enc.encode('ka-galeries:' + (await cleSignature(env))));
     cleHmac = await crypto.subtle.importKey('raw', brut, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   }
   return b64url(await crypto.subtle.sign('HMAC', cleHmac, enc.encode(texte))).slice(0, 32);
@@ -505,8 +514,10 @@ async function media(request, env, chemin, url, ctx) {
 }
 
 // ─── Admin ───
+// Le mot de passe fait partie de la session : le changer déconnecte tous les appareils
+const sujetAdmin = (env) => 'admin:' + env.ADMIN_MOT_DE_PASSE;
 async function estAdmin(request, env) {
-  return jetonValide(env, 'admin', cookies(request).ka_admin);
+  return jetonValide(env, sujetAdmin(env), cookies(request).ka_admin);
 }
 
 async function apiAdmin(request, env, chemin, url) {
@@ -522,7 +533,7 @@ async function apiAdmin(request, env, chemin, url) {
       throw new Erreur(403, 'Mot de passe incorrect.');
     }
     await essais.reussite();
-    return json({ ok: true }, 200, { 'set-cookie': cookie('ka_admin', await jeton(env, 'admin', DUREE_SESSION_ADMIN), DUREE_SESSION_ADMIN) });
+    return json({ ok: true }, 200, { 'set-cookie': cookie('ka_admin', await jeton(env, sujetAdmin(env), DUREE_SESSION_ADMIN), DUREE_SESSION_ADMIN) });
   }
   if (a === 'deconnexion' && m === 'POST') {
     return json({ ok: true }, 200, { 'set-cookie': cookie('ka_admin', '', 0) });
