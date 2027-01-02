@@ -1,4 +1,4 @@
-mode: date
+mode: choix
 projets:
   - _projets/eclipse.md
   - _projets/ymyk-release-party.md
