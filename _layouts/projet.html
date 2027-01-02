@@ -6,7 +6,7 @@ classe_body: page-projet
 {%- include couleur-titre.html source=page -%}
 {%- comment -%} Vidéos du projet : chacune se place avant ou après les photos (champ « Place » du CMS). {%- endcomment -%}
 {%- assign videos_avant = false -%}{%- assign videos_apres = false -%}{%- assign a_regarder = false -%}
-{%- for v in page.videos -%}{%- if v.place == "apres" -%}{%- assign videos_apres = true -%}{%- else -%}{%- assign videos_avant = true -%}{%- unless v.fichier == nil and v.lien contains "instagram.com/" and v.lien contains "/p/" -%}{%- assign a_regarder = true -%}{%- endunless -%}{%- endif -%}{%- endfor -%}
+{%- for v in page.videos -%}{%- if v.place == "apres" -%}{%- assign videos_apres = true -%}{%- else -%}{%- assign videos_avant = true -%}{%- unless v.boucle == true and v.fichier -%}{%- unless v.fichier == nil and v.lien contains "instagram.com/" and v.lien contains "/p/" -%}{%- assign a_regarder = true -%}{%- endunless -%}{%- endunless -%}{%- endif -%}{%- endfor -%}
 <article class="projet">
   <header class="couverture" style="--titre: {{ couleur_titre }}">
     {% if couv %}{% include img-leger.html src=couv %}<img class="couverture-media" src="{{ couv | relative_url }}"{{ srcset_attr }} fetchpriority="high" alt="{{ page.title | escape }}">{% endif %}

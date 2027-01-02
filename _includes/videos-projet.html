@@ -1,27 +1,31 @@
 {%- comment -%}
   Entrée : include.place (« avant » ou « apres » les photos). Affiche les vidéos de page.videos réglées à cet endroit,
   dans l'ordre du CMS. Les vidéos verticales (reels, shorts) qui se suivent et les posts Instagram sont mis côte à côte ;
-  sur téléphone, elles défilent du doigt.
+  sur téléphone, elles défilent du doigt. Les extraits en boucle horizontaux qui se suivent partagent aussi leur ligne.
 {%- endcomment -%}
-{%- assign en_rangee = false -%}
+{%- assign rangee = "" -%}
 <div class="videos-projet videos-{{ include.place }}">
 {%- for v in page.videos -%}
   {%- assign place_v = v.place | default: "avant" -%}
   {%- if place_v != include.place -%}{%- continue -%}{%- endif -%}
-  {%- assign vertical = false -%}
+  {%- assign vertical = false -%}{%- assign extrait = false -%}
+  {%- if v.boucle == true and v.fichier and v.fichier != "" -%}{%- assign extrait = true -%}{%- endif -%}
   {%- assign est_insta = false -%}{%- if v.lien contains "instagram.com/" and v.fichier == nil -%}{%- assign est_insta = true -%}{%- endif -%}
   {%- if est_insta or v.format == "verticale" or v.lien contains "/shorts/" -%}{%- assign vertical = true -%}{%- endif -%}
-  {%- if vertical and en_rangee == false %}
-  <div class="rangee-verticale">{%- assign en_rangee = true -%}
-  {%- elsif vertical == false and en_rangee %}
-  </div>{%- assign en_rangee = false -%}
+  {%- assign voulue = "" -%}{%- if vertical -%}{%- assign voulue = "rangee-verticale" -%}{%- elsif extrait -%}{%- assign voulue = "rangee-boucles" -%}{%- endif -%}
+  {%- if rangee != voulue -%}
+    {%- if rangee != "" %}
+  </div>{%- endif -%}
+    {%- if voulue != "" %}
+  <div class="{{ voulue }}">{%- endif -%}
+    {%- assign rangee = voulue -%}
   {%- endif -%}
   {%- if v.titre and v.titre != "" -%}{%- assign nom_video = v.titre -%}{%- else -%}{%- assign nom_video = page.title -%}{%- endif %}
-  <figure class="video-projet{% if vertical %} verticale{% endif %}{% if est_insta %} insta{% endif %}">
-    {% include lecteur.html fichier=v.fichier url=v.lien image=v.image secours=couv titre=nom_video %}
+  <figure class="video-projet{% if vertical %} verticale{% endif %}{% if est_insta %} insta{% endif %}{% if extrait %} extrait{% endif %}"{% if extrait and v.ratio %} style="--r: {{ v.ratio | times: 1.0 }}"{% endif %}>
+    {% if extrait %}{% include boucle.html fichier=v.fichier titre=nom_video %}{% else %}{% include lecteur.html fichier=v.fichier url=v.lien image=v.image secours=couv titre=nom_video %}{% endif %}
     {% if v.titre and v.titre != "" %}<figcaption>{{ v.titre | escape }}</figcaption>{% endif %}
   </figure>
 {%- endfor -%}
-{%- if en_rangee %}
+{%- if rangee != "" %}
   </div>{%- endif %}
 </div>

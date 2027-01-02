@@ -41,9 +41,10 @@ jobs:
       - if: steps.menage.outputs.menage == '1'
         run: |
           python .github/scripts/versions_legeres.py
+          python .github/scripts/boucles.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A assets/medias assets/leger _projets _data
+          git add -A assets/medias assets/leger assets/boucles _projets _data
           git commit -m "[CF-Pages-Skip] Ménage automatique des médias"
           git pull --rebase origin ${{ matrix.branche }}
           git push origin HEAD:${{ matrix.branche }}

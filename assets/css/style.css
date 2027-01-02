@@ -155,6 +155,19 @@ body:has(.couverture) .entete:not(.sur-papier) .bc-haut { background: var(--papi
 .video-projet.insta .lecteur[data-insta=post] { aspect-ratio: 4 / 5; }
 .video-projet.insta .lecteur.lance { background: #fff; }
 .video-projet.insta .lecteur.mesure { aspect-ratio: auto; transition: height .5s var(--doux); }
+/* Extraits en boucle : muets, ils tournent dès qu'on les voit. --r = largeur / hauteur ; ceux d'une même ligne ont la même hauteur. */
+.rangee-boucles { display: flex; flex-wrap: wrap; justify-content: center; gap: 4vh 2vw; }
+.extrait { --r: 1.7778; }
+.extrait.verticale { --r: .5625; }
+.rangee-boucles .extrait { flex: var(--r) 1 calc(var(--r) * 300px); max-width: min(100%, calc(var(--r) * 86vh)); }
+.boucle { position: relative; aspect-ratio: var(--r); overflow: hidden; background: color-mix(in srgb, var(--encre) 8%, var(--papier)); }
+.boucle img, .boucle video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.boucle video { opacity: 0; transition: opacity .35s; }
+.boucle.prete video { opacity: 1; }
+.boucle-bouton { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; width: 100%; padding: 0; border: 0; background: none; font-size: clamp(26px, 3vw, 44px); cursor: pointer; }
+.boucle-bouton:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+.boucle-bouton .lecteur-rond { opacity: 0; scale: .85; transition: opacity .3s, scale .5s var(--doux); }
+.boucle.arret .boucle-bouton .lecteur-rond { opacity: 1; scale: 1; }
 .lecteur-rond .icone-insta { width: 54%; height: 54%; margin: 0; }
 .insta-secours { margin: 10px 0 0; font-weight: 650; font-size: 16px; }
 .couverture-sig { position: absolute; z-index: 2; left: 0; right: 0; bottom: 28px; text-align: center; font-weight: 650; font-size: 16px; color: #fff; }
@@ -599,6 +612,8 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .video-projet.insta { flex: 0 0 max(326px, 86vw); max-width: 100%; }
   .video-projet.insta:only-child { flex: 0 1 100%; }
   .video-projet.verticale figcaption { padding: 0; }
+  .rangee-boucles { gap: 10px; }
+  .rangee-boucles .extrait { flex: 0 0 auto; width: 100%; }
   .lecteur-bouton { font-size: 22px; }
   .service { grid-template-columns: minmax(0, 1fr) 96px; gap: 10px 14px; padding: 18px 0 20px; }
   .service-titre { grid-column: 1; font-size: 30px; }

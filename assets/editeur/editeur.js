@@ -188,7 +188,7 @@
   const mesurerVideo = (fichier) => new Promise((ok) => {
     const v = document.createElement('video'), u = URL.createObjectURL(fichier);
     const fin = (r) => { URL.revokeObjectURL(u); ok(r); };
-    v.onloadedmetadata = () => fin({ l: v.videoWidth || 16, h: v.videoHeight || 9 }); v.onerror = () => fin({ l: 16, h: 9 }); v.preload = 'metadata'; v.muted = true; v.src = u;
+    v.onloadedmetadata = () => fin({ l: v.videoWidth || 16, h: v.videoHeight || 9, sur: !!v.videoWidth }); v.onerror = () => fin({ l: 16, h: 9 }); v.preload = 'metadata'; v.muted = true; v.src = u;
   });
   const enBase64 = (blob) => new Promise((ok, non) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => non(new Error('lecture impossible')); r.readAsDataURL(blob); });
 
@@ -232,7 +232,7 @@
         if (n.video) {
           if (!/\.mp4$/i.test(n.nom)) throw new Error('il faut un fichier .mp4');
           if (n.fichier.size > VIDEO_MAX) throw new Error('25 Mo au maximum. Pour une vidéo plus lourde, mets un lien YouTube ou Vimeo');
-          const d = await mesurerVideo(n.fichier); n.o = d.h > d.l ? 'v' : 'h'; gros = n.fichier;
+          const d = await mesurerVideo(n.fichier); n.o = d.h > d.l ? 'v' : 'h'; if (d.sur) n.r = Number((d.l / d.h).toFixed(4)); gros = n.fichier;
         } else {
           const tour = reduction; let suivant; reduction = new Promise((r) => { suivant = r; });
           await tour;
@@ -923,10 +923,11 @@
       },
       apres() { if (nouveau) { dernierHash = 'projets/' + fini; history.replaceState(null, '', '#projets/' + fini); } pageProjet(`_projets/${fini || nomDe(chemin)}.md`); },
       surChamp(p) { if (['title', 'couleur_titre', 'masquer_titre'].includes(p)) apercu(); if (p === 'title' && nouveau) $('#adresse').textContent = `/projets/${slugDe(ed.m)}/`; },
-      surMedia(n) { if (n.video) { const v = ed.m.videos.find((x) => x.fichier?.neuf === n.id); if (v && n.etat === 'pret' && !v.vu) { v.format = n.o === 'v' ? 'verticale' : 'horizontale'; v.vu = undefined; videos(); } } apercu(); },
+      surMedia(n) { if (n.video) { const v = ed.m.videos.find((x) => x.fichier?.neuf === n.id); if (v && n.etat === 'pret' && !v.vu) { v.format = n.o === 'v' ? 'verticale' : 'horizontale'; if (n.r) v.ratio = n.r; v.vu = undefined; videos(); } } apercu(); },
       deposer(ou, fichiers) {
         const estVideo = (f) => /^video\//.test(f.type) || /\.(mp4|mov|m4v)$/i.test(f.name);
         if (ou === 'couverture') { const f = fichiers.find((x) => !estVideo(x)); if (f) { ed.m.couverture = ajouterMedia(f); touche(); apercu(); } return; }
+        if (ou === 'extraits') { for (const f of fichiers) ed.m.videos.push({ titre: '', fichier: ajouterMedia(f), boucle: true, format: 'horizontale', place: 'avant' }); touche(); videos(); return; }
         if (ou !== 'photos') { if (fichiers[0]) { mettre(ed.m, ou, ajouterMedia(fichiers[0])); touche(); redessiner(); } return; }
         const ph = parNom(fichiers.filter((x) => !estVideo(x))), vi = fichiers.filter(estVideo);
         for (const f of ph) ed.m.photos.push(ajouterMedia(f));
@@ -946,6 +947,8 @@
         if (a === 'visi') { ed.m.published = b.dataset.v !== 'brouillon'; ed.m.cacher = b.dataset.v === 'lien'; touche(); $('#visi').innerHTML = visi(); }
         if (a === 'programmer') { ed.m.publier_le = new Date(Date.now() + 864e5).toISOString().slice(0, 10); touche(); $('#visi').innerHTML = visi(); }
         if (a === 'deprogrammer') { ed.m.publier_le = ''; touche(); $('#visi').innerHTML = visi(); }
+        if (a === 'choisir-extrait') return $('#fichiers-extrait').click();
+        if (a === 'lecture') { const v = ed.m.videos[i]; if (b.dataset.v === 'boucle') v.boucle = true; else delete v.boucle; touche(); videos(); }
         if (a === 'format' || a === 'place') { ed.m.videos[i][a] = b.dataset.v; touche(); videos(); }
         if (a === 'ajouter-lien') { const c = $('#lien'), l = c.value.trim(); const ig = instaLien(l); if (!videoLien(l)) return toast(refusLien(l)); ed.m.videos.push({ titre: '', lien: ig ? ig.lien : l, format: ig || /\/shorts\//.test(l) ? 'verticale' : 'horizontale', place: 'avant' }); touche(); videos(); }
         if (a === 'prendre') prendreImage(ed.m.videos[i]);
@@ -1089,8 +1092,9 @@
         return `<div class="e-video${n && n.etat !== 'pret' ? (n.etat === 'erreur' ? ' rate' : ' envoi') : ''}" data-i="${i}" tabindex="0"${n ? ` data-neuf="${n.id}" style="--part:${n.part}"` : ''}><span class="e-poignee">${ico('poignee')}</span><span class="vignette">${im ? `<img src="${esc(im)}" alt="" draggable="false">` : ico('video')}</span>
           <div class="champs"><input class="g-input" data-p="videos.${i}.titre" value="${esc(v.titre)}" placeholder="Titre sous la vidéo (facultatif)" aria-label="Titre de la vidéo">
             ${f ? `<small>${esc(n ? n.nom : f.split('/').pop())}${n?.etat === 'erreur' ? ` : ${esc(n.erreur)}` : ''}</small>` : `<input class="g-input" data-p="videos.${i}.lien" value="${esc(v.lien)}" aria-label="Lien">`}
-            <div class="e-rang">${!f && l?.type === 'Instagram' ? '' : segments('format', v.format || 'horizontale', { horizontale: 'Horizontale', verticale: 'Verticale' })}${ed.m.photos.length ? segments('place', v.place || 'avant', { avant: 'Avant les photos', apres: 'Après' }) : ''}</div>
-            <details${v.image ? ' open' : ''}><summary>Image avant la lecture</summary>${casier(`videos.${i}.image`, v.image, false)}</details>
+            ${f ? `<div class="e-rang">${segments('lecture', v.boucle ? 'boucle' : 'clic', { clic: 'Au clic, avec le son', boucle: 'En boucle, sans le son' })}</div>` : ''}
+            <div class="e-rang">${(!f && l?.type === 'Instagram') || (f && v.boucle && v.ratio) ? '' : segments('format', v.format || 'horizontale', { horizontale: 'Horizontale', verticale: 'Verticale' })}${ed.m.photos.length ? segments('place', v.place || 'avant', { avant: 'Avant les photos', apres: 'Après' }) : ''}</div>
+            ${f && v.boucle ? '' : `<details${v.image ? ' open' : ''}><summary>Image avant la lecture</summary>${casier(`videos.${i}.image`, v.image, false)}</details>`}
             ${(f && n?.etat !== 'erreur') || l ? `<div><button type="button" class="g-btn petit" data-a="prendre">${ico('couverture')}Prendre une image</button></div>` : ''}</div>
           <button type="button" class="e-oter" data-a="oter" data-de="videos" data-n="${i}" aria-label="Retirer la vidéo">${ico('croix')}</button></div>`;
       }).join('');
@@ -1125,6 +1129,8 @@
           <section class="a-carte"><h2>Vidéos et Instagram</h2><div class="e-videos" id="videos"></div>
             <div class="e-ajout-video"><input class="g-input" id="lien" placeholder="Lien YouTube, Vimeo ou Instagram" aria-label="Lien d’une vidéo ou d’un post Instagram"><button type="button" class="g-btn" data-a="ajouter-lien">Ajouter</button></div>
             <button type="button" class="g-btn e-choisir-mp4" data-a="choisir-video">Importer une vidéo .mp4</button><input type="file" id="fichiers-video" accept="video/mp4,.mp4" multiple hidden>
+            <button type="button" class="g-btn e-choisir-mp4" data-a="choisir-extrait">Ajouter un extrait en boucle</button><input type="file" id="fichiers-extrait" data-casier="extraits" accept="video/mp4,.mp4" multiple hidden>
+            <small class="e-aide">Extrait en boucle : 5 à 20 secondes en .mp4, lu tout seul et sans le son. Plusieurs extraits se mettent côte à côte.</small>
             <small class="e-aide">.mp4 : 25 Mo au maximum, tu peux aussi le glisser dans la page. Instagram : le lien d’un reel ou d’un post public.</small></section></div>
           <div class="e-cote">
           <section class="a-carte"><h2>Couverture <label class="g-btn petit">Autre image<input type="file" accept="image/*" hidden data-casier="couverture"></label></h2><div id="apercu"></div>

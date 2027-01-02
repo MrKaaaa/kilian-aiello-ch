@@ -18,6 +18,7 @@ Glisse tes photos dans la page Projets, donne un titre, enregistre. Tu peux envo
 - **Couverture** : l'icône image sur une photo, ou « Autre image ».
 - **Instagram** : colle le lien d'un reel ou d'un post **public** dans « Vidéos et Instagram ». Il s'ouvre sur la page du projet quand le visiteur clique.
 - **Vidéos** : un lien YouTube ou Vimeo, ou « Importer une vidéo .mp4 » pour un fichier de 25 Mo au plus (au-delà, Cloudflare refuse de l'afficher).
+- **Extraits en boucle** : « Ajouter un extrait en boucle », pour montrer quelques secondes d'un clip. Il tourne tout seul, sans le son, dès qu'on le voit. Plusieurs extraits qui se suivent se mettent côte à côte. Vise 5 à 20 secondes ; le site fabrique lui-même une version légère pour ordinateur et une pour téléphone (`.github/scripts/boucles.py`). Un .mp4 déjà envoyé se change avec « Au clic » / « En boucle ».
 - **Pas de photo ?** Sous chaque vidéo, « Prendre une image » en tire une image et l'ajoute à tes photos (la première devient la couverture). Pour un .mp4 : n'importe quel moment. Pour un lien : les images données par YouTube, Vimeo ou Instagram, ou un moment précis si tu es dans Chrome sur ordinateur (accepte de partager « Cet onglet »).
 - **Enregistrer trop tôt** n'est plus un problème : l'éditeur attend la fin des envois.
 

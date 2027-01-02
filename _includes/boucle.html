@@ -1,0 +1,17 @@
+{%- comment -%}
+  Extrait en boucle, sans le son. Entrée : include.fichier (.mp4) et include.titre. Le cadre prend la proportion --r.
+  Les versions allégées de assets/boucles (.github/scripts/boucles.py) sont prises dès qu'elles existent.
+  La vidéo se charge un peu avant d'arriver à l'écran et ne joue que quand on la voit (site.js).
+{%- endcomment -%}
+{%- assign longueur = include.fichier.size | minus: 4 -%}
+{%- assign base_boucle = include.fichier | slice: 0, longueur | prepend: "/assets/boucles" -%}
+{%- assign f_ordi = base_boucle | append: ".mp4" -%}{%- assign f_tel = base_boucle | append: "-tel.mp4" -%}{%- assign f_image = base_boucle | append: ".jpg" -%}
+{%- assign src_ordi = include.fichier -%}{%- assign src_tel = include.fichier -%}{%- assign src_image = "" -%}
+{%- for f in site.static_files -%}
+  {%- if f.path == f_ordi -%}{%- assign src_ordi = f_ordi -%}{%- elsif f.path == f_tel -%}{%- assign src_tel = f_tel -%}{%- elsif f.path == f_image -%}{%- assign src_image = f_image -%}{%- endif -%}
+{%- endfor -%}
+<div class="boucle">
+  {% if src_image != "" %}<img src="{{ src_image | relative_url }}" alt="" loading="lazy">{% endif %}
+  <video data-src="{{ src_ordi | relative_url }}" data-tel="{{ src_tel | relative_url }}" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>
+  <button class="boucle-bouton" type="button" aria-label="Mettre en pause l'extrait {{ include.titre | escape }}" data-pause="Mettre en pause l'extrait {{ include.titre | escape }}" data-lire="Lire l'extrait {{ include.titre | escape }}"><span class="lecteur-rond"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8v12.4L16.2 10z" fill="currentColor"/></svg></span></button>
+</div>

@@ -123,6 +123,7 @@ Toute l'image d'un album, du clip aux reels.
 
 - `place` : `avant` ou `apres` les photos.
 - `format` : `horizontale` ou `verticale`. Les verticales qui se suivent se mettent côte à côte.
+- `boucle: true` : pour un `.mp4` court (5 à 20 secondes), l'extrait tourne tout seul, sans le son.
 - `image` : image montrée avant la lecture. Sans elle, le site prend une image de la vidéo.
 
 ## Crédits

@@ -65,7 +65,7 @@
 
   // ---------- Apparitions au défilement ----------
   const aVoir = $$('.planche');
-  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .etape, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .apropos, .credits > *, .meme-client h2, .meme-client li, .fin > *').forEach(el => {
+  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .boucle, .service, .pour-qui, .etape, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .apropos, .credits > *, .meme-client h2, .meme-client li, .fin > *').forEach(el => {
     el.classList.add('apparait');
     const freres = [...el.parentElement.children];
     el.style.setProperty('--i', Math.min(freres.indexOf(el), 8));
@@ -403,6 +403,40 @@
     l.scrollIntoView({ behavior: calme ? 'auto' : 'smooth', block: 'center' });
     if (l.lancer) l.lancer();
   }));
+
+  // ---------- Extraits en boucle : chargés un peu avant d'arriver à l'écran, lus seulement quand on les voit ----------
+  // Un clic met en pause et relance. Si l'appareil refuse la lecture automatique (mouvements réduits, économie
+  // de données, iPhone en mode économie d'énergie), la première image reste avec un bouton lecture.
+  const econome = calme || !!(navigator.connection && navigator.connection.saveData);
+  const boucles = $$('.boucle').map(b => {
+    const v = $('video', b), bt = $('.boucle-bouton', b), im = $('img', b), fig = b.closest('.extrait');
+    const o = { b, visible: false, arret: econome };
+    const proportion = (l, h) => { if (l && h && !fig.style.getPropertyValue('--r')) fig.style.setProperty('--r', (l / h).toFixed(4)); };
+    if (im) { const f = () => proportion(im.naturalWidth, im.naturalHeight); im.complete ? f() : im.addEventListener('load', f, { once: true }); }
+    v.muted = true; // Safari ne lit pas toujours l'attribut à temps
+    v.addEventListener('loadedmetadata', () => proportion(v.videoWidth, v.videoHeight), { once: true });
+    v.addEventListener('playing', () => b.classList.add('prete'));
+    o.charger = () => { if (v.src) return; v.preload = 'auto'; v.src = tel ? v.dataset.tel : v.dataset.src; };
+    o.montrer = () => { b.classList.toggle('arret', o.arret); bt.setAttribute('aria-label', o.arret ? bt.dataset.lire : bt.dataset.pause); };
+    o.suivre = () => {
+      if (!o.visible || o.arret) { if (!v.paused) v.pause(); return; }
+      o.charger();
+      if (v.paused) v.play().catch(e => { if (e.name === 'NotAllowedError') { o.arret = true; o.montrer(); } });
+    };
+    bt.addEventListener('click', () => { o.arret = !o.arret; o.visible = true; o.montrer(); o.suivre(); });
+    o.montrer();
+    return o;
+  });
+  if (boucles.length) {
+    const de = el => boucles.find(o => o.b === el);
+    const proche = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { proche.unobserve(e.target); if (!econome) de(e.target).charger(); } }), { rootMargin: '100% 50%' });
+    const visible = new IntersectionObserver(es => es.forEach(e => { const o = de(e.target); o.visible = e.isIntersecting; o.suivre(); }), { threshold: .15 });
+    boucles.forEach(o => { proche.observe(o.b); visible.observe(o.b); });
+    // Retour sur l'onglet ou sur la page : Safari laisse parfois la vidéo arrêtée
+    const reprendre = () => { if (!document.hidden) boucles.forEach(o => o.suivre()); };
+    document.addEventListener('visibilitychange', reprendre);
+    addEventListener('pageshow', reprendre);
+  }
 
   // ---------- Visionneuse : la photo s'agrandit depuis sa place (ordi), et y retourne ----------
   // Trois diapositives côte à côte (précédente, actuelle, suivante) sur une piste qui suit le doigt
