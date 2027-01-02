@@ -29,7 +29,7 @@ masquer_titre: false
 couleur_titre: '#FFFFFF'
 published: true
 cacher: false
-epingle: true
+epingle: false
 publier_le: 2026-12-31
 ---
 Pour Alerte Soirée, j'ai travaillé à la fois comme photographe et comme vidéaste. Pendant la soirée, j'ai photographié l'ambiance et installé les caméras et les micros pour filmer les live sets. J'ai ensuite monté les trois sets.
