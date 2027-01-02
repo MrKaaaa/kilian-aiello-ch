@@ -16,7 +16,7 @@ Tout se règle dans le dashboard, sans passer par le CMS ni attendre une mise en
 ## Comment ça marche
 
 - **Stock** : les exemplaires sont réservés quand le client part payer, et rendus s'il abandonne (tout de suite s'il revient en arrière, sinon après 31 minutes). Deux personnes ne peuvent pas acheter le dernier.
-- **Port** : les poids s'additionnent, un seul envoi. Dès qu'un article part en colis, toute la commande est au tarif colis. Le pays choisi dans le panier est le seul accepté par Stripe : l'adresse correspond toujours au port payé.
+- **Port** : les poids s'additionnent, un seul envoi. Dès qu'un article part en colis, toute la commande est au tarif colis. Le client saisit son adresse dans le panier et les frais s'affichent avant le paiement. Cette adresse va telle quelle dans la commande : Stripe ne la redemande pas. Un code postal qui ne correspond pas au pays est refusé (vingtaine de pays courants).
 - **Fichiers à télécharger** : gardés dans le stockage privé, jamais sur GitHub. Le lien n'existe qu'après le paiement (30 téléchargements au plus par achat).
 - **Sans clé Stripe** : faux paiement, pour essayer. Ne pas mettre un vrai fichier en vente à ce moment-là.
 
