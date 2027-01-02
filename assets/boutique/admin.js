@@ -127,8 +127,18 @@
           ${c.etat === 'envoyee' ? '<button class="g-btn petit" data-a="retour">Pas encore envoyée</button>' : ''}
           ${['a_envoyer', 'envoyee', 'terminee'].includes(c.etat) ? '<button class="g-btn petit" data-a="rembourser">Rembourser</button>' : ''}</div></div>`;
     };
+    // Rétractations à traiter : rembourser la commande la fait disparaître d'ici
+    const jeton = (x) => D.commandes.find((c) => c.jeton === x.commande), retraits = D.retractations.filter((x) => !x.traitee_le && jeton(x) && jeton(x).etat !== 'remboursee');
+    const avant = (iso) => new Date(Date.parse(iso) + 14 * 864e5).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long' });
+    const retrait = (x) => { const c = jeton(x); return `<div class="o-ligne o-commande" data-c="${c.jeton}" data-r="${x.id}"><div class="infos">
+        <div class="a-etiquettes" style="margin:0"><b>${c.numero}</b><span class="a-etiquette orange">À rembourser d’ici au ${avant(x.recue_le)}</span>${c.mode === 'reel' ? '' : '<span class="a-etiquette">Test</span>'}</div>
+        <span>${esc(x.nom)}, reçue le ${jour(x.recue_le)}</span><span>${esc(x.articles || 'Toute la commande')}</span>${JSON.parse(c.accords || '{}').renonciation ? '<small>Sans le fichier à télécharger : le client a accepté de perdre ce droit.</small>' : ''}
+        <small>Commandée le ${jour(c.payee_le)}${c.envoyee_le ? ', envoyée le ' + jour(c.envoyee_le) : ', pas encore envoyée'}, ${esc(nomPays(c.pays_client || c.pays) || 'pays inconnu')}</small>
+        ${x.accuse_le ? `<small>Accusé de réception envoyé le ${jour(x.accuse_le)}</small>` : c.mode === 'reel' ? `<small class="o-alerte">Accusé de réception pas parti${x.accuse_erreur ? ' : ' + esc(x.accuse_erreur) : ''}. S’il ne part pas aujourd’hui, écris au client.</small>` : ''}</div>
+        <div class="actes"><button class="g-btn plein petit" data-a="rembourser">Rembourser</button><button class="g-btn petit" data-a="ecrire">Écrire</button><button class="g-btn petit" data-a="classer">Classer sans rembourser</button></div></div>`; };
     const a = D.commandes.filter((c) => c.etat === 'a_envoyer'), reste = D.commandes.filter((c) => c.etat !== 'a_envoyer');
     cadre('commandes', `
+      ${retraits.length ? `<section class="a-carte"><h2>Rétractations</h2><p class="a-avertissement">Un client européen peut changer d’avis pendant 14 jours. Rends tout ce qu’il a payé, livraison comprise. Tu peux attendre le retour de l’article.</p><div class="o-lignes">${retraits.map(retrait).join('')}</div></section>` : ''}
       <section class="a-carte"><h2>À envoyer</h2>${a.length ? `<div class="o-lignes">${a.map(ligne).join('')}</div>` : '<p style="color:var(--gris)">Rien à envoyer.</p>'}</section>
       ${reste.length ? `<section class="a-carte"><h2>Les autres</h2><div class="o-lignes">${reste.map(ligne).join('')}</div></section>` : ''}
       ${D.commandes.some((c) => c.mode !== 'reel' && c.etat !== 'attente') ? '<p class="a-pied"><button class="a-lien-texte" data-a="vider">Effacer les commandes de test et remettre leur stock</button></p>' : ''}`);
@@ -141,6 +151,7 @@
         if (t.dataset.a === 'adresse') { await navigator.clipboard.writeText(adresse(c)); toast('Adresse copiée'); return; }
         if (t.dataset.a === 'ecrire') { mail(c, `Votre commande ${c.numero}`, `Bonjour,\n\n\n\nLe lien de votre commande : ${lien}\n\nKilian Aiello`); return; }
         if (t.dataset.a === 'email') { t.disabled = true; try { await api(`commandes/${c.jeton}/email`, 'POST', { genre: c.etat === 'envoyee' ? 'envoi' : 'confirmation' }); toast('Email envoyé'); } finally { t.disabled = false; } }
+        if (t.dataset.a === 'classer') { if (!confirm('Classer cette rétractation sans rembourser ? À faire seulement si le client n’y a pas droit, ou si c’est déjà réglé.')) return; await api('retractations/' + t.closest('[data-r]').dataset.r, 'PUT'); }
         if (t.dataset.a === 'retour') await api('commandes/' + c.jeton, 'PUT', { etat: 'a_envoyer', suivi: '' });
         if (t.dataset.a === 'rembourser') return rembourser(c);
         if (t.dataset.a === 'envoyer') return envoyer(c, lien, mail);
@@ -422,14 +433,35 @@
   }
 
   // ─── Réglages ───
+  // Ce que la loi demande et qui manque encore. Rien n'est bloqué : Kilian décide.
+  function manques() {
+    const r = D.reglages, v = r.vendeur, actifs = new Set(r.zones.filter((z) => z.active).flatMap((z) => z.pays)), ue = D.pays_ue.some((p) => actifs.has(p));
+    const physique = D.produits.some((p) => p.visible && p.type !== 'numerique');
+    return [
+      !v.rue && 'Ton adresse complète, obligatoire en Suisse pour vendre en ligne. TWINT la demande aussi.',
+      !D.emails.actif && 'Les emails aux clients : la confirmation de commande est obligatoire.',
+      /à compléter/.test(r.conditions) && 'Les conditions de vente ont encore un passage à compléter.',
+      ue && !/rétract/i.test(r.conditions) && 'Tes conditions de vente ne parlent pas du droit de rétractation européen. Reprends le modèle à jour.',
+      ue && physique && !v.ue_nom && 'Un responsable des produits établi dans l’Union européenne, pour y vendre des zines et des tirages.',
+      ue && 'TVA et emballages dans l’Union européenne : à voir avec une fiduciaire ou un juriste avant de vendre là-bas.',
+      actifs.has('GB') && 'Royaume-Uni : une inscription à la TVA britannique peut être nécessaire dès la première vente.',
+    ].filter(Boolean);
+  }
   function reglages() {
-    const r = D.reglages, s = D.stripe;
+    const r = D.reglages, s = D.stripe, v = r.vendeur, m = manques();
+    const champ = (nom, titre, valeur, plus = '') => `<label class="g-champ"><span>${titre}</span><input class="g-input" name="${nom}" value="${esc(valeur)}" maxlength="200" ${plus}></label>`;
     cadre('reglages', `<form style="display:grid;gap:14px">
+      ${m.length ? `<section class="a-carte"><h2>À régler avant de vendre pour de vrai</h2><ul class="a-avertissement o-manques">${m.map((x) => `<li>${x}</li>`).join('')}</ul><p class="a-infos">Pour ne vendre qu’en Suisse, décoche les autres zones dans Livraison.</p></section>` : ''}
       <section class="a-carte"><h2>Ouverture</h2><div class="o-deux">
         <label class="g-champ"><span>La boutique est</span>${choix('etat', r.etat, { ouverte: 'Ouverte', ventes: 'Ouverte seulement pendant une période de vente', fermee: 'Fermée' })}</label>
         <label class="g-champ"><span>« Boutique » dans la barre du haut</span>${choix('menu', r.menu, { toujours: 'Toujours, quand la boutique est ouverte', vente: 'Seulement pendant une période de vente', jamais: 'Jamais (accessible par lien)' })}</label></div></section>
       <section class="a-carte"><h2>Page de la boutique</h2><label class="g-champ"><span>Titre</span><input class="g-input" name="titre" maxlength="60" value="${esc(r.titre)}"></label>
         <label class="g-champ"><span>Phrase d’introduction (facultatif)</span><textarea class="g-input" name="intro">${esc(r.intro)}</textarea></label></section>
+      <section class="a-carte"><h2>Qui vend</h2><p>Cette adresse est publique : conditions de vente, mentions légales et fiches des produits.</p>
+        ${champ('rue', 'Rue et numéro', v.rue, 'autocomplete="off"')}
+        <div class="o-deux">${champ('npa', 'Code postal', v.npa)}${champ('ville', 'Ville', v.ville)}</div>
+        <details class="o-details"${v.ue_nom ? ' open' : ''}><summary>Responsable dans l’Union européenne</summary><div style="display:grid;gap:12px"><p>Une personne ou une entreprise établie dans l’UE, qui a accepté ce rôle. Son nom est affiché sur les zines et les tirages, et doit aussi figurer sur l’article ou son emballage.</p>
+          ${champ('ue_nom', 'Nom', v.ue_nom)}${champ('ue_adresse', 'Adresse', v.ue_adresse)}${champ('ue_contact', 'Email ou site', v.ue_contact)}</div></details></section>
       <section class="a-carte"><h2>Paiement</h2>
         <p>${s.mode === 'demo' ? 'Stripe n’est pas encore relié. Les commandes passent par un faux paiement, pour tout essayer.' : s.mode === 'test' ? `Stripe est relié en <b>mode test</b> (${esc(s.apercu)}). Aucun vrai argent.` : `Stripe est relié, <b>les paiements sont réels</b> (${esc(s.apercu)}).`}</p>
         <label class="g-champ"><span>${s.mode === 'demo' ? 'Clé secrète Stripe' : 'Remplacer la clé'}</span><input class="g-input" type="password" data-cle autocomplete="off" placeholder="sk_test_… pour essayer, sk_live_… pour vendre"><small>Dans Stripe : Développeurs, Clés API. Elle reste sur le serveur et n’est plus jamais affichée.</small></label>
@@ -443,13 +475,14 @@
         <div class="g-actions" style="flex-wrap:wrap"><button class="g-btn" type="button" data-a="emails">${D.emails.actif ? 'Enregistrer et renvoyer un essai' : 'Relier et m’envoyer un essai'}</button>${D.emails.actif ? '<button class="g-btn danger" type="button" data-a="emails-stop">Arrêter les emails</button>' : ''}</div>
         <p class="g-erreur" role="alert" data-email-erreur></p></section>
       <section class="a-carte"><h2>Conditions de vente <a class="g-btn petit" href="/boutique/conditions" target="_blank">Voir la page</a></h2>
-        ${r.conditions.includes('à compléter') ? '<p class="a-avertissement">Il manque ton adresse. En Suisse, une boutique en ligne doit l’afficher, et TWINT la demande aussi.</p>' : ''}
-        <label class="g-champ"><span>Texte</span><textarea class="g-input" name="conditions" rows="16">${esc(r.conditions)}</textarea><small>Une ligne qui commence par ## est un titre. C’est un modèle de départ, à relire.</small></label></section>
+        <label class="g-champ"><span>Texte</span><textarea class="g-input" name="conditions" rows="16">${esc(r.conditions)}</textarea><small>Une ligne qui commence par ## est un titre. {adresse} est remplacé par ton adresse. C’est un modèle de départ, à relire.</small></label>
+        ${r.conditions === D.modele.conditions ? '' : '<div><button class="g-btn petit" type="button" data-a="modele">Reprendre le modèle à jour</button></div>'}</section>
       <p class="a-infos">Stockage de la boutique : ${Math.round(D.stockage.occupe / 1e6)} Mo sur ${D.stockage.limite / 1e6} Mo.</p>
       ${barre()}</form>`);
     app.oninput = (ev) => { if (!ev.target.matches('[data-cle], [data-email]')) modifie = true; };
     app.onclick = async (ev) => {
       const t = ev.target.closest('[data-a]'); if (!t) return;
+      if (t.dataset.a === 'modele') { if (!confirm('Remplacer ton texte par le modèle ? Rien n’est enregistré avant que tu cliques sur Enregistrer.')) return; $('[name=conditions]').value = D.modele.conditions; modifie = true; return; }
       if (modifie) return toast('Enregistre d’abord tes changements');
       try {
         if (t.dataset.a === 'emails') {
@@ -470,7 +503,8 @@
         await route();
       } catch (e) { toast(e.message); t.disabled = false; }
     };
-    surEnvoi(async (f) => { await api('reglages', 'PUT', { etat: f.etat.value, menu: f.menu.value, titre: f.titre.value, intro: f.intro.value, conditions: f.conditions.value }); setTimeout(reglages, 60); }, 'Enregistré, visible sur le site dans la minute');
+    surEnvoi(async (f) => { await api('reglages', 'PUT', { etat: f.etat.value, menu: f.menu.value, titre: f.titre.value, intro: f.intro.value, conditions: f.conditions.value,
+      vendeur: Object.fromEntries(['rue', 'npa', 'ville', 'ue_nom', 'ue_adresse', 'ue_contact'].map((k) => [k, f[k].value])) }); setTimeout(reglages, 60); }, 'Enregistré, visible sur le site dans la minute');
   }
 
   route();

@@ -7,12 +7,12 @@ Tout se règle dans le dashboard, sans passer par le CMS ni attendre une mise en
 
 | Onglet | Ce qu'on y fait |
 |---|---|
-| Commandes | Voir quoi envoyer et à qui, copier l'adresse, marquer « envoyée » (un email tout écrit s'ouvre), rembourser |
+| Commandes | Rétractations à rembourser, voir quoi envoyer et à qui, copier l'adresse, marquer « envoyée » (un email tout écrit s'ouvre), rembourser |
 | Produits | Créer, ranger (glisser ⋮⋮), photos, formats, prix, stock, édition limitée, fichier à télécharger |
 | Mise en avant | Dates de la vente, bandeau en haut du site, grand bloc sur l'accueil |
 | Livraison | Zones, pays et prix par poids, pour les enveloppes et les colis |
 | Export | Télécharger commandes, articles, clients, stock ou totaux en CSV : filtres, colonnes, modèles à garder |
-| Réglages | Ouvrir ou fermer, « Boutique » dans la barre du haut, Stripe, conditions de vente |
+| Réglages | Ouvrir ou fermer, « Boutique » dans la barre du haut, adresse publique, responsable dans l'UE, Stripe, emails, conditions de vente, et la liste de ce qui manque avant de vendre |
 
 ## Comment ça marche
 
@@ -22,13 +22,18 @@ Tout se règle dans le dashboard, sans passer par le CMS ni attendre une mise en
 - **Fichiers à télécharger** : gardés dans le stockage privé, jamais sur GitHub. Le lien n'existe qu'après le paiement (30 téléchargements au plus par achat). Une commande de test reçoit un petit fichier témoin à la place du vrai.
 - **Suivre ma commande** : `/boutique/suivi`, en bas de la boutique. Le client entre son numéro et son email. Ouvert même quand la boutique est fermée.
 - **Emails aux clients** : confirmation dès le paiement, puis annonce du départ quand la commande est marquée envoyée. Ils passent par Resend (gratuit, 100 par jour et 3000 par mois). Si un envoi échoue, il est retenté pendant un jour, et le dashboard l'affiche. Les commandes de test n'en reçoivent pas toutes seules : bouton « Envoyer la confirmation ».
+- **Accords du client** : dans le panier, il coche « J'accepte les conditions de vente ». Le pays est demandé aussi pour un fichier. Un client européen qui achète un fichier accepte en plus de perdre son droit de rétractation. Ces accords sont gardés avec la commande et rappelés dans l'email de confirmation, qui contient les conditions en entier.
+- **Rétractation** : `/boutique/retractation`, lien « Renoncer au contrat ici » en bas de la boutique, ouvert même quand elle est fermée. Le client remplit, vérifie, confirme, et reçoit un accusé de réception daté. Tu es prévenu par email, et la demande s'affiche en haut de Commandes avec la date limite de remboursement (14 jours). « Rembourser » la fait disparaître.
+- **Adresse et responsable UE** : dans Réglages › Qui vend, jamais dans le dépôt GitHub, qui est public. Ils s'affichent dans les conditions, les mentions légales (`/mentions-legales/`) et les fiches des zines et tirages.
+- **Conditions de vente** : tant que le texte n'est pas modifié, il suit les mises à jour du modèle. Sinon, « Reprendre le modèle à jour ».
+- **Messages du site** : une fois Resend relié, le formulaire de contact, les nouvelles commandes et les sélections des galeries passent par Resend. Avant, par Web3Forms. Les mentions légales citent celui qui sert.
 - **Sans clé Stripe** : faux paiement, pour essayer. Ne pas mettre un vrai fichier en vente à ce moment-là.
 
 ## Passer aux vrais paiements
 
 1. Créer un compte sur stripe.com, puis activer TWINT dans Paramètres › Moyens de paiement.
 2. Essayer avec la clé de test (`sk_test_…`) dans Réglages › Paiement. Carte de test : 4242 4242 4242 4242.
-3. Compléter l'adresse dans les conditions de vente et relire le texte.
+3. Régler tout ce que liste Réglages › « À régler avant de vendre pour de vrai », et relire les conditions de vente.
 4. Effacer les commandes de test (en bas de Commandes), mettre les vrais produits, poids et prix.
 5. Coller la clé `sk_live_…`. Dans Stripe, activer les reçus par email pour les paiements réussis : le reçu contient le lien de la commande.
 
@@ -49,7 +54,7 @@ Prix de La Poste, sans emballage, relevés le 31 décembre 2026. À vérifier av
 
 ## Côté technique
 
-- Serveur : `functions/_boutique/commun.js` (commun), `functions/boutique/` (public), `functions/g/boutique/` (dashboard). Interface : `assets/boutique/`. Habillage : `boutique-gabarit.html`.
+- Serveur : `functions/_boutique/commun.js` (commun), `juridique.js` (conditions, pays avec rétractation), `emails.js`, `functions/boutique/` (public), `functions/g/boutique/` (dashboard). Interface : `assets/boutique/`. Habillage : `boutique-gabarit.html`.
 - Base D1 (`DB`), tables `boutique_*`, créées toutes seules. Fichiers R2 (`GALERIES`) sous `boutique/`, 400 Mo au maximum pour rester dans l'offre gratuite avec les galeries.
 - Les trois exemples sont créés au premier passage. `assets/boutique/exemples/` ne sert qu'à ça.
 - La boutique a besoin des Functions Cloudflare. Si le site public reste sur GitHub Pages, le lien « Boutique » n'y apparaît pas : héberger le site public sur Cloudflare Pages au moment du lancement.

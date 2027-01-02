@@ -559,3 +559,7 @@ textarea.g-input { height: auto; min-height: 96px; padding: 12px 14px; resize: v
 .d-nav a:hover { color: var(--encre); }
 .d-nav a.actif { background: var(--papier); color: var(--encre); box-shadow: 0 1px 4px rgba(0, 0, 0, .1); }
 @media (max-width: 760px) { .d-large { display: none; } .d-nav a { padding: 6px 10px; } }
+
+/* Lien légal, tout en bas des galeries */
+.g-legal { text-align: center; padding: 30px 16px 40px; font-size: 13px; }
+.g-legal a { color: var(--gris); }

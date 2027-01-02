@@ -112,3 +112,4 @@ a.g-btn:hover { color: var(--papier); }
   .o-produit > .a-interrupteur { grid-column: 3; }
   .o-produit img, .o-sans-image { width: 54px; height: 54px; }
 }
+.o-manques { margin: 0; padding-left: 28px; display: grid; gap: 6px; }

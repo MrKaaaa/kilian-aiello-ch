@@ -421,6 +421,7 @@ html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
 /* ---------- Pied de page ---------- */
 .pied { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 24px var(--marge) 90px; font-weight: 650; font-size: var(--petit); }
 .pied-liens { display: flex; gap: 18px; }
+.pied-legal { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px 18px; font-weight: 500; }
 .pied a:hover { opacity: .55; }
 .aller-contenu { position: fixed; left: var(--marge); top: 10px; z-index: 60; padding: 10px 16px; border-radius: 999px; background: var(--encre); color: var(--papier); font-weight: 650; transform: translateY(-160%); transition: transform .3s var(--doux); }
 .aller-contenu:focus { transform: none; }
@@ -604,6 +605,7 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .fin-vignette { max-width: 58vw; }
   .pied { padding-bottom: 80px; display: grid; grid-template-columns: 1fr auto; row-gap: 10px; }
   .pied > a { grid-column: 1 / -1; grid-row: 1; }
+  .pied-legal { grid-column: 1 / -1; }
   .etapes { grid-template-columns: 1fr; }
   .couverture-lecture { bottom: 66px; }
 }
@@ -677,3 +679,11 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   /* Photos : très léger adoucissement pour ne pas éblouir sur fond noir */
   html.sombre-auto img:not(.couverture-media) { filter: brightness(.97); }
 }
+
+/* Mentions légales */
+.legal-texte { margin-top: 40px; max-width: 62ch; font-size: 17px; }
+.legal-texte h2 { font-weight: 750; font-size: 21px; letter-spacing: -.02em; margin: 30px 0 6px; }
+.legal-texte ul { padding-left: 1.1em; }
+.legal-texte li + li { margin-top: 4px; }
+.legal-texte p + p, .legal-texte ul + p, .legal-texte p + ul { margin-top: .6em; }
+.legal-texte a { border-bottom: 1px solid currentColor; }

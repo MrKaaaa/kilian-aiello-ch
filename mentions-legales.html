@@ -1,0 +1,55 @@
+---
+layout: default
+title: Mentions légales et confidentialité
+permalink: /mentions-legales/
+description: "Qui est responsable du site, quelles données il utilise, et vos droits."
+noindex: true
+sitemap: false
+---
+{%- comment -%} @@ADRESSE@@ et @@EMAILS@@ sont remplis par functions/mentions-legales : l'adresse vient du dashboard de la boutique (Réglages). {%- endcomment -%}
+<section class="page legal">
+  <h1 class="titre-page">Mentions légales</h1>
+  <p class="chapeau">Qui tient ce site, quelles données il utilise, et vos droits.</p>
+  <div class="legal-texte">
+    <h2>Qui est responsable</h2>
+    <p>Kilian Aiello, photographe et vidéaste<br>@@ADRESSE@@<br><a href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a></p>
+
+    <h2>Quelles données, et pourquoi</h2>
+    <ul>
+      <li><strong>Formulaire de contact :</strong> votre nom, votre email et votre message, pour vous répondre.</li>
+      <li><strong>Galeries privées :</strong> les photos et vidéos, vos choix, vos commentaires et le prénom que vous indiquez, pour préparer et livrer votre commande.</li>
+      <li><strong>Boutique :</strong> votre nom, votre email, votre pays, votre adresse de livraison et vos achats, pour traiter la commande et tenir ma comptabilité. Je ne vois jamais votre numéro de carte.</li>
+      <li><strong>Visite du site :</strong> votre adresse IP, pour afficher le site et le protéger des abus.</li>
+    </ul>
+    <p>Je n’utilise ni publicité ni outil de statistiques. Le site garde dans votre navigateur ce qui lui est nécessaire, comme le panier ou la connexion à une galerie. Vous pouvez l’effacer dans votre navigateur.</p>
+
+    <h2>Qui les reçoit</h2>
+    <p>Je ne vends aucune donnée. Ces prestataires en traitent une partie pour faire fonctionner le site :</p>
+    <ul>
+      <li>Cloudflare (États-Unis et réseau mondial) : hébergement du site, des galeries et des commandes</li>
+      <li>Stripe (Irlande et États-Unis) : paiement</li>
+      <li>Infomaniak (Suisse) : ma boîte email</li>
+      @@EMAILS@@
+      <li>Behold (États-Unis) : photos Instagram de la page Contact</li>
+      <li>YouTube (Google) et Vimeo (États-Unis) : vidéos. Le lecteur se charge au clic, mais l’image d’une vidéo YouTube peut venir de Google dès l’ouverture de la page</li>
+      <li>La Poste et ses partenaires : livraison</li>
+    </ul>
+    <p>Cloudflare et Stripe sont certifiés selon le cadre de protection des données entre la Suisse et les États-Unis. @@GARANTIES@@</p>
+
+    <h2>Combien de temps</h2>
+    <ul>
+      <li>Commandes et factures : dix ans, comme l’exige la loi.</li>
+      <li>Messages : le temps de l’échange et du projet.</li>
+      <li>Galeries : jusqu’à la date indiquée dans la galerie, ou jusqu’à ce que je les supprime. Vous pouvez demander leur suppression à tout moment.</li>
+    </ul>
+
+    <h2>Vos droits</h2>
+    <p>Vous pouvez demander à voir, corriger, recevoir ou effacer vos données, ou faire retirer une photo de vous : écrivez à <a href="mailto:{{ site.data.contact.email }}">{{ site.data.contact.email }}</a>. Vous pouvez aussi vous adresser au <a href="https://www.edoeb.admin.ch" target="_blank" rel="noopener">Préposé fédéral à la protection des données</a>.</p>
+
+    <h2>Si vous habitez dans l’Union européenne</h2>
+    <p>J’utilise vos données pour exécuter votre commande ou répondre à votre demande, pour respecter mes obligations comptables, et parce que j’ai un intérêt légitime à protéger le site des abus. Vous pouvez aussi demander à limiter leur utilisation, ou vous y opposer. Vous pouvez vous plaindre auprès de l’autorité de protection des données de votre pays.</p>
+
+    <h2>Images</h2>
+    <p>Toutes les photos et vidéos sont protégées par le droit d’auteur. Merci de me demander avant de les utiliser.</p>
+  </div>
+</section>

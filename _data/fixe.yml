@@ -7,7 +7,7 @@ ville_google: Lausanne
 ville: Penthaz
 code_postal: "1303"
 
-# Formulaire de contact (Web3Forms : les messages arrivent sur contact@kilian-aiello.ch)
+# Formulaire de contact (Web3Forms tant que Resend n'est pas relié : les messages arrivent sur contact@kilian-aiello.ch)
 cle_web3forms: 5609e00a-398c-4a5c-9bc5-566678e92adf
 formulaire:
   nom: Votre nom

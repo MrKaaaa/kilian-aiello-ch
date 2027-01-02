@@ -35,7 +35,7 @@ Tant que ces réglages manquent, `/g/admin` affiche « Pas encore configuré ».
    - ★ sur une vignette = photo de couverture.
 3. **Réglages** : lien personnalisé, mot de passe (facultatif), date d'expiration, nombre de photos à choisir (ex. 60), commentaires, filigrane (désactivé par défaut, à cocher si besoin).
 4. **Copier le lien** et l'envoyer au client (avec le mot de passe s'il y en a un).
-5. Le client choisit, puis clique **Envoyer ma sélection** : vous recevez un email sur contact@ (via Web3Forms) et la galerie affiche « Sélection reçue ».
+5. Le client choisit, puis clique **Envoyer ma sélection** : vous recevez un email sur contact@ (via Resend s'il est relié dans la boutique, sinon Web3Forms) et la galerie affiche « Sélection reçue ».
 6. **Sélection du client** : listes des noms de fichiers par choix (validées, peut-être, refusées, sans avis), à copier :
    - *Un par ligne* ou *Avec virgules*
    - *Lightroom* : noms sans extension (trouve aussi les RAW). Dans Lightroom Classic › Bibliothèque › filtre **Texte** › **Tout champ consultable** › **Contient**, puis collez.
