@@ -26,7 +26,7 @@ photos:
   - /assets/medias/projets/omnivision/dscf1787-edit.jpg
 disposition: grille
 videos:
-  - lien: https://vimeo.com/1159456307/a40df7b27f?share=copy&fl=cl&fe=ci
+  - lien: https://vimeo.com/1159456307/a40df7b27f
     format: horizontale
     place: apres
 couleur_titre: '#FFFFFF'
