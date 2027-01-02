@@ -7,7 +7,7 @@
 //  Guide : BOUTIQUE.md
 // ─────────────────────────────────────────────────────────────
 
-export const VERSION_BOUTIQUE = '6';
+export const VERSION_BOUTIQUE = '7';
 const STRIPE_VERSION = '2026-12-16.endive';
 const DUREE_PAIEMENT = 31 * 60; // Stripe demande au moins 30 minutes ; le stock est réservé pendant ce temps
 const ATTENTE_MAX = DUREE_PAIEMENT + 60;
@@ -387,6 +387,8 @@ export async function creerSession(env, cle, origine, c, devis) {
 }
 
 // ─── Commandes ───
+// Le stock ne dépasse jamais l'édition limitée, quelle que soit la façon de le remonter
+export const plafond = (stock, edition = 'edition') => `CASE WHEN ${edition} > 0 THEN MIN(${edition}, ${stock}) ELSE ${stock} END`;
 export async function creerCommande(env, mode, devis, livraison) {
   const jeton = aleatoire(32);
   const ordres = [
@@ -418,7 +420,7 @@ export async function payer(env, c, infos) {
 // Paiement abandonné : les exemplaires réservés reviennent en vente (une seule fois, même si deux visites arrivent en même temps)
 export async function liberer(env, c) {
   await env.DB.batch([
-    env.DB.prepare(`UPDATE boutique_variantes SET stock = stock + (SELECT SUM(a.qte) FROM boutique_articles a WHERE a.commande = ?1 AND a.variante = boutique_variantes.id)
+    env.DB.prepare(`UPDATE boutique_variantes SET stock = ${plafond('stock + (SELECT SUM(a.qte) FROM boutique_articles a WHERE a.commande = ?1 AND a.variante = boutique_variantes.id)')}
       WHERE stock IS NOT NULL AND id IN (SELECT variante FROM boutique_articles WHERE commande = ?1) AND EXISTS (SELECT 1 FROM boutique_commandes WHERE jeton = ?1 AND etat = 'attente')`).bind(c.jeton),
     env.DB.prepare("UPDATE boutique_commandes SET etat = 'abandonnee', nom = '', adresse = '{}' WHERE jeton = ? AND etat = 'attente'").bind(c.jeton),
   ]);
@@ -453,6 +455,9 @@ export async function nettoyerAttentes(env) {
   const { results } = await env.DB.prepare("SELECT * FROM boutique_commandes WHERE etat = 'attente' AND cree < ? LIMIT 5").bind(Math.floor(Date.now() / 1000) - ATTENTE_MAX).all();
   for (const c of results) await verifierPaiement(env, c);
 }
+
+// Lien de suivi chez le transporteur, si le numéro ressemble à un numéro de La Poste
+export const lienSuivi = (n) => (/^[A-Z0-9.\s]+$/i.test(n || '') ? 'https://service.post.ch/ekp-web/ui/entry/search/' + encodeURIComponent(n.replace(/[.\s]/g, '')) : '');
 
 // Freine les robots : n demandes au plus par quart d'heure et par adresse
 export async function limiter(env, request, action, max) {

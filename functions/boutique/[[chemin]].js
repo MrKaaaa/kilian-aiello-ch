@@ -4,6 +4,7 @@
 //    /boutique/<produit>              → un produit
 //    /boutique/panier                 → panier, pays et frais de port
 //    /boutique/commande/<jeton>       → suivi d'une commande et téléchargements
+//    /boutique/suivi                  → retrouver sa commande avec son numéro et son email
 //    /boutique/paiement-test/<jeton>  → faux paiement, tant qu'aucune clé Stripe n'est enregistrée
 //    /boutique/conditions             → conditions de vente
 //    /boutique/api/...                → données ; /boutique/m/... → photos des produits
@@ -14,7 +15,7 @@ import {
   maxParCommande, maxDuProduit, lireAdresse, PAYS_AVEC_REGION,
   VERSION_BOUTIQUE, TELECHARGEMENTS_MAX, Erreur, esc, prix, numero, json, corps, reponseErreur, preparerBase, lireReglages, venteEnCours, boutiqueOuverte,
   lireProduits, epuise, paysLivres, nomPays, chiffrer, cleStripe, modeDe, creerSession, creerCommande, commandeParJeton, articlesDe, payer, liberer,
-  verifierPaiement, nettoyerAttentes, limiter,
+  verifierPaiement, nettoyerAttentes, limiter, lienSuivi,
 } from '../_boutique/commun.js';
 
 const HOTES_TECHNIQUES = /\.pages\.dev$/; // anciennes versions du site gardées par Cloudflare : pas de boutique
@@ -37,8 +38,9 @@ export async function onRequest(ctx) {
     if (a === 'telecharger') return await telecharger(request, env, b, c);
     const r = await lireReglages(env);
     if (a === 'commande' && b) return await pageCommande(env, url, r, b);
+    if (a === 'suivi') return await pageSuivi(env, url);
     if (a === 'conditions') return await gabarit(env, url, 'Conditions de vente', `<section class="page b-page">${RETOUR}<h1 class="titre-page">Conditions de vente</h1><div class="b-conditions">${conditions(r.conditions)}</div></section>`);
-    if (!boutiqueOuverte(r)) return await gabarit(env, url, r.titre, vide('La boutique est fermée', 'Elle rouvrira pour la prochaine sortie.', '/', 'Voir mes travaux'));
+    if (!boutiqueOuverte(r)) return await gabarit(env, url, r.titre, vide('La boutique est fermée', 'Elle rouvrira pour la prochaine sortie.', '/', 'Voir mes travaux').replace('</section>', SUIVRE + '</section>'));
     if (a === 'paiement-test' && b) return await pagePaiementTest(env, url, b);
     if (a === 'panier') return await pagePanier(env, url, r);
     if (!a) return await pageListe(env, url, r);
@@ -69,6 +71,7 @@ async function gabarit(env, url, titre, contenu, { status = 200, description = '
 }
 const RETOUR = '<a class="b-retour" href="/boutique"><span aria-hidden="true">←</span> Boutique</a>';
 const vide = (titre, texte, lien, bouton) => `<section class="page perdu"><h1 class="titre-page">${esc(titre)}</h1><p class="chapeau">${esc(texte)}</p><a class="lien" href="${lien}">${esc(bouton)}</a></section>`;
+const SUIVRE = '<a class="lien" href="/boutique/suivi">Suivre ma commande</a>';
 const introuvable = (env, url) => gabarit(env, url, 'Article introuvable', vide('Article introuvable', 'Il n’est plus en vente, ou l’adresse a changé.', '/boutique', 'Retour à la boutique'), { status: 404 });
 
 // *étoiles* = italique ; une ligne vide = nouveau paragraphe
@@ -108,7 +111,7 @@ async function pageListe(env, url, r) {
     <h1 class="titre-travaux">${esc(r.titre)}</h1>
     ${r.intro ? `<div class="chapeau b-intro">${paragraphes(r.intro)}</div>` : ''}
     ${produits.length ? `<ul class="b-liste">${liste}</ul>` : '<p class="chapeau">Rien en vente pour le moment.</p>'}
-    <p class="b-bas"><a class="lien" href="/boutique/conditions">Conditions de vente</a></p></section>`, { image: produits[0]?.images[0] ? `/boutique/m/${produits[0].images[0].id}/grand` : '' });
+    <p class="b-bas">${SUIVRE}<a class="lien" href="/boutique/conditions">Conditions de vente</a></p></section>`, { image: produits[0]?.images[0] ? `/boutique/m/${produits[0].images[0].id}/grand` : '' });
 }
 
 async function pageProduit(env, url, slug) {
@@ -192,6 +195,19 @@ async function pagePaiementTest(env, url, jeton) {
       <p class="formulaire-etat" role="status"></p></form></section>`, { prive: true });
 }
 
+async function pageSuivi(env, url) {
+  return gabarit(env, url, 'Suivre ma commande', `<section class="page b-page">${RETOUR}
+    <h1 class="titre-page">Suivre ma commande</h1>
+    <p class="chapeau">Entrez le numéro de votre commande et l’email donné au moment du paiement.</p>
+    <form class="formulaire b-test" data-suivi><div class="champs">
+      <label class="champ"><span>Numéro de commande</span><input name="numero" placeholder="KA-1234" autocomplete="off" autocapitalize="characters" maxlength="20" required value="${esc((url.searchParams.get('numero') || '').slice(0, 20))}"></label>
+      <label class="champ"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="200" required></label></div>
+      <button class="bouton-plein" type="submit">Voir ma commande <span aria-hidden="true">→</span></button>
+      <p class="formulaire-etat" role="status"></p></form>
+    <p class="b-note">Vous ne retrouvez pas votre numéro ? <a href="/contact/">Écrivez-moi</a>.</p>
+    <noscript><p class="chapeau">Cette page a besoin de JavaScript.</p></noscript></section>`, { prive: true });
+}
+
 async function pageCommande(env, url, r, jeton) {
   let c = await commandeParJeton(env, jeton);
   if (!c) return introuvable(env, url);
@@ -207,8 +223,9 @@ async function pageCommande(env, url, r, jeton) {
     <p class="b-numero">Commande ${numero(c)}</p>
     ${lignesCommande(articles, c, c.etat !== 'remboursee')}
     ${c.pays ? `<p class="b-note">Livraison : ${esc(adresseEnLigne(c))}</p>` : ''}
-    ${c.suivi ? `<p class="b-note">Numéro de suivi : ${/^[A-Z0-9.\s]+$/i.test(c.suivi) ? `<a href="https://service.post.ch/ekp-web/ui/entry/search/${encodeURIComponent(c.suivi.replace(/[.\s]/g, ''))}" target="_blank" rel="noopener noreferrer">${esc(c.suivi)}</a>` : esc(c.suivi)}</p>` : ''}
-    <p class="b-note">Gardez le lien de cette page : il sert à suivre la commande${articles.some((x) => x.type === 'numerique') ? ' et à retélécharger votre fichier' : ''}.</p>
+    ${c.suivi ? `<p class="b-note">Numéro de suivi : ${esc(c.suivi)}</p>` : ''}
+    ${lienSuivi(c.suivi) ? `<p class="b-actions"><a class="bouton-plein" href="${esc(lienSuivi(c.suivi))}" target="_blank" rel="noopener noreferrer">Suivre le colis <span aria-hidden="true">→</span></a></p>` : ''}
+    <p class="b-note b-retrouver">Cette page vous permet de suivre la commande${articles.some((x) => x.type === 'numerique') ? ' et de retélécharger votre fichier' : ''}. Pour la retrouver, gardez son lien, ou passez par <a href="/boutique/suivi?numero=${numero(c)}">Suivre ma commande</a> avec votre numéro et votre email.</p>
     <p class="b-actions"><button class="bouton-plein" type="button" data-copier-lien>Copier le lien</button><a class="lien" href="/contact/">Une question ? M’écrire</a></p></section>`, { prive: true });
 }
 
@@ -269,6 +286,15 @@ async function api(request, env, action, url) {
     if (!r) return json({ premiere: false });
     const articles = await articlesDe(env, r.jeton);
     return json({ premiere: true, numero: numero(r), test: r.mode !== 'reel', total: prix(r.total), articles: articles.map((x) => `${x.qte} × ${x.titre}${x.nom ? ' ' + x.nom : ''}`).join(', '), dashboard: url.origin + '/g/boutique' });
+  }
+
+  // Suivre ma commande : les numéros se suivent et se devinent, donc il faut aussi l'email. Même réponse quelle que soit l'erreur.
+  if (action === 'suivi') {
+    await limiter(env, request, 'suivi', 10);
+    const n = String(b.numero || '').match(/^\s*(?:KA)?[\s-]*(\d{4,9})\s*$/i), email = String(b.email || '').trim();
+    const c = n && email && await env.DB.prepare("SELECT jeton FROM boutique_commandes WHERE id = ? AND email <> '' AND lower(email) = lower(?) AND etat NOT IN ('attente', 'abandonnee')").bind(Number(n[1]) - 1000, email).first();
+    if (!c) throw new Erreur(404, 'Aucune commande avec ce numéro et cet email. Vérifiez les deux, puis réessayez.');
+    return json({ url: '/boutique/commande/' + c.jeton });
   }
 
   const r = await lireReglages(env);

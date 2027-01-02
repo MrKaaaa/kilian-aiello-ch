@@ -16,7 +16,8 @@ html.avec-bandeau .b-liste-page, html.avec-bandeau .page { padding-top: 160px; }
 .b-legende strong { font-weight: 700; font-size: 18px; line-height: 1.2; letter-spacing: -.015em; }
 .b-gris { color: var(--gris); }
 @media (hover: hover) { .b-article a:hover strong { text-decoration: underline; text-underline-offset: 3px; } }
-.b-bas { margin-top: 90px; }
+.b-bas { margin-top: 90px; display: flex; flex-wrap: wrap; gap: 14px 28px; }
+.b-page > .b-retrouver { margin-top: 30px !important; }
 
 /* Retour à la boutique, en haut à gauche */
 .b-retour { display: inline-flex; align-items: center; gap: 8px; padding: 6px 0; font-weight: 650; font-size: 16px; }

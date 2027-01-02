@@ -633,12 +633,12 @@
   // ---------- Formulaire de contact (Web3Forms) : envoi sans quitter la page ----------
   // Arrivée depuis une catégorie (/contact/?categorie=Street) : le message et l'objet sont préremplis
   const catDemande = new URLSearchParams(location.search).get('categorie');
-  if (catDemande) $$('.formulaire').forEach(f => {
+  if (catDemande) $$('.formulaire[action]').forEach(f => {
     const m = $('textarea[name=message]', f), o = $('input[name=subject]', f);
     if (m && !m.value) m.value = 'Bonjour, je vous contacte pour un projet ' + catDemande + '. ';
     if (o) o.value = 'Demande : ' + catDemande;
   });
-  $$('.formulaire').forEach(f => {
+  $$('.formulaire[action]').forEach(f => {
     const etat = $('.formulaire-etat', f);
     f.addEventListener('submit', async e => {
       e.preventDefault();

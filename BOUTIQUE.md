@@ -16,10 +16,11 @@ Tout se règle dans le dashboard, sans passer par le CMS ni attendre une mise en
 
 ## Comment ça marche
 
-- **Stock** : les exemplaires sont réservés quand le client part payer, et rendus s'il abandonne (tout de suite s'il revient en arrière, sinon après 31 minutes). − et + dans la liste des produits corrigent le stock tout de suite, et « Rembourser » propose de remettre les exemplaires en vente. Deux personnes ne peuvent pas acheter le dernier.
+- **Stock** : les exemplaires sont réservés quand le client part payer, et rendus s'il abandonne (tout de suite s'il revient en arrière, sinon après 31 minutes). − et + dans la liste des produits corrigent le stock tout de suite, et « Rembourser » propose de remettre les exemplaires en vente. Deux personnes ne peuvent pas acheter le dernier, et le stock ne dépasse jamais l'édition limitée.
 - **Port** : se règle par produit, au poids ou à prix fixe. Au poids, les poids s'additionnent, un seul envoi, et dès qu'un article part en colis, tout est au tarif colis. À prix fixe, chaque zone a un prix pour le premier exemplaire et un pour chaque exemplaire en plus. La fiche du produit montre ce que paiera le client pour 1, 2, 5 et 10 exemplaires.
 - **Maximum par commande** : par produit, tous formats confondus (20 si rien n'est réglé). Le client saisit son adresse dans le panier et les frais s'affichent avant le paiement. Cette adresse va telle quelle dans la commande : Stripe ne la redemande pas. Un code postal qui ne correspond pas au pays est refusé (vingtaine de pays courants).
 - **Fichiers à télécharger** : gardés dans le stockage privé, jamais sur GitHub. Le lien n'existe qu'après le paiement (30 téléchargements au plus par achat).
+- **Suivre ma commande** : `/boutique/suivi`, en bas de la boutique. Le client entre son numéro et son email. Ouvert même quand la boutique est fermée.
 - **Sans clé Stripe** : faux paiement, pour essayer. Ne pas mettre un vrai fichier en vente à ce moment-là.
 
 ## Passer aux vrais paiements
