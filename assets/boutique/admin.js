@@ -30,19 +30,7 @@
   }
   const charger = async () => { D = await api('tout'); };
 
-  function connexion() {
-    app.className = '';
-    app.innerHTML = `<main class="g-porte"><form><p class="surtitre">Kilian Aiello</p><h1>Boutique</h1>
-      <label class="g-champ"><span>Mot de passe admin</span><input class="g-input" type="password" name="mdp" autocomplete="current-password" required autofocus></label>
-      <p class="g-erreur" role="alert"></p><button class="g-btn plein" type="submit">Se connecter</button></form></main>`;
-    $('form').addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      const r = await fetch('/g/api/admin/connexion', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mot_de_passe: ev.target.mdp.value }) }).catch(() => null);
-      if (r?.ok) return route();
-      const d = r ? await r.json().catch(() => ({})) : {};
-      $('.g-erreur').textContent = d.erreur || 'Erreur réseau';
-    });
-  }
+  function connexion() { location.href = '/g/connexion?retour=' + encodeURIComponent('/g/boutique' + location.hash); } // page commune aux dashboards
 
   // ─── Navigation : #produits, #produits/<id>… ───
   async function route() {
@@ -68,8 +56,8 @@
     const n = D.commandes.filter((c) => c.etat === 'a_envoyer').length;
     app.className = '';
     app.onclick = app.onsubmit = app.oninput = app.onchange = null;
-    app.innerHTML = `<header class="a-entete"><h1>Boutique</h1><div class="g-actions">
-        <a class="g-btn petit" href="/g/admin">Galeries</a><a class="g-btn petit" href="/boutique" target="_blank">Voir la boutique</a></div></header>
+    app.innerHTML = `<header class="a-entete"><nav class="d-nav" aria-label="Dashboards"><a href="/g/site">Site</a><a href="/g/admin">Galeries</a><a class="actif" href="#commandes">Boutique</a></nav><div class="g-actions">
+        <a class="g-btn petit" href="/boutique" target="_blank"><span>Voir<span class="d-large"> la boutique</span></span></a></div></header>
       <div class="a-page">
         <nav class="o-onglets" aria-label="Dashboard">${Object.entries(ONGLETS).map(([k, t]) => `<a class="g-onglet${k === onglet ? ' actif' : ''}" style="text-decoration:none" href="#${k}">${t}${k === 'commandes' && n ? ` <span class="n">${n}</span>` : ''}</a>`).join('')}</nav>
         <div class="o-etat"><span class="a-etiquette ${D.ouverte ? 'vert' : ''}">${D.ouverte ? 'Ouverte' : 'Fermée'}</span>

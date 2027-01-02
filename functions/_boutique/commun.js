@@ -7,7 +7,7 @@
 //  Guide : BOUTIQUE.md
 // ─────────────────────────────────────────────────────────────
 
-export const VERSION_BOUTIQUE = '3';
+export const VERSION_BOUTIQUE = '4';
 const STRIPE_VERSION = '2026-12-16.endive';
 const DUREE_PAIEMENT = 31 * 60; // Stripe demande au moins 30 minutes ; le stock est réservé pendant ce temps
 const ATTENTE_MAX = DUREE_PAIEMENT + 60;

@@ -70,26 +70,7 @@
   }
 
   // ─── Connexion ───
-  function connexion() {
-    app.className = '';
-    app.innerHTML = `
-      <main class="g-porte"><form>
-        <p class="surtitre">Kilian Aiello</p>
-        <h1>Galeries clients</h1>
-        <label class="g-champ"><span>Mot de passe admin</span>
-          <input class="g-input" type="password" name="mdp" autocomplete="current-password" required autofocus></label>
-        <p class="g-erreur" role="alert"></p>
-        <button class="g-btn plein" type="submit">Se connecter</button>
-      </form></main>`;
-    const form = $('form');
-    form.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
-      try {
-        await api('/connexion', { method: 'POST', body: { mot_de_passe: form.mdp.value } });
-        route();
-      } catch (e) { $('.g-erreur').textContent = e.message; form.mdp.select(); }
-    });
-  }
+  function connexion() { location.href = '/g/connexion?retour=' + encodeURIComponent('/g/admin' + location.hash); } // page commune aux dashboards
 
   // ─── Navigation (#id de galerie dans l'adresse) ───
   async function route() {
@@ -111,8 +92,8 @@
     app.className = '';
     document.title = 'Galeries · Admin';
     app.innerHTML = `
-      <header class="a-entete"><h1>Galeries</h1>
-        <div class="g-actions"><a class="g-btn petit" href="/g/boutique">Boutique</a><button class="g-btn plein petit" data-a="nouvelle">+ Nouvelle galerie</button></div></header>
+      <header class="a-entete"><nav class="d-nav" aria-label="Dashboards"><a href="/g/site">Site</a><a class="actif" href="#">Galeries</a><a href="/g/boutique">Boutique</a></nav>
+        <div class="g-actions"><button class="g-btn plein petit" data-a="nouvelle"><span>+ Nouvelle<span class="d-large"> galerie</span></span></button></div></header>
       <div class="a-page">
         <div id="jauge"></div>
         ${galeries.length ? `<div class="a-liste">${galeries.map(carte).join('')}</div>`

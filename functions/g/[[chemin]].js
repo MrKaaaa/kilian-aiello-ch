@@ -13,11 +13,11 @@
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
 
-const VERSION_FRONT = '24';
-const RESERVES = new Set(['admin', 'api', 'm', 'assets', 'boutique']); // boutique : dashboard de la boutique (functions/g/boutique)
+export const VERSION_FRONT = '25';
+const RESERVES = new Set(['admin', 'api', 'm', 'assets', 'boutique', 'site', 'github', 'connexion']); // les autres dashboards (functions/g/…)
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
-const DUREE_SESSION_ADMIN = 30 * 86400;
+export const DUREE_SESSION_ADMIN = 30 * 86400;
 const ESSAIS_MAX = 8; // mauvais mots de passe tolérés…
 const ESSAIS_FENETRE = 15 * 60; // …par quart d'heure et par adresse IP
 const ESSAIS_MAX_TOTAL = 300; // …et toutes adresses confondues, pour une même galerie (ou l'admin)
@@ -159,7 +159,7 @@ function aleatoire(n = 10, alphabet = 'abcdefghijkmnpqrstuvwxyz23456789') {
   return s;
 }
 
-function b64url(buf) {
+export function b64url(buf) {
   let s = '';
   for (const o of new Uint8Array(buf)) s += String.fromCharCode(o);
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -182,14 +182,14 @@ async function signer(env, texte) {
   return b64url(await crypto.subtle.sign('HMAC', cleHmac, enc.encode(texte))).slice(0, 32);
 }
 
-function egal(a, b) {
+export function egal(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
 
-async function jeton(env, sujet, duree) {
+export async function jeton(env, sujet, duree) {
   const exp = sec() + duree;
   return exp + '.' + (await signer(env, sujet + ':' + exp));
 }
@@ -209,7 +209,7 @@ async function jetonMedia(env, g) {
   return exp + '.' + (await signer(env, sujetMedia(g.id, g.mdp_sel) + ':' + exp));
 }
 
-function cookies(request) {
+export function cookies(request) {
   const out = {};
   for (const part of (request.headers.get('cookie') || '').split(';')) {
     const i = part.indexOf('=');
@@ -218,7 +218,7 @@ function cookies(request) {
   return out;
 }
 
-const cookie = (nom, valeur, duree) =>
+export const cookie = (nom, valeur, duree) =>
   `${nom}=${valeur}; Path=/g; Max-Age=${duree}; HttpOnly; Secure; SameSite=Lax`;
 
 async function hacherMdp(mdp, sel) {
@@ -517,8 +517,31 @@ async function media(request, env, chemin, url, ctx) {
 // ─── Admin ───
 // Le mot de passe fait partie de la session : le changer déconnecte tous les appareils
 const sujetAdmin = (env) => 'admin:' + env.ADMIN_MOT_DE_PASSE;
+// Session ouverte avec GitHub : liée à l'app GitHub en place (functions/_dashboard/github.js)
+export const sujetGithub = (app) => 'admin-github:' + app.client_id;
+
+// Petites valeurs privées (table « cles »)
+export const lireCle = async (env, nom) => (await env.DB.prepare('SELECT valeur FROM cles WHERE nom = ?').bind(nom).first())?.valeur || '';
+export const ecrireCle = (env, nom, valeur) => env.DB.prepare('INSERT INTO cles (nom, valeur) VALUES (?1, ?2) ON CONFLICT(nom) DO UPDATE SET valeur = ?2').bind(nom, valeur).run();
+export const effacerCles = (env, noms) => env.DB.batch(noms.map((n) => env.DB.prepare('DELETE FROM cles WHERE nom = ?').bind(n)));
+
+// Le mot de passe est refusé dès que la connexion GitHub a marché une fois, sauf si Kilian choisit de garder les deux.
+// En secours (compte GitHub perdu, app supprimée) : ajouter la variable MOT_DE_PASSE_SECOURS = 1 dans Cloudflare.
+export async function motDePasseAccepte(env) {
+  if (env.MOT_DE_PASSE_SECOURS) return true;
+  const { results } = await env.DB.prepare("SELECT nom FROM cles WHERE nom IN ('github_ok', 'mdp_aussi')").all();
+  const noms = results.map((x) => x.nom);
+  return !noms.includes('github_ok') || noms.includes('mdp_aussi');
+}
+// Après la connexion, on ne revient que vers un dashboard
+export const retourSur = (v) => (/^\/g\/(admin|boutique|site)(#[\w/.-]*)?$/.test(v || '') ? v : '/g/site');
+
 export async function estAdmin(request, env) {
-  return jetonValide(env, sujetAdmin(env), cookies(request).ka_admin);
+  const v = cookies(request).ka_admin;
+  if (!v) return false;
+  if (await jetonValide(env, sujetAdmin(env), v)) return motDePasseAccepte(env);
+  const app = await lireCle(env, 'github');
+  return !!app && jetonValide(env, sujetGithub(JSON.parse(app)), v);
 }
 
 async function apiAdmin(request, env, chemin, url) {
@@ -526,6 +549,7 @@ async function apiAdmin(request, env, chemin, url) {
   const [a, b, c, d] = chemin;
 
   if (a === 'connexion' && m === 'POST') {
+    if (!(await motDePasseAccepte(env))) throw new Erreur(403, 'Le mot de passe est désactivé : connecte-toi avec GitHub.');
     const { mot_de_passe } = await corps(request);
     const essais = await verifierEssais(env, request, 'admin');
     const attendu = await crypto.subtle.digest('SHA-256', enc.encode(String(env.ADMIN_MOT_DE_PASSE)));

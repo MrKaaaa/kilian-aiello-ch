@@ -74,5 +74,8 @@ jobs:
           else
             git commit -m "[CF-Pages-Skip] Photos, vidéos, icônes et ordre des projets et catégories mis à jour automatiquement"
           fi
-          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && git push origin HEAD:"$GITHUB_REF_NAME" && exit 0; sleep 5; done
+          # Si une publication vient de partir (dashboard /g/site), ces retouches doivent partir en ligne aussi :
+          # un commit [CF-Pages-Skip] posé juste après elle pourrait laisser l'ancienne version du site en place.
+          publier_aussi() { case "$(git log -1 --skip=1 --format=%s)" in "[CF-Pages-Skip]"*) ;; *) if [ "$GITHUB_EVENT_NAME" = push ]; then git commit --amend -m "Photos, vidéos, icônes et ordre mis à jour automatiquement"; fi ;; esac; }
+          for i in 1 2 3; do git pull --rebase origin "$GITHUB_REF_NAME" && publier_aussi && git push origin HEAD:"$GITHUB_REF_NAME" && exit 0; sleep 5; done
           exit 1
