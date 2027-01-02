@@ -63,5 +63,5 @@ Tant que ces réglages manquent, `/g/admin` affiche « Pas encore configuré ».
 - Fichiers dans R2 : `g/<galerie>/<fichier>/mini|apercu|original|lecture` (lecture = version légère d'une vidéo).
 - Les galeries ne s'ouvrent que sur `galerie.kilian-aiello.ch` et `beta.kilian-aiello.ch`, pas sur les adresses techniques en `.pages.dev`.
 - Ne pas revenir à une version du site d'avant janvier 2027 dans Cloudflare (Rollback) : la liste des galeries paraîtrait vide (voir `renommerTable` dans le code serveur).
-- Variables facultatives : `SECRET` (clé de signature ; sinon elle est créée au hasard et gardée dans la base), `WEB3FORMS_CLE`. Changer le mot de passe admin déconnecte tous les appareils de l'admin.
+- Variables facultatives : `SECRET` (clé de signature ; sinon elle est créée au hasard et gardée dans la base), `WEB3FORMS_CLE`. Changer le mot de passe admin déconnecte tous les appareils de l'admin, comme le bouton « Déconnecter tous mes appareils » dans les réglages du dashboard du site (/g/site).
 - Les liens en `galerie.kilian-aiello.ch` et `beta.kilian-aiello.ch` restent valables. Une fois `kilian-aiello.ch` relié à Cloudflare, les galeries s'ouvrent aussi sur `kilian-aiello.ch/g/...`, même pendant la page d'attente.

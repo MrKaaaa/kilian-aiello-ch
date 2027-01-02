@@ -7,6 +7,8 @@
 //  Guide : BOUTIQUE.md
 // ─────────────────────────────────────────────────────────────
 
+import { reseau } from '../g/[[chemin]].js';
+
 export const VERSION_BOUTIQUE = '8';
 const STRIPE_VERSION = '2026-12-16.endive';
 const DUREE_PAIEMENT = 31 * 60; // Stripe demande au moins 30 minutes ; le stock est réservé pendant ce temps
@@ -461,11 +463,19 @@ export async function nettoyerAttentes(env) {
 // Lien de suivi chez le transporteur, si le numéro ressemble à un numéro de La Poste
 export const lienSuivi = (n) => (/^[A-Z0-9.\s]+$/i.test(n || '') ? 'https://service.post.ch/ekp-web/ui/entry/search/' + encodeURIComponent(n.replace(/[.\s]/g, '')) : '');
 
-// Freine les robots : n demandes au plus par quart d'heure et par adresse
-export async function limiter(env, request, action, max) {
-  const t = Math.floor(Date.now() / 1000), debut = t - 900;
-  const cle = `boutique-${action}:${request.headers.get('cf-connecting-ip') || 'local'}`;
+// Freine les robots : n demandes au plus par période (un quart d'heure) et par connexion
+async function compter(env, cle, max, duree, message) {
+  const t = Math.floor(Date.now() / 1000), debut = t - duree;
   const { n } = await env.DB.prepare(`INSERT INTO essais (cle, n, depuis) VALUES (?1, 1, ?2)
     ON CONFLICT(cle) DO UPDATE SET n = CASE WHEN essais.depuis <= ?3 THEN 1 ELSE essais.n + 1 END, depuis = CASE WHEN essais.depuis <= ?3 THEN ?2 ELSE essais.depuis END RETURNING n`).bind(cle, t, debut).first();
-  if (n > max) throw new Erreur(429, 'Trop de demandes. Réessayez dans un quart d’heure.');
+  if (n > max) throw new Erreur(429, message);
+}
+export const limiter = (env, request, action, max) =>
+  compter(env, `boutique-${action}:${reseau(request.headers.get('cf-connecting-ip') || 'local')}`, max, 900, 'Trop de demandes. Réessayez dans un quart d’heure.');
+// « Suivre ma commande » : 15 erreurs par jour pour un même email. L'email n'est pas gardé en clair. Rend de quoi effacer l'essai s'il était juste.
+export async function limiterEmail(env, email) {
+  const empreinte = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.toLowerCase()));
+  const cle = 'boutique-email:' + [...new Uint8Array(empreinte)].slice(0, 16).map((o) => o.toString(16).padStart(2, '0')).join('');
+  await compter(env, cle, 15, 86400, 'Trop d’essais pour cet email. Réessayez demain, ou écrivez-moi.');
+  return () => env.DB.prepare('UPDATE essais SET n = MAX(n - 1, 0) WHERE cle = ?').bind(cle).run();
 }

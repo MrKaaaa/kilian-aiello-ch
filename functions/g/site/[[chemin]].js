@@ -4,10 +4,10 @@
 //  Les photos et vidéos vont dans le dépôt GitHub, jamais dans R2.
 //  Enregistrer = un commit « [CF-Pages-Skip] » (rien ne bouge en ligne) ; publier = un commit sans ce préfixe.
 // ─────────────────────────────────────────────────────────────
-import { estAdmin, preparerBase, lireCle, ecrireCle, effacerCles, VERSION_FRONT } from '../[[chemin]].js';
+import { estAdmin, preparerBase, lireCle, ecrireCle, effacerCles, regleScripts, VERSION_FRONT } from '../[[chemin]].js';
 import { DEPOT, BRANCHE, ADRESSE_SITE, COMPTE, Erreur, json, reponseErreur, lireApp, jetonDepot, relayer, depot } from '../../_dashboard/github.js';
 
-export const VERSION_EDITEUR = '4';
+export const VERSION_EDITEUR = '5';
 const ATTENTE = '[CF-Pages-Skip] ';
 const AUTEUR = { name: 'Kilian Aiello', email: `${COMPTE.id}+${COMPTE.nom}@users.noreply.github.com` };
 // Les seuls fichiers que l'éditeur peut toucher : jamais le code du site, ni les tâches GitHub
@@ -41,7 +41,7 @@ function page() {
 <link rel="stylesheet" href="/assets/galerie/galerie.css?v=${VERSION_FRONT}"><link rel="stylesheet" href="/assets/editeur/editeur.css?v=${VERSION_EDITEUR}">
 </head><body class="g-admin"><div id="app" class="g-chargement"></div>
 <script src="/assets/editeur/yaml.js?v=${VERSION_EDITEUR}" defer></script><script src="/assets/editeur/editeur.js?v=${VERSION_EDITEUR}" defer></script></body></html>`,
-  { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY' } });
+  { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY', 'content-security-policy': regleScripts() } });
 }
 
 const sha = (v) => { if (!SHA.test(v || '')) throw new Erreur(400, 'Version inconnue'); return v; };
