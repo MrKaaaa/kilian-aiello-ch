@@ -19,10 +19,10 @@ photos:
   - /assets/medias/projets/dscf8797-edit.jpg
 disposition: liste
 masquer_titre: false
-couleur_titre: "#FFFFFF"
+couleur_titre: '#FFFFFF'
 published: true
 cacher: false
-epingle: false
+epingle: true
 publier_le: 2026-12-31
 ---
 Photos de la release party du projet "Les saisons passent sans toi" de Ymyk
