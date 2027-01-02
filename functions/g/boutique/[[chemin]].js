@@ -5,7 +5,7 @@
 import { estAdmin, preparerBase as preparerGaleries } from '../[[chemin]].js';
 import {
   VERSION_BOUTIQUE, LIMITE_STOCKAGE, REGLAGES_DEPART, Erreur, json, corps, reponseErreur, aleatoire, maintenant, numero, preparerBase, lireReglages, ecrireReglage,
-  venteEnCours, boutiqueOuverte, lireProduits, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes,
+  venteEnCours, boutiqueOuverte, lireProduits, calculerPort, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes,
 } from '../../_boutique/commun.js';
 
 const TYPES = ['zine', 'tirage', 'numerique', 'autre'];
@@ -38,7 +38,7 @@ function page() {
 <link rel="icon" href="/assets/boutique/icone-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/assets/boutique/icone-telephone.png">
 <link rel="stylesheet" href="/assets/galerie/galerie.css?v=b${VERSION_BOUTIQUE}"><link rel="stylesheet" href="/assets/boutique/admin.css?v=${VERSION_BOUTIQUE}">
-</head><body class="g-admin"><div id="app" class="g-chargement"></div><script src="/assets/boutique/admin.js?v=${VERSION_BOUTIQUE}" defer></script></body></html>`,
+</head><body class="g-admin"><div id="app" class="g-chargement"></div><script src="/assets/boutique/export.js?v=${VERSION_BOUTIQUE}" defer></script><script src="/assets/boutique/admin.js?v=${VERSION_BOUTIQUE}" defer></script></body></html>`,
   { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY' } });
 }
 
@@ -65,6 +65,21 @@ async function api(request, env, [a, b, c], url) {
       reglages, produits, ouverte: boutiqueOuverte(reglages), en_vente: venteEnCours(reglages),
       stripe: { mode: modeDe(cle), apercu: cle ? cle.slice(0, 8) + '…' + cle.slice(-4) : '' }, stockage: { occupe, limite: LIMITE_STOCKAGE },
       commandes: com.results.map((x) => ({ ...x, numero: numero(x), adresse: JSON.parse(x.adresse || '{}'), pays_nom: x.pays ? nomPays(x.pays) : '', articles: parCommande.get(x.jeton) || [] })),
+    });
+  }
+
+  // Onglet Export : toutes les commandes payées, par lots (le temps de calcul par visite est court)
+  if (a === 'export' && m === 'GET') {
+    const apres = entier(b, 0, Number.MAX_SAFE_INTEGER, 'Export'), LOT = 300;
+    const lot = `SELECT id FROM boutique_commandes WHERE id > ? AND etat NOT IN ('attente', 'abandonnee') ORDER BY id LIMIT ${LOT}`;
+    const [com, art] = await env.DB.batch([
+      env.DB.prepare(`SELECT id, cree, etat, mode, pays, sous_total, port, total, nom, email, adresse, suivi, stripe_paiement, payee_le, envoyee_le, remboursee_le, stock_rendu FROM boutique_commandes WHERE id IN (${lot}) ORDER BY id`).bind(apres),
+      env.DB.prepare(`SELECT c.id AS de, a.produit, a.variante, a.titre, a.nom, a.type, a.prix, a.qte, a.telechargements FROM boutique_commandes c JOIN boutique_articles a ON a.commande = c.jeton WHERE c.id IN (${lot}) ORDER BY c.id, a.rowid`).bind(apres),
+    ]);
+    const parCommande = Map.groupBy(art.results, (x) => x.de);
+    return json({
+      commandes: com.results.map((x) => ({ ...x, numero: numero(x), adresse: JSON.parse(x.adresse || '{}'), pays_nom: x.pays ? nomPays(x.pays) : '', articles: parCommande.get(x.id) || [] })),
+      apres: com.results.at(-1)?.id || apres, suite: com.results.length === LOT,
     });
   }
 
@@ -95,7 +110,7 @@ async function api(request, env, [a, b, c], url) {
   if (a === 'commandes' && b === 'test' && m === 'DELETE') {
     // Efface les commandes de test et remet leurs exemplaires en stock
     const de = "SELECT jeton FROM boutique_commandes WHERE mode <> 'reel' AND etat <> 'attente'";
-    const deEnStock = "SELECT jeton FROM boutique_commandes WHERE mode <> 'reel' AND etat NOT IN ('attente', 'abandonnee')";
+    const deEnStock = "SELECT jeton FROM boutique_commandes WHERE mode <> 'reel' AND stock_rendu = 0 AND etat NOT IN ('attente', 'abandonnee')";
     await env.DB.batch([
       env.DB.prepare(`UPDATE boutique_variantes SET stock = stock + COALESCE((SELECT SUM(x.qte) FROM boutique_articles x WHERE x.variante = boutique_variantes.id AND x.commande IN (${deEnStock})), 0) WHERE stock IS NOT NULL`),
       env.DB.prepare(`DELETE FROM boutique_articles WHERE commande IN (${de})`),
@@ -106,7 +121,13 @@ async function api(request, env, [a, b, c], url) {
   if (a === 'commandes' && b && m === 'PUT') {
     const d = await corps(request);
     if (!['a_envoyer', 'envoyee', 'terminee', 'remboursee'].includes(d.etat)) throw new Erreur(400, 'État inconnu');
-    const r = await env.DB.prepare("UPDATE boutique_commandes SET etat = ?1, suivi = ?2, envoyee_le = CASE WHEN ?1 = 'envoyee' THEN ?3 ELSE envoyee_le END WHERE jeton = ?4 AND etat NOT IN ('attente', 'abandonnee')")
+    // Remboursée et l'article ne part pas (ou revient) : ses exemplaires retournent en vente, une seule fois
+    if (d.etat === 'remboursee' && d.restock === true) await env.DB.batch([
+      env.DB.prepare(`UPDATE boutique_variantes SET stock = stock + (SELECT SUM(x.qte) FROM boutique_articles x WHERE x.commande = ?1 AND x.variante = boutique_variantes.id)
+        WHERE stock IS NOT NULL AND id IN (SELECT variante FROM boutique_articles WHERE commande = ?1) AND EXISTS (SELECT 1 FROM boutique_commandes WHERE jeton = ?1 AND stock_rendu = 0 AND etat IN ('a_envoyer', 'envoyee', 'terminee'))`).bind(b),
+      env.DB.prepare("UPDATE boutique_commandes SET stock_rendu = 1, etat = 'remboursee' WHERE jeton = ? AND stock_rendu = 0 AND etat IN ('a_envoyer', 'envoyee', 'terminee')").bind(b),
+    ]);
+    const r = await env.DB.prepare("UPDATE boutique_commandes SET etat = ?1, suivi = ?2, envoyee_le = CASE WHEN ?1 = 'envoyee' THEN ?3 ELSE envoyee_le END, remboursee_le = CASE WHEN ?1 = 'remboursee' AND remboursee_le = '' THEN ?3 ELSE remboursee_le END WHERE jeton = ?4 AND etat NOT IN ('attente', 'abandonnee')")
       .bind(d.etat, texte(d.suivi, 60), maintenant(), b).run();
     if (!r.meta.changes) throw new Erreur(404, 'Commande introuvable');
     return json({ ok: true });
@@ -131,7 +152,30 @@ async function api(request, env, [a, b, c], url) {
     await ecrireReglage(env, 'stripe_cle', cle).run();
     return json({ ok: true, mode: modeDe(cle), alerte });
   }
+  // Ce que paiera le client pour 1, 2, 5 ou 10 exemplaires, avec le même calcul que le panier
+  if (a === 'apercu-port' && m === 'POST') {
+    const d = await corps(request), r = await lireReglages(env);
+    const port = validerPort(d.port), envoi = ENVOIS.includes(d.envoi) ? d.envoi : 'enveloppe', poids = entier(d.poids || 200, 1, 30000, 'Poids');
+    const max = entier(d.max || 0, 0, 99, 'Maximum par commande');
+    const quantites = [...new Set([1, 2, 5, 10].map((q) => Math.min(q, max || 99)))];
+    return json({ quantites, zones: r.zones.filter((z) => z.active && z.pays.length).map((z) => ({ nom: z.nom, prix: quantites.map((qte) => {
+      try { return calculerPort(r, z.pays[0], [{ type: 'zine', envoi, port, poids, qte }]).prix; } catch (e) { if (!e.status) throw e; return null; }
+    }) })) });
+  }
   throw new Erreur(404, 'Introuvable');
+}
+
+// Comment le prix de livraison d'un produit est calculé : au poids (grilles de l'onglet Livraison) ou prix fixe propre au produit
+const ENVOIS = ['enveloppe', 'colis', 'fixe'];
+function validerPort(v) {
+  const out = {};
+  for (const [zone, t] of Object.entries(v && typeof v === 'object' ? v : {}).slice(0, 12)) {
+    if (!/^[a-z0-9]{1,12}$/.test(zone) || t?.premier === null || t?.premier === undefined) continue; // vide = pas livré dans cette zone
+    const premier = entier(t.premier, 0, 100000, 'Prix de livraison');
+    if (t.suivant === 'x') throw new Erreur(400, 'Livraison : indique aussi le prix de chaque exemplaire en plus (0 = gratuit).');
+    out[zone] = { premier, suivant: entier(t.suivant ?? 'x', 0, 100000, 'Prix par exemplaire en plus') };
+  }
+  return out;
 }
 
 function validerReglage(nom, v) {
@@ -147,6 +191,12 @@ function validerReglage(nom, v) {
     if (r.debut && r.fin && r.debut >= r.fin) throw new Erreur(400, 'La fin de la vente doit être après le début.');
     return r;
   }
+  if (nom === 'exports') {
+    if (!Array.isArray(v) || v.length > 30) throw new Erreur(400, 'Trop de modèles : supprimes-en un.');
+    const l = v.map((e) => ({ nom: texte(e.nom, 40) || 'Modèle', x: e.x && typeof e.x === 'object' ? e.x : {} }));
+    if (JSON.stringify(l).length > 60000) throw new Erreur(400, 'Modèles trop longs');
+    return l;
+  }
   if (nom === 'zones') {
     if (!Array.isArray(v) || !v.length || v.length > 12) throw new Erreur(400, 'Zones illisibles');
     const vus = new Set();
@@ -155,7 +205,7 @@ function validerReglage(nom, v) {
       const nomZ = texte(z.nom, 60) || 'Zone';
       const pays = [...new Set((z.pays || []).map(String))].filter((p) => /^[A-Z]{2}$/.test(p));
       for (const p of pays) { if (vus.has(p)) throw new Erreur(400, `${nomPays(p)} est dans deux zones. Retire-le d’une des deux.`); vus.add(p); }
-      return { nom: nomZ, active: !!z.active, pays, enveloppe: grille(z.enveloppe, nomZ, 'enveloppe'), colis: grille(z.colis, nomZ, 'colis'), delai: texte(z.delai, 80) };
+      return { id: /^[a-z0-9]{1,12}$/.test(z.id || '') ? z.id : aleatoire(8), nom: nomZ, active: !!z.active, pays, enveloppe: grille(z.enveloppe, nomZ, 'enveloppe'), colis: grille(z.colis, nomZ, 'colis'), delai: texte(z.delai, 80) };
     });
   }
   throw new Erreur(400, 'Réglage inconnu');
@@ -185,6 +235,15 @@ async function produits(request, env, m, id, sous) {
   }
   const p = id && await env.DB.prepare('SELECT * FROM boutique_produits WHERE id = ?').bind(id).first();
   if (!p) throw new Erreur(404, 'Produit introuvable');
+
+  // − et + de la liste des produits : on ajoute ou retire, sans jamais réécrire le stock (une vente peut arriver en même temps)
+  if (sous === 'stock' && m === 'PUT') {
+    const d = await corps(request);
+    const v = await env.DB.prepare('UPDATE boutique_variantes SET stock = MAX(0, stock + ?) WHERE id = ? AND produit = ? AND stock IS NOT NULL RETURNING stock')
+      .bind(entier(d.pas, -1, 1, 'Stock'), String(d.variante), p.id).first();
+    if (!v) throw new Erreur(409, 'Ce format n’a pas de limite de stock. Ouvre la fiche du produit pour en mettre une.');
+    return json({ stock: v.stock });
+  }
 
   // Fichier vendu (preset, pdf…) : seulement dans le stockage privé
   if (sous === 'fichier' && m === 'PUT') {
@@ -216,8 +275,11 @@ async function produits(request, env, m, id, sous) {
     const avant = (await env.DB.prepare('SELECT id FROM boutique_variantes WHERE produit = ?').bind(p.id).all()).results.map((v) => v.id);
     const images = (Array.isArray(d.images) ? d.images : []).slice(0, 20).filter((i) => /^[a-z0-9]{12}$/.test(i.id)).map((i) => ({ id: i.id, l: entier(i.l, 1, 20000, 'Image'), h: entier(i.h, 1, 20000, 'Image') }));
     const details = (Array.isArray(d.details) ? d.details : []).slice(0, 15).map((x) => ({ nom: texte(x.nom, 60), valeur: texte(x.valeur, 200) })).filter((x) => x.nom && x.valeur);
-    const ordres = [env.DB.prepare('UPDATE boutique_produits SET titre = ?, slug = ?, type = ?, texte = ?, details = ?, images = ?, envoi = ?, visible = ? WHERE id = ?')
-      .bind(titre, slug, d.type, texte(d.texte, 5000), JSON.stringify(details), JSON.stringify(images), d.envoi === 'colis' ? 'colis' : 'enveloppe', d.visible ? 1 : 0, p.id)];
+    const envoi = ENVOIS.includes(d.envoi) ? d.envoi : 'enveloppe', port = d.port === undefined ? JSON.parse(p.port || '{}') : validerPort(d.port);
+    if (d.type !== 'numerique' && envoi === 'fixe' && !Object.keys(port).length) throw new Erreur(400, 'Livraison : indique un prix pour au moins une zone.');
+    const maxi = d.max_commande === undefined ? p.max_commande : entier(d.max_commande || 0, 0, 99, 'Maximum par commande');
+    const ordres = [env.DB.prepare('UPDATE boutique_produits SET titre = ?, slug = ?, type = ?, texte = ?, details = ?, images = ?, envoi = ?, visible = ?, port = ?, max_commande = ? WHERE id = ?')
+      .bind(titre, slug, d.type, texte(d.texte, 5000), JSON.stringify(details), JSON.stringify(images), envoi, d.visible ? 1 : 0, JSON.stringify(port), maxi, p.id)];
     const gardees = [];
     d.variantes.forEach((v, i) => {
       const nom = texte(v.nom, 60), pv = entier(v.prix, 100, 1000000, 'Prix (1 CHF au minimum)'), poids = d.type === 'numerique' ? 0 : entier(v.poids, 1, 30000, 'Poids');

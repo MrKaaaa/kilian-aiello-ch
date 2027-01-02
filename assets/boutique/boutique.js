@@ -30,7 +30,10 @@
     let n = 1, retour;
     const choisi = () => $('input[name=variante]:checked', achat) || $('input[name=variante]', achat);
     // On ne peut pas demander plus que le stock, en comptant ce qui est déjà dans le panier
-    const reste = () => Number(choisi().dataset.max) - (lire()[choisi().value] || 0);
+    const reste = () => {
+      const p = lire(), deja = $$('input[name=variante]', achat).reduce((s, v) => s + (p[v.value] || 0), 0);
+      return Math.min(Number(choisi().dataset.max) - (p[choisi().value] || 0), Number(achat.dataset.limite) - deja);
+    };
     const regler = q => {
       const r = reste();
       n = Math.max(1, Math.min(q, r));
@@ -103,7 +106,7 @@
       const portConnu = d.physique && !d.sansPays && !d.erreurPort;
       recap.innerHTML = `
           ${d.physique ? `<div><span>Articles</span><span>${prix(d.sousTotal)}</span></div>
-          <div aria-live="polite"><span>Frais de livraison</span><span>${portConnu ? prix(d.port) : d.sansPays ? 'selon votre pays' : ''}</span></div>` : ''}
+          <div aria-live="polite"><span>Frais de livraison</span><span>${portConnu ? (d.port ? prix(d.port) : 'offerts') : d.sansPays ? 'selon votre pays' : ''}</span></div>` : ''}
           ${d.erreurPort ? `<p class="b-erreur" role="alert">${esc(d.erreurPort)} <a class="lien" href="/contact/">M’écrire</a></p>` : `<div class="b-total"><span>Total</span><span>${prix(d.total)}${d.sansPays ? '<small>+ frais de livraison</small>' : ''}</span></div>`}
           <button class="bouton-plein" type="submit"${d.erreurPort ? ' disabled' : ''}>Payer <span aria-hidden="true">→</span></button>
           ${portConnu && d.delai ? `<p class="b-note">Délai de livraison estimé après l'envoi : ${esc(d.delai)}.</p>` : ''}

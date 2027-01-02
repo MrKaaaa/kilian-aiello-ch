@@ -11,7 +11,7 @@
 //  L'habillage (menu, pied de page) vient de boutique-gabarit.html, généré avec le reste du site.
 // ─────────────────────────────────────────────────────────────
 import {
-  maxParCommande, lireAdresse, PAYS_AVEC_REGION,
+  maxParCommande, maxDuProduit, lireAdresse, PAYS_AVEC_REGION,
   VERSION_BOUTIQUE, TELECHARGEMENTS_MAX, Erreur, esc, prix, numero, json, corps, reponseErreur, preparerBase, lireReglages, venteEnCours, boutiqueOuverte,
   lireProduits, epuise, paysLivres, nomPays, chiffrer, cleStripe, modeDe, creerSession, creerCommande, commandeParJeton, articlesDe, payer, liberer,
   verifierPaiement, nettoyerAttentes, limiter,
@@ -129,12 +129,13 @@ async function pageProduit(env, url, slug) {
       <h1 class="titre-page b-titre">${esc(p.titre)}</h1>
       <p class="b-prix"><span data-prix>${prix(premiere.prix)}</span>${plusPort(p) ? `<small>${plusPort(p)}</small>` : ''}</p>
       <div class="b-texte">${paragraphes(p.texte)}</div>
-      <form class="b-achat" data-achat>
+      <form class="b-achat" data-achat data-limite="${maxDuProduit(p)}">
         ${choix}
         <p class="b-dispo" data-dispo aria-live="polite">${dispo(premiere)}</p>
         <div class="b-ajout">
         ${fini || p.type === 'numerique' ? '' : '<div class="b-qte" role="group" aria-label="Quantité"><button type="button" data-pas="-1" aria-label="Un de moins" disabled>−</button><span data-nombre aria-live="polite">1</span><button type="button" data-pas="1" aria-label="Un de plus">+</button></div>'}
         <button class="bouton-plein" type="submit"${fini ? ' disabled' : ''}>${fini ? 'Épuisé' : 'Ajouter au panier <span aria-hidden="true">→</span>'}</button></div>
+        ${p.max_commande && p.type !== 'numerique' ? `<p class="b-note">${p.max_commande} exemplaire${p.max_commande > 1 ? 's' : ''} au maximum par commande.</p>` : ''}
         <p class="b-plein" data-plein role="status" hidden>Vous avez déjà le maximum dans votre panier.</p>
         <a class="lien b-vers-panier" href="/boutique/panier" hidden>Voir le panier</a>
       </form>

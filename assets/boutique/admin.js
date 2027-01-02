@@ -10,7 +10,7 @@
   const jour = (iso) => new Date(iso).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const PAYS = 'AD AE AG AL AM AO AR AT AU AW AZ BA BB BD BE BF BG BH BJ BM BN BO BR BS BT BW BZ CA CH CI CL CM CN CO CR CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ES ET FI FJ FO FR GA GB GD GE GF GG GH GI GL GM GN GP GR GT GY HK HN HR HU ID IE IL IM IN IQ IS IT JE JM JO JP KE KG KH KR KW KY KZ LA LB LC LI LK LT LU LV MA MC MD ME MG MK MN MO MQ MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NZ OM PA PE PF PH PK PL PT PY QA RE RO RS RW SA SC SE SG SI SK SM SN SR SV TG TH TN TR TT TW TZ UA UG US UY UZ VA VN XK ZA ZM'.split(' ');
   const TYPES = { zine: 'Zine, livre', tirage: 'Tirage photo', numerique: 'Fichier à télécharger (preset…)', autre: 'Autre' };
-  const ONGLETS = { commandes: 'Commandes', produits: 'Produits', vente: 'Mise en avant', livraison: 'Livraison', reglages: 'Réglages' };
+  const ONGLETS = { commandes: 'Commandes', produits: 'Produits', vente: 'Mise en avant', livraison: 'Livraison', export: 'Export', reglages: 'Réglages' };
   const ETATS = { a_envoyer: ['À envoyer', 'orange'], envoyee: ['Envoyée', 'vert'], terminee: ['Téléchargement livré', 'vert'], remboursee: ['Remboursée', ''] };
   let D = null;       // tout ce que renvoie le serveur
   let modifie = false; // formulaire touché mais pas enregistré
@@ -32,6 +32,8 @@
 
   function connexion() { location.href = '/g/connexion?retour=' + encodeURIComponent('/g/boutique' + location.hash); } // page commune aux dashboards
 
+  const exporter = () => window.ecranExport({ app, $, $$, esc, api, charger, toast, cadre, choix, inter, rangeable, modale, donnees: () => D });
+
   // ─── Navigation : #produits, #produits/<id>… ───
   async function route() {
     const [onglet, id] = location.hash.slice(1).split('/');
@@ -40,7 +42,7 @@
       modifie = false;
       const o = ONGLETS[onglet] ? onglet : 'commandes';
       const p = o === 'produits' && id && D.produits.find((x) => x.id === id);
-      if (p) pageProduit(p); else ({ commandes, produits, vente, livraison, reglages })[o]();
+      if (p) pageProduit(p); else await ({ commandes, produits, vente, livraison, export: exporter, reglages })[o]();
       scrollTo(0, 0);
     } catch (e) { if (e.message !== 'Connexion nécessaire') { toast(e.message); if (!D) app.innerHTML = `<main class="g-vide"><h1>Boutique</h1><p>${esc(e.message)}</p></main>`; } }
   }
@@ -64,6 +66,7 @@
           ${D.en_vente && D.ouverte ? '<span class="a-etiquette vert">Vente en cours</span>' : ''}
           ${D.stripe.mode === 'reel' ? '' : `<span class="a-etiquette orange">Mode test : aucun vrai paiement</span>`}</div>
         ${contenu}</div>`;
+    const o = $('.g-onglet.actif'); o.parentElement.scrollLeft = o.offsetLeft - 60; // visible aussi sur téléphone
     app.oninput = () => { modifie = true; };
   }
   const barre = (texte = 'Enregistrer', plus = '') => `<div class="o-bas"><p class="g-erreur" role="alert"></p>${plus}<button class="g-btn plein" type="submit">${texte}</button></div>`;
@@ -167,23 +170,26 @@
   }
   function rembourser(c) {
     const base = 'https://dashboard.stripe.com/' + (c.mode === 'test' ? 'test/' : '');
+    // Seulement les articles dont le stock est limité
+    const limite = new Set(D.produits.flatMap((p) => p.variantes).filter((v) => v.stock !== null).map((v) => v.id)), aRendre = c.articles.filter((a) => limite.has(a.variante));
     const m = modale(`<h3>Rembourser ${c.numero}</h3>
       ${c.mode === 'demo' ? '<p>Commande de test : il n’y a rien à rembourser.</p>' : `<p>1. Rends l’argent dans Stripe. 2. Reviens ici et confirme. Le lien de téléchargement est alors coupé.</p><div><a class="g-btn" href="${base}payments/${encodeURIComponent(c.stripe_paiement)}" target="_blank" rel="noopener">Ouvrir dans Stripe</a></div>`}
-      <p>Le stock ne change pas : si l’article revient, ajoute-le dans Produits.</p>
+      ${aRendre.length ? `<label class="a-interrupteur"><input type="checkbox" name="restock"${c.etat === 'a_envoyer' ? ' checked' : ''}><span><b>Remettre en stock</b><small>${aRendre.map((a) => `${a.qte} × ${esc(a.titre)}${a.nom ? ' ' + esc(a.nom) : ''}`).join(', ')}.${c.etat === 'envoyee' ? ' À cocher seulement si l’article te revient.' : ''}</small></span></label>` : ''}
       <div class="boutons"><button class="g-btn" type="button" data-fermer>Annuler</button><button class="g-btn plein" type="submit">C’est remboursé</button></div>`);
     $('form', m).addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      try { await api('commandes/' + c.jeton, 'PUT', { etat: 'remboursee', suivi: c.suivi }); m.remove(); await charger(); commandes(); } catch (e) { toast(e.message); }
+      try { await api('commandes/' + c.jeton, 'PUT', { etat: 'remboursee', suivi: c.suivi, restock: !!ev.target.restock?.checked }); const rendu = ev.target.restock?.checked; m.remove(); await charger(); commandes(); toast(rendu ? 'Remboursée, stock remis' : 'Remboursée'); } catch (e) { toast(e.message); }
     });
   }
 
   // ─── Produits ───
   const img = (i) => (i ? `<img src="/boutique/m/${i.id}/mini" alt="">` : '<span class="o-sans-image"></span>');
   function produits() {
-    const stock = (v) => (v.stock === null ? 'sans limite' : v.stock === 0 ? 'épuisé' : `${v.stock}${v.edition ? ` sur ${v.edition}` : ''} en stock`);
+    const stock = (v) => (v.stock === 0 ? 'épuisé' : `${v.edition ? `sur ${v.edition} ` : ''}en stock`);
+    const ligneStock = (p, v) => `<small class="o-stock" data-v="${v.id}"><span>${v.nom ? esc(v.nom) + ' : ' : ''}${prix(v.prix)}${v.stock === null && p.type !== 'numerique' ? ', sans limite de stock' : ''}</span>${v.stock === null ? '' : `<span class="o-pas"><button type="button" data-pas="-1" aria-label="Retirer un exemplaire du stock"${v.stock ? '' : ' disabled'}>−</button><b data-n aria-live="polite">${v.stock}</b><button type="button" data-pas="1" aria-label="Ajouter un exemplaire au stock">+</button></span><span data-texte>${stock(v)}</span>`}</small>`;
     cadre('produits', `<section class="a-carte"><h2>Produits <button class="g-btn plein petit" data-a="nouveau">+ Nouveau produit</button></h2>
       ${D.produits.length ? `<div class="o-lignes" id="liste">${D.produits.map((p) => `<div class="o-ligne o-produit" data-id="${p.id}"><span class="o-poignee" title="Glisser pour ranger">⋮⋮</span>${img(p.images[0])}
-        <a href="#produits/${p.id}" style="text-decoration:none;display:grid"><b>${esc(p.titre)}</b><small>${p.variantes.map((v) => `${v.nom ? esc(v.nom) + ' : ' : ''}${prix(v.prix)}${p.type === 'numerique' && v.stock === null ? '' : ', ' + stock(v)}`).join('<br>')}${p.type === 'numerique' && !p.fichier_nom ? '<br>Fichier manquant : pas en vente' : ''}</small></a>
+        <div class="o-infos"><a href="#produits/${p.id}"><b>${esc(p.titre)}</b></a>${p.variantes.map((v) => ligneStock(p, v)).join('')}${p.type === 'numerique' && !p.fichier_nom ? '<small>Fichier manquant : pas en vente</small>' : ''}</div>
         <label class="a-interrupteur petit"><input type="checkbox" data-visible${p.visible ? ' checked' : ''}><span>En vente</span></label></div>`).join('')}</div>` : '<p style="color:var(--gris)">Aucun produit pour le moment.</p>'}</section>`);
     app.oninput = null;
     const liste = $('#liste');
@@ -194,7 +200,18 @@
       try { await api('produits/' + p.id, 'PUT', { ...p, visible: ev.target.checked, variantes: p.variantes.map((v) => ({ ...v, stock_vu: v.stock })) }); toast(ev.target.checked ? 'En vente' : 'Retiré de la vente'); await charger(); }
       catch (e) { ev.target.checked = !ev.target.checked; toast(e.message); }
     };
+    // Chaque clic part tout de suite ; l'affichage reprend le chiffre du serveur quand le dernier est arrivé
+    const pas = async (b) => {
+      const l = b.closest('[data-v]'), p = D.produits.find((x) => x.id === b.closest('[data-id]').dataset.id), v = p.variantes.find((x) => x.id === l.dataset.v), n = Number(b.dataset.pas);
+      const montrer = () => { $('[data-n]', l).textContent = v.stock; $('[data-texte]', l).textContent = stock(v); $('[data-pas="-1"]', l).disabled = v.stock < 1; };
+      v.stock = Math.max(0, v.stock + n); montrer();
+      l.envois = (l.envois || 0) + 1;
+      try { l.recu = (await api(`produits/${p.id}/stock`, 'PUT', { variante: v.id, pas: n })).stock; }
+      catch (e) { toast(e.message); await charger().catch(() => {}); if (l.isConnected) produits(); return; }
+      if (--l.envois === 0) { v.stock = l.recu; montrer(); toast('Stock enregistré'); }
+    };
     app.onclick = (ev) => {
+      if (ev.target.closest('[data-pas]')) return pas(ev.target.closest('[data-pas]'));
       if (!ev.target.closest('[data-a=nouveau]')) return;
       const m = modale(`<h3>Nouveau produit</h3><label class="g-champ"><span>Titre</span><input class="g-input" name="titre" required maxlength="100" autofocus></label>
         <label class="g-champ"><span>Type</span>${choix('type', 'zine', TYPES)}</label><p class="g-erreur"></p>
@@ -211,9 +228,9 @@
     const variante = (v) => `<div class="o-variante" data-v="${esc(v.id || '')}" data-vu="${v.stock ?? ''}">
         <label class="g-champ" data-multi><span>Format</span><input class="g-input" data-k="nom" value="${esc(v.nom)}" placeholder="30 × 45 cm"></label>
         <label class="g-champ"><span>Prix</span>${suffixe('data-k="prix"', v.prix / 100, 'CHF')}</label>
-        <label class="g-champ" data-stock><span>En stock (vide = sans limite)</span><input class="g-input" inputmode="numeric" data-k="stock" value="${v.stock ?? ''}"></label>
+        <div class="g-champ" data-stock><span>En stock (vide = sans limite)</span><span class="o-pas grand"><button type="button" data-a="stock" data-pas="-1" aria-label="Un de moins">−</button><input class="g-input" inputmode="numeric" data-k="stock" aria-label="En stock" value="${v.stock ?? ''}"><button type="button" data-a="stock" data-pas="1" aria-label="Un de plus">+</button></span></div>
         <label class="g-champ" data-stock><span>Édition limitée à</span><input class="g-input" inputmode="numeric" data-k="edition" value="${v.edition || ''}" placeholder="non"></label>
-        <label class="g-champ" data-physique><span>Poids emballé</span>${suffixe('data-k="poids"', v.poids || 200, 'g')}</label>
+        <label class="g-champ" data-au-poids><span>Poids emballé</span>${suffixe('data-k="poids"', v.poids || 200, 'g')}</label>
         <button class="g-btn petit" type="button" data-a="moins-variante" data-multi>Retirer ce format</button></div>`;
     const detail = (d) => `<div class="o-detail"><input class="g-input" data-k="nom" value="${esc(d.nom)}" placeholder="Papier"><input class="g-input" data-k="valeur" value="${esc(d.valeur)}" placeholder="Mat, 230 g"><button type="button" data-a="moins-detail" aria-label="Retirer">×</button></div>`;
     cadre('produits', `<form style="display:grid;gap:14px">
@@ -225,8 +242,13 @@
       <section class="a-carte"><h2>Photos</h2><div class="o-photos" id="photos"></div>
         <label class="a-depot"><b>Ajouter des photos</b><small>Glisse-les ici ou clique. La première est la couverture.</small><input type="file" accept="image/*" multiple hidden data-photos></label></section>
       <section class="a-carte"><h2>Prix et stock</h2><div id="variantes" style="display:grid;gap:10px">${p.variantes.map(variante).join('')}</div>
-        <div><button class="g-btn petit" type="button" data-a="plus-variante">+ Ajouter un format</button></div></section>
-      <section class="a-carte" data-physique><h2>Envoi</h2><label class="g-champ"><span>Comment ça part</span>${choix('envoi', p.envoi, { enveloppe: 'À plat, dans une enveloppe (2 cm d’épaisseur au maximum)', colis: 'En colis ou dans un tube' })}<small>Les prix se règlent dans Livraison.</small></label></section>
+        <div><button class="g-btn petit" type="button" data-a="plus-variante">+ Ajouter un format</button></div>
+        <label class="g-champ" data-physique><span>Maximum par commande (vide = 20)</span><input class="g-input" inputmode="numeric" name="max_commande" value="${p.max_commande || ''}" placeholder="20" style="max-width:160px"><small>Tous formats confondus. Pour limiter le total vendu, utilise le stock.</small></label></section>
+      <section class="a-carte" data-physique><h2>Livraison</h2><label class="g-champ"><span>Prix de la livraison</span>${choix('envoi', p.envoi, { enveloppe: 'Au poids, à plat dans une enveloppe (2 cm d’épaisseur au maximum)', colis: 'Au poids, en colis ou dans un tube', fixe: 'Prix fixe, propre à ce produit' })}<small data-au-poids>Selon le poids emballé et les prix de l’onglet Livraison. Plusieurs exemplaires pèsent plus lourd, donc le prix monte par paliers.</small></label>
+        <div class="o-fixes" data-fixe><div class="o-fixe"><span></span><small>Premier exemplaire</small><small>Chaque exemplaire en plus</small></div>
+          ${D.reglages.zones.filter((z) => z.active).map((z) => `<div class="o-fixe" data-zone-port="${esc(z.id)}"><b>${esc(z.nom)}</b>${suffixe(`data-k="premier" aria-label="${esc(z.nom)}, premier exemplaire"`, p.port[z.id] ? p.port[z.id].premier / 100 : '', 'CHF')}${suffixe(`data-k="suivant" aria-label="${esc(z.nom)}, chaque exemplaire en plus"`, p.port[z.id] ? p.port[z.id].suivant / 100 : '', 'CHF')}</div>`).join('')}
+          <small class="o-aide">Vide = pas livré dans cette zone. 0 = livraison offerte. Si le client prend plusieurs produits à prix fixe, le premier exemplaire le plus cher est compté une seule fois.</small></div>
+        <div class="o-apercu" data-apercu aria-live="polite"></div></section>
       <section class="a-carte" data-numerique><h2>Fichier à télécharger</h2><p id="fichier">${p.fichier_nom ? `<b>${esc(p.fichier_nom)}</b>, ${Math.max(1, Math.round(p.fichier_taille / 1000))} ko` : 'Aucun fichier. Le produit ne peut pas être vendu.'}</p>
         <label class="a-depot"><b>${p.fichier_nom ? 'Remplacer le fichier' : 'Choisir le fichier'}</b><small>95 Mo au maximum. Plusieurs fichiers ? Mets-les dans un .zip.</small><input type="file" hidden data-fichier></label>
         ${D.stripe.mode === 'reel' ? '' : '<p class="a-avertissement">En mode test, tout le monde peut « acheter » sans payer. Mets le vrai fichier une fois les vrais paiements activés.</p>'}</section>
@@ -240,7 +262,36 @@
       $$('[data-physique]').forEach((x) => { x.hidden = num; x.style.display = num ? 'none' : ''; });
       $$('[data-numerique]').forEach((x) => { x.style.display = num ? '' : 'none'; });
       $$('[data-multi]').forEach((x) => { x.style.display = plusieurs ? '' : 'none'; });
+      const fixe = f.envoi.value === 'fixe';
+      $$('[data-fixe]').forEach((x) => { x.style.display = fixe ? '' : 'none'; });
+      $$('[data-au-poids]').forEach((x) => { x.style.display = fixe || num ? 'none' : ''; });
+      apercu();
     };
+    const montant = (x) => { const n = enCentimes(x); return x === '' || Number.isNaN(n) ? 'x' : n; }; // refusé par le serveur, avec un message
+    const lirePort = () => {
+      const port = { ...p.port }; // les prix des zones désactivées sont gardés
+      $$('[data-zone-port]').forEach((x) => {
+        const c = (k) => $(`[data-k=${k}]`, x).value.trim();
+        if (c('premier') === '') delete port[x.dataset.zonePort]; else port[x.dataset.zonePort] = { premier: montant(c('premier')), suivant: montant(c('suivant')) };
+      });
+      return port;
+    };
+    // Tableau « ce que paiera le client », recalculé par le serveur pendant la saisie
+    let attente, tour = 0;
+    function apercu() {
+      clearTimeout(attente);
+      if (f.type.value === 'numerique') return;
+      attente = setTimeout(async () => {
+        if (!f.isConnected) return; // page quittée entre-temps
+        const n = ++tour, v = $$('.o-variante'), zone = $('[data-apercu]');
+        try {
+          const d = await api('apercu-port', 'POST', { envoi: f.envoi.value, port: lirePort(), poids: Number($('[data-k=poids]', v[0]).value), max: Number(f.max_commande.value) || 0 });
+          if (n !== tour || !zone.isConnected) return;
+          zone.innerHTML = `<b>Ce que paiera le client${v.length > 1 && f.envoi.value !== 'fixe' ? ', pour le premier format' : ''}</b><div><table><thead><tr><th>Exemplaires</th>${d.quantites.map((q) => `<th>${q}</th>`).join('')}</tr></thead><tbody>${d.zones.map((z) => `<tr><th>${esc(z.nom)}</th>${z.prix.map((x) => `<td>${x === null ? '–' : x ? prix(x) : 'offerte'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${d.zones.some((z) => z.prix.includes(null)) ? '<small>– = pas livrable : trop lourd ou pas de prix.</small>' : ''}`;
+        } catch (e) { if (n === tour && zone.isConnected) zone.textContent = e.message; }
+      }, 350);
+    }
+    $('form').addEventListener('input', (e) => { if (e.target.closest('[data-physique], .o-variante')) apercu(); });
     dessiner(); adapter();
     rangeable($('#photos'), 'figure', () => { images = $$('#photos figure').map((x) => images.find((i) => i.id === x.dataset.i)); modifie = true; });
     const ajouterPhotos = async (fichiers) => {
@@ -254,7 +305,7 @@
     depot.addEventListener('dragleave', () => depot.classList.remove('survol'));
     depot.addEventListener('drop', (e) => { e.preventDefault(); depot.classList.remove('survol'); ajouterPhotos([...e.dataTransfer.files].filter((x) => x.type.startsWith('image/'))); });
     app.onchange = async (ev) => {
-      if (ev.target.name === 'type') adapter();
+      if (['type', 'envoi'].includes(ev.target.name)) adapter();
       if (ev.target.matches('[data-photos]')) { const l = [...ev.target.files]; ev.target.value = ''; ajouterPhotos(l); }
       if (ev.target.matches('[data-fichier]') && ev.target.files[0]) {
         const x = ev.target.files[0]; ev.target.value = '';
@@ -267,6 +318,7 @@
     app.onclick = async (ev) => {
       const t = ev.target.closest('[data-a]'); if (!t) return;
       const a = t.dataset.a;
+      if (a === 'stock') { const i = $('[data-k=stock]', t.parentElement), n = Number(i.value.trim() || 0) + Number(t.dataset.pas); if (Number.isInteger(n) && n >= 0 && (i.value.trim() || n > 0)) i.value = n; }
       if (a === 'moins-photo') { const id = t.parentElement.dataset.i; images = images.filter((i) => i.id !== id); dessiner(); }
       if (a === 'plus-variante') { const d = $$('.o-variante').at(-1); $('#variantes').insertAdjacentHTML('beforeend', variante({ nom: '', prix: enCentimes($('[data-k=prix]', d).value) || 2000, stock: null, edition: 0, poids: Number($('[data-k=poids]', d).value) || 200 })); adapter(); }
       if (a === 'moins-variante') { t.closest('.o-variante').remove(); adapter(); }
@@ -278,7 +330,7 @@
     const ecrit = (x, k) => $(`[data-k=${k}]`, x).value.trim();
     surEnvoi(async () => {
       await api('produits/' + p.id, 'PUT', {
-        titre: f.titre.value, slug: p.slug, type: f.type.value, texte: f.texte.value, envoi: f.envoi.value, visible: f.visible.checked, images,
+        titre: f.titre.value, slug: p.slug, type: f.type.value, texte: f.texte.value, envoi: f.envoi.value, port: lirePort(), max_commande: Number(f.max_commande.value.trim() || 0), visible: f.visible.checked, images,
         details: $$('.o-detail').map((x) => ({ nom: ecrit(x, 'nom'), valeur: ecrit(x, 'valeur') })),
         variantes: $$('.o-variante').map((x) => ({ id: x.dataset.v, nom: $$('.o-variante').length > 1 ? ecrit(x, 'nom') : '', prix: enCentimes(ecrit(x, 'prix')), poids: Number(ecrit(x, 'poids')), edition: Number(ecrit(x, 'edition') || 0), stock: ecrit(x, 'stock') === '' ? null : Number(ecrit(x, 'stock')), stock_vu: x.dataset.vu === '' ? null : Number(x.dataset.vu) })),
       });
@@ -341,7 +393,7 @@
         <details class="o-details"${z.pays.length < 6 ? ' open' : ''}><summary>${z.pays.length} pays</summary><div><div class="o-pays">${z.pays.map((c) => `<button type="button" data-a="moins-pays" data-code="${c}" title="Retirer">${esc(nomPays(c))}</button>`).join('')}</div>
           <select class="g-input" data-plus-pays><option value="">Ajouter un pays…</option>${libres.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></div></details></section>`).join('');
     };
-    cadre('livraison', `<form style="display:grid;gap:14px"><section class="a-carte"><p>Le client choisit son pays dans le panier et voit le bon prix. Le poids des articles s’additionne, et tout part ensemble. Les prix de départ sont ceux de La Poste, sans l’emballage : pèse un colis test et ajuste.</p></section>
+    cadre('livraison', `<form style="display:grid;gap:14px"><section class="a-carte"><p>Ces prix servent aux produits livrés au poids : le poids des articles s’additionne, et tout part ensemble. Pour donner son propre prix de livraison à un produit, ouvre-le dans Produits. Les prix de départ sont ceux de La Poste, sans l’emballage : pèse un colis test et ajuste.</p></section>
       <div id="zones" style="display:grid;gap:14px"></div><div><button class="g-btn" type="button" data-a="plus-zone">+ Ajouter une zone</button></div>${barre()}</form>`);
     dessiner();
     const zoneDe = (el) => zones[$$('[data-zone]').indexOf(el.closest('[data-zone]'))];
