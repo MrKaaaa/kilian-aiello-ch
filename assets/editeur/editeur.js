@@ -15,7 +15,7 @@
   const TRAITS = {
     plus: '<path d="M12 5v14M5 12h14"/>', croix: '<path d="M6 6l12 12M18 6 6 18"/>', retour: '<path d="M15 5l-7 7 7 7"/>', avance: '<path d="M9 5l7 7-7 7"/>',
     couverture: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 15.5l4.5-4 4 3.5 3-2.5 5.5 4"/>', poubelle: '<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7"/>',
-    dehors: '<path d="M9 6H5.5v12.5H18V15M13 5h6v6M19 5l-8 8"/>', points: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>', loupe: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
+    lien: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>', dehors: '<path d="M9 6H5.5v12.5H18V15M13 5h6v6M19 5l-8 8"/>', points: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>', loupe: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
     fusee: '<path d="M12 19V6M6.5 11 12 5.5 17.5 11"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', epingle: '<path d="M9 4h6l-.7 6 3.2 3.5h-11L9.700 10zM12 13.500V20"/>', video: '<rect x="3.500" y="6" width="17" height="12" rx="2.500"/><path d="M10.500 9.500v5l4-2.500z"/>',
     oeil: '<path d="M3 12s3.300-6 9-6 9 6 9 6-3.300 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>', poignee: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
   };
@@ -53,7 +53,7 @@
   };
 
   // ─── État ───
-  const S = { etat: null, tete: '', arbre: new Map(), textes: new Map(), depot: new Map(), attente: [], attenteFichiers: new Set(), publieLe: 0, ligne: 'ok' };
+  const S = { etat: null, tete: '', arbre: new Map(), textes: new Map(), depot: new Map(), attente: [], attenteFichiers: new Set(), pasEnLigne: new Set(), enRoute: new Set(), publieLe: 0, ligne: 'ok' };
   let Ed = null;             // ce qui est ouvert dans l'éditeur
   const N = new Map();       // photos et vidéos envoyées mais pas encore enregistrées
   const cacheTextes = new Map();
@@ -344,10 +344,12 @@
         base = l.find((c) => !c.commit.message.startsWith('[CF-Pages-Skip]'));
         if (l.length < 60) break;
       }
-      if (!base) { S.attente = []; S.attenteFichiers = new Set(); return entete(); }
+      if (!base) { S.attente = []; S.attenteFichiers = new Set(); S.pasEnLigne = new Set(); return entete(); }
       S.publieLe = Date.parse(base.commit.committer.date) / 1000;
       const fichiers = base.sha === S.tete ? [] : (await api(`compare/${base.sha}/${S.tete}`)).files || [];
       S.attenteFichiers = new Set(fichiers.map((f) => f.filename));
+      // Nouveau, ou brouillon jusqu'ici : sa page n'existe pas encore sur le site
+      S.pasEnLigne = new Set(fichiers.filter((f) => f.status === 'added' || /^-published: false/m.test(f.patch || '')).map((f) => f.filename));
       S.attente = resumer(fichiers);
     } catch (e) { console.error(e); }
     entete(); marquerAttente(); suivreMiseEnLigne();
@@ -398,7 +400,7 @@
       try {
         const { sha } = await api('publier', { methode: 'POST', corps: { vu: S.tete } });
         await charger(sha);
-        S.publieLe = Date.now() / 1000; S.attente = []; S.attenteFichiers = new Set(); S.ligne = 'cours';
+        S.publieLe = Date.now() / 1000; S.enRoute = S.pasEnLigne; S.pasEnLigne = new Set(); S.attente = []; S.attenteFichiers = new Set(); S.ligne = 'cours';
         entete(); marquerAttente(); clearTimeout(suivi); suivi = setTimeout(suivreMiseEnLigne, 20000);
         toast('C’est parti, en ligne dans 3 minutes environ');
         return;
@@ -616,6 +618,7 @@
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.filtre !== undefined) { filtre = b.dataset.filtre; if (mode === 'choix') pageProjets(); else filtrer(); }
       if (b.dataset.a === 'mode' && b.dataset.v !== mode) return enregistrerOrdre({ mode: b.dataset.v, projets: lireYml('_data/ordre.yml').projets?.length ? lireYml('_data/ordre.yml').projets : tous.map((p) => p.chemin) }), pageProjets();
+      if (b.dataset.a === 'copier' || b.dataset.a === 'voir') { ev.preventDefault(); return lienProjet(b.closest('[data-i]').dataset.i, b.dataset.a); }
       if (b.dataset.a === 'menu') { ev.preventDefault(); menuProjet(b, tous.find((p) => p.chemin === b.closest('[data-i]').dataset.i)); }
       if (b.dataset.a === 'deconnexion') { await fetch('/g/api/admin/deconnexion', { method: 'POST' }); location.href = '/g/connexion?retour=/g/site'; }
     };
@@ -626,7 +629,7 @@
     const v = visibilite(p), c = vue(couvertureDe(p)), nb = photosDe(p).length, nv = (p.videos || []).length;
     const etiquettes = [v === 'brouillon' ? ['Brouillon', ''] : v === 'lien' ? ['Par lien', ''] : null, programme(p) ? ['Prévu le ' + jourLisible(p.publier_le), 'orange'] : null, brouillons.some((b) => b.cle === p.chemin) ? ['Pas enregistré', 'orange'] : null].filter(Boolean);
     return `<a class="e-projet ${v}" href="#projets/${esc(p.slug)}" data-i="${esc(p.chemin)}" draggable="false"><span class="vignette">${c ? `<img src="${esc(c)}" alt="" loading="lazy" draggable="false">` : ico('couverture')}
-        <span class="etiquettes">${etiquettes.map(([t, k]) => `<span class="a-etiquette ${k}">${esc(t)}</span>`).join('')}</span>${p.epingle ? `<span class="epingle" title="Épinglé">${ico('epingle')}</span>` : ''}</span>
+        <span class="etiquettes">${etiquettes.map(([t, k]) => `<span class="a-etiquette ${k}">${esc(t)}</span>`).join('')}</span>${p.epingle ? `<span class="epingle" title="Épinglé">${ico('epingle')}</span>` : ''}${v === 'lien' ? `<span class="liens"><button type="button" data-a="copier">${ico('lien')} Copier le lien</button><button type="button" data-a="voir" title="Voir le projet" aria-label="Voir le projet">${ico('dehors')}</button></span>` : ''}</span>
       <b>${esc(p.title)}</b><small>${[p.illisible ? 'Fichier illisible' : '', nb && pluriel(nb, 'photo'), nv && pluriel(nv, 'vidéo'), estDate(p.date) && String(p.date).slice(0, 4)].filter(Boolean).join(' · ')}</small>
       <button type="button" class="e-plus" data-a="menu" aria-label="Actions pour ${esc(p.title)}">${ico('points')}</button></a>`;
   }
@@ -642,11 +645,19 @@
     differer('ordre', () => ({ '_data/ordre.yml': ecrireYml('_data/ordre.yml', { ...lireYml('_data/ordre.yml'), ...o }) }), 'Ordre des projets', 'Ordre enregistré');
   };
 
+  // Le lien d'un projet, à copier ou à ouvrir. Prévient s'il ne marche pas encore.
+  function lienProjet(chemin, action) {
+    const url = `${S.etat.site}/projets/${nomDe(chemin)}/`;
+    const nouveau = differes.has(chemin + 'published,cacher') && /^published: false/m.test(S.depot.get(chemin) || '');
+    const pas = nouveau || S.pasEnLigne.has(chemin) ? 'après la publication' : S.ligne === 'cours' && S.enRoute.has(chemin) ? 'dans 3 minutes environ' : '';
+    if (action === 'voir') return pas ? toast(`Pas encore en ligne : visible ${pas}`) : open(url, '_blank', 'noopener');
+    navigator.clipboard.writeText(url).then(() => toast(pas ? `Lien copié, il marchera ${pas}` : 'Lien copié'), () => toast(url));
+  }
   function menuProjet(bouton, p) {
     document.querySelectorAll('.e-menu').forEach((x) => x.remove());
     const v = visibilite(p), m = document.createElement('div');
     m.className = 'a-menu e-menu';
-    m.innerHTML = `${v === 'brouillon' ? '' : `<button data-m="voir">Voir la page</button><button data-m="copier">Copier le lien</button>`}
+    m.innerHTML = `${v === 'brouillon' ? '' : `<button data-m="voir">Voir le projet</button><button data-m="copier">Copier le lien</button>`}
       <button data-m="ligne"${v === 'ligne' ? ' hidden' : ''}>Afficher sur le site</button><button data-m="lien"${v === 'lien' ? ' hidden' : ''}>Accessible par lien seulement</button><button data-m="brouillon"${v === 'brouillon' ? ' hidden' : ''}>Mettre en brouillon</button>
       <button data-m="epingle">${p.epingle ? 'Désépingler' : 'Épingler en tête'}</button><button class="danger" data-m="supprimer">Supprimer</button>`;
     document.body.append(m);
@@ -660,9 +671,7 @@
     m.onclick = async (e) => {
       const a = e.target.dataset.m; if (!a) return;
       retirer();
-      const url = `${S.etat.site}/projets/${p.slug}/`;
-      if (a === 'voir') return open(url, '_blank', 'noopener');
-      if (a === 'copier') return navigator.clipboard.writeText(url).then(() => toast('Lien copié'), () => toast(url));
+      if (a === 'voir' || a === 'copier') return lienProjet(p.chemin, a);
       if (a === 'supprimer') return supprimerProjet(p.chemin);
       // Le dernier épinglé se place après les autres ; un projet désépinglé sort de leur ordre
       if (a === 'epingle') { const l = projetsTries().filter((x) => x.epingle && x.chemin !== p.chemin).map((x) => x.chemin); enregistrerOrdre({ epingles: p.epingle ? l : [...l, p.chemin] }); }
@@ -928,6 +937,8 @@
         if (a === 'format' || a === 'place') { ed.m.videos[i][a] = b.dataset.v; touche(); videos(); }
         if (a === 'ajouter-lien') { const c = $('#lien'), l = c.value.trim(); if (!videoLien(l)) return toast('Colle un lien YouTube ou Vimeo'); ed.m.videos.push({ titre: '', lien: l, format: /\/shorts\//.test(l) ? 'verticale' : 'horizontale', place: 'avant' }); touche(); videos(); }
         if (a === 'supprimer') supprimerProjet(chemin);
+        if (a === 'copier-lien') lienProjet(chemin, 'copier');
+        if (a === 'voir-projet') lienProjet(chemin, 'voir');
       },
       dessiner,
     };
@@ -985,7 +996,7 @@
     }
     function dessiner() {
       const m = ed.m;
-      cadre('projets', `<div class="e-fil"><a href="#projets">${ico('retour')} Projets</a>${nouveau ? '' : `<span class="g-actions"><a class="g-btn petit" href="${esc(S.etat.site)}/projets/${esc(nomDe(chemin))}/" target="_blank" rel="noopener">Voir la page</a><button type="button" class="g-btn petit danger" data-a="supprimer">Supprimer</button></span>`}</div>
+      cadre('projets', `<div class="e-fil"><a href="#projets">${ico('retour')} Projets</a>${nouveau ? '' : `<span class="g-actions">${visibilite(lireMd(chemin)) === 'brouillon' ? '' : `<button type="button" class="g-btn petit" data-a="copier-lien">${ico('lien')}<span>Copier le lien</span></button><button type="button" class="g-btn petit" data-a="voir-projet">${ico('dehors')}<span>Voir le projet</span></button>`}<button type="button" class="g-btn petit danger" data-a="supprimer">Supprimer</button></span>`}</div>
         <div class="e-titre"><textarea id="titre" data-p="title" rows="1" placeholder="Titre du projet" aria-label="Titre du projet"${nouveau ? ' autofocus' : ''}>${esc(m.title)}</textarea><small id="adresse">/projets/${esc(slugDe(m))}/</small></div>
         <div class="e-colonnes"><div class="e-principal">
           <section class="a-carte" data-depot="photos"><h2><span>Photos <span class="n" id="nb"></span></span><span id="disposition"></span></h2><div id="photos"></div><input type="file" id="fichiers" accept="image/*" multiple hidden></section>
