@@ -1,1 +1,10 @@
-mode: date
+mode: choix
+projets:
+  - _projets/eclipse.md
+  - _projets/ymyk-release-party.md
+  - _projets/alerte-soiree-2.md
+  - _projets/ymyk-shooting-presse.md
+  - _projets/antoino-amour-desordre.md
+  - _projets/52-minutes-reportage.md
+  - _projets/stanislas-et-victoria.md
+  - _projets/lamia-shooting-presse.md
