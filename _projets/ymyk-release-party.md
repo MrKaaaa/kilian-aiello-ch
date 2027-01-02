@@ -22,4 +22,4 @@ couleur_titre: '#FFFFFF'
 published: true
 publier_le: 2026-12-31
 ---
-Photos de la release party du projet "Les saisons passent sans toi" de Ymyk
+Photos de la release party du projet *"Les saisons passent sans toi"* de Ymyk
