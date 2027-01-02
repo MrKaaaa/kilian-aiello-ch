@@ -5,15 +5,15 @@ classe_body: page-projet
 {% include photos-projet.html projet=page %}
 {%- include couleur-titre.html source=page -%}
 {%- comment -%} Vidéos du projet : chacune se place avant ou après les photos (champ « Place » du CMS). {%- endcomment -%}
-{%- assign videos_avant = false -%}{%- assign videos_apres = false -%}
-{%- for v in page.videos -%}{%- if v.place == "apres" -%}{%- assign videos_apres = true -%}{%- else -%}{%- assign videos_avant = true -%}{%- endif -%}{%- endfor -%}
+{%- assign videos_avant = false -%}{%- assign videos_apres = false -%}{%- assign a_regarder = false -%}
+{%- for v in page.videos -%}{%- if v.place == "apres" -%}{%- assign videos_apres = true -%}{%- else -%}{%- assign videos_avant = true -%}{%- unless v.fichier == nil and v.lien contains "instagram.com/" and v.lien contains "/p/" -%}{%- assign a_regarder = true -%}{%- endunless -%}{%- endif -%}{%- endfor -%}
 <article class="projet">
   <header class="couverture" style="--titre: {{ couleur_titre }}">
     {% if couv %}{% include img-leger.html src=couv %}<img class="couverture-media" src="{{ couv | relative_url }}"{{ srcset_attr }} fetchpriority="high" alt="{{ page.title | escape }}">{% endif %}
     {% if page.video_banniere and page.video_banniere != "" %}<video class="couverture-media couverture-video" data-src="{{ page.video_banniere | relative_url }}" data-telephone muted loop playsinline preload="none" aria-hidden="true"></video>{% endif %}
     {%- comment -%} Titre déjà écrit dans l'image : il reste dans la page pour Google et les lecteurs d'écran, sans s'afficher. {%- endcomment -%}
     <h1 class="{% if page.masquer_titre == true %}hors-ecran{% else %}couverture-titre{% endif %}"><span>{{ page.title }}</span></h1>
-    {% if videos_avant %}<a class="couverture-lecture" href="#video" data-lancer>{{ site.data.fixe.regarder | default: "Regarder" }} <span aria-hidden="true">▶</span></a>{% endif %}
+    {% if a_regarder %}<a class="couverture-lecture" href="#video" data-lancer>{{ site.data.fixe.regarder | default: "Regarder" }} <span aria-hidden="true">▶</span></a>{% endif %}
     <p class="couverture-sig">{% include type-projet.html projet=page %}{{ type_txt }}{% if page.lieu %}, {{ page.lieu }}{% endif %}{% if page.date %}, {{ page.date | date: "%Y" }}{% endif %}</p>
   </header>
 

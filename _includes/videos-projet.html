@@ -1,6 +1,6 @@
 {%- comment -%}
   Entrée : include.place (« avant » ou « apres » les photos). Affiche les vidéos de page.videos réglées à cet endroit,
-  dans l'ordre du CMS. Les vidéos verticales (reels, shorts) qui se suivent sont mises côte à côte ;
+  dans l'ordre du CMS. Les vidéos verticales (reels, shorts) qui se suivent et les posts Instagram sont mis côte à côte ;
   sur téléphone, elles défilent du doigt.
 {%- endcomment -%}
 {%- assign en_rangee = false -%}
@@ -9,14 +9,15 @@
   {%- assign place_v = v.place | default: "avant" -%}
   {%- if place_v != include.place -%}{%- continue -%}{%- endif -%}
   {%- assign vertical = false -%}
-  {%- if v.format == "verticale" or v.lien contains "/shorts/" -%}{%- assign vertical = true -%}{%- endif -%}
+  {%- assign est_insta = false -%}{%- if v.lien contains "instagram.com/" and v.fichier == nil -%}{%- assign est_insta = true -%}{%- endif -%}
+  {%- if est_insta or v.format == "verticale" or v.lien contains "/shorts/" -%}{%- assign vertical = true -%}{%- endif -%}
   {%- if vertical and en_rangee == false %}
   <div class="rangee-verticale">{%- assign en_rangee = true -%}
   {%- elsif vertical == false and en_rangee %}
   </div>{%- assign en_rangee = false -%}
   {%- endif -%}
   {%- if v.titre and v.titre != "" -%}{%- assign nom_video = v.titre -%}{%- else -%}{%- assign nom_video = page.title -%}{%- endif %}
-  <figure class="video-projet{% if vertical %} verticale{% endif %}">
+  <figure class="video-projet{% if vertical %} verticale{% endif %}{% if est_insta %} insta{% endif %}">
     {% include lecteur.html fichier=v.fichier url=v.lien image=v.image secours=couv titre=nom_video %}
     {% if v.titre and v.titre != "" %}<figcaption>{{ v.titre | escape }}</figcaption>{% endif %}
   </figure>

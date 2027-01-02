@@ -343,6 +343,17 @@
   });
 
   // ---------- Lecteur vidéo : la vidéo ne se charge qu'au clic ----------
+  // Instagram : la page du post annonce sa hauteur, le cadre la suit. Sans nouvelles (bloqueur, panne), un lien prend le relais.
+  const fermerInsta = l => { l.style.height = ''; l.classList.remove('mesure'); const s = $('.insta-secours', l.parentNode); if (s) s.remove(); };
+  addEventListener('message', e => {
+    if (e.origin !== 'https://www.instagram.com') return;
+    const l = $$('.lecteur.lance[data-insta]').find(x => { const f = $('iframe', x); return f && f.contentWindow === e.source; });
+    if (!l) return;
+    let d = e.data;
+    try { if (typeof d === 'string') d = JSON.parse(d); } catch { return; }
+    const h = d && d.type === 'MEASURE' && d.details && Number(d.details.height);
+    if (h > 100 && h < 3000) { fermerInsta(l); l.classList.add('mesure'); l.style.height = Math.ceil(h) + 'px'; }
+  });
   $$('.lecteur').forEach(l => {
     const lancer = () => {
       if (l.classList.contains('lance')) return;
@@ -350,7 +361,7 @@
       $$('.lecteur.lance').forEach(a => {
         const va = $('video', a), fa = $('iframe', a);
         if (va) va.pause();
-        if (fa) { fa.remove(); a.classList.remove('lance'); }
+        if (fa) { fa.remove(); a.classList.remove('lance'); if (a.dataset.insta) fermerInsta(a); }
       });
       l.classList.add('lance');
       if (l.matches(':hover')) html.classList.add('curseur-dehors');
@@ -359,6 +370,15 @@
       if (l.dataset.embed) {
         const f = document.createElement('iframe');
         f.src = l.dataset.embed; f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.title = 'Vidéo';
+        if (l.dataset.insta) {
+          f.title = 'Instagram';
+          setTimeout(() => {
+            if (!f.isConnected || l.classList.contains('mesure') || $('.insta-secours', l.parentNode)) return;
+            const p = document.createElement('p'), a = document.createElement('a');
+            p.className = 'insta-secours'; a.href = l.dataset.embed.replace(/embed\/$/, ''); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Ouvrir sur Instagram';
+            p.append(a); l.after(p);
+          }, 6000);
+        }
         l.append(f);
       }
     };
@@ -377,7 +397,7 @@
   });
   // Bouton « Regarder la vidéo » de la couverture : descend jusqu'au lecteur et lance la vidéo
   $$('[data-lancer]').forEach(b => b.addEventListener('click', e => {
-    const l = $('.lecteur');
+    const l = $('.lecteur:not([data-insta=post])');
     if (!l) return;
     e.preventDefault();
     l.scrollIntoView({ behavior: calme ? 'auto' : 'smooth', block: 'center' });

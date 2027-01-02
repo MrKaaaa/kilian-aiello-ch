@@ -142,7 +142,7 @@
   }
   </script>
 {%- elsif est_projet %}
-{%- assign url_video = nil -%}{%- for v in page.videos -%}{%- if v.lien and v.lien != "" -%}{%- assign url_video = v.lien -%}{%- break -%}{%- endif -%}{%- endfor -%}
+{%- assign url_video = nil -%}{%- for v in page.videos -%}{%- if v.lien contains "instagram.com/" -%}{%- continue -%}{%- endif -%}{%- if v.lien and v.lien != "" -%}{%- assign url_video = v.lien -%}{%- break -%}{%- endif -%}{%- endfor -%}
 {%- assign embed = "" -%}{%- assign video_vignette = "" -%}
 {%- if url_video -%}{%- include video-embed.html url=url_video -%}{%- endif -%}
 {%- if img == "" and video_vignette != "" -%}{%- assign img = video_vignette -%}{%- endif -%}

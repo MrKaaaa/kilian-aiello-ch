@@ -150,6 +150,13 @@ body:has(.couverture) .entete:not(.sur-papier) .bc-haut { background: var(--papi
 .video-projet.verticale:only-child { flex-basis: 44vh; }
 .video-projet.verticale .lecteur { aspect-ratio: 9 / 16; }
 .video-projet.verticale .lecteur-bouton { font-size: 24px; }
+/* Instagram : sous 326 px de large, sa mise en page se casse */
+.video-projet.insta, .video-projet.insta:only-child { flex: 0 1 400px; min-width: min(326px, 100%); }
+.video-projet.insta .lecteur[data-insta=post] { aspect-ratio: 4 / 5; }
+.video-projet.insta .lecteur.lance { background: #fff; }
+.video-projet.insta .lecteur.mesure { aspect-ratio: auto; transition: height .5s var(--doux); }
+.lecteur-rond .icone-insta { width: 54%; height: 54%; margin: 0; }
+.insta-secours { margin: 10px 0 0; font-weight: 650; font-size: 16px; }
 .couverture-sig { position: absolute; z-index: 2; left: 0; right: 0; bottom: 28px; text-align: center; font-weight: 650; font-size: 16px; color: #fff; }
 
 /* ---------- Petits éléments communs ---------- */
@@ -589,6 +596,8 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .rangee-verticale::-webkit-scrollbar { display: none; }
   .video-projet.verticale { flex: 0 0 72vw; scroll-snap-align: start; }
   .video-projet.verticale:only-child { flex-basis: 100%; }
+  .video-projet.insta { flex: 0 0 max(326px, 86vw); max-width: 100%; }
+  .video-projet.insta:only-child { flex: 0 1 100%; }
   .video-projet.verticale figcaption { padding: 0; }
   .lecteur-bouton { font-size: 22px; }
   .service { grid-template-columns: minmax(0, 1fr) 96px; gap: 10px 14px; padding: 18px 0 20px; }

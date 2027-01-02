@@ -882,7 +882,10 @@
   }
 
   // ─── Un projet ───
-  const videoLien = (l) => { const y = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(l || ''), v = /vimeo\.com\/(?:.*\/)?(\d{6,})/.exec(l || ''); return y ? { type: 'YouTube', image: `https://i.ytimg.com/vi/${y[1]}/hqdefault.jpg` } : v ? { type: 'Vimeo' } : null; };
+  // Lien de reel ou de post, avec ou sans le nom du compte. L'adresse est nettoyée : Instagram ajoute au lien copié un code qui identifie qui partage.
+  const instaLien = (l) => { const x = /instagram\.com\/(?!share\/)(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]{5,})/.exec(l || ''); return x && { reel: x[1] !== 'p', lien: `https://www.instagram.com/${x[1] === 'p' ? 'p' : 'reel'}/${x[2]}/` }; };
+  const refusLien = (l) => /instagram\.com\/share\//.test(l) ? 'Ce lien de partage ne dit pas quel post c’est. Ouvre-le dans ton navigateur et copie l’adresse de la page' : /instagram\.com/.test(l) ? 'Colle le lien d’un reel ou d’un post précis, pas celui du profil' : 'Colle un lien YouTube, Vimeo ou Instagram';
+  const videoLien = (l) => { const ig = instaLien(l); if (ig) return { type: 'Instagram', reel: ig.reel }; const y = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(l || ''), v = /vimeo\.com\/(?:.*\/)?(\d{6,})/.exec(l || ''); return y ? { type: 'YouTube', image: `https://i.ytimg.com/vi/${y[1]}/hqdefault.jpg` } : v ? { type: 'Vimeo' } : null; };
   function pageProjet(chemin) {
     const nouveau = !chemin, d = nouveau ? { title: '', date: aujourdhui(), rubriques: [], photos: [], videos: [], disposition: 'liste', couleur_titre: '#FFFFFF', published: true, body: '' } : lireMd(chemin);
     if (!nouveau) { d.photos = photosDe({ ...d, slug: nomDe(chemin) }); d.videos ||= []; }
@@ -900,7 +903,8 @@
         const s = slugDe(ed.m), { m, medias } = ranger(ed.m, 'projets/' + s), cible = `_projets/${s}.md`;
         m.title = m.title.trim();
         m.couverture ||= m.photos[0];
-        m.categorie = m.videos.length ? (m.photos.some((x) => x !== m.couverture) ? 'mixte' : 'video') : 'photo';
+        const films = m.videos.filter((v) => v.fichier || videoLien(v.lien)?.reel !== false); // un post Instagram /p/ compte comme de la photo
+        m.categorie = films.length ? (m.photos.some((x) => x !== m.couverture) || films.length < m.videos.length ? 'mixte' : 'video') : 'photo';
         m.videos = m.videos.map((v) => Object.fromEntries(Object.entries(v).filter(([, x]) => x !== '' && x != null))).filter((v) => v.lien || v.fichier);
         const ordre = ['title', 'date', 'rubriques', 'categorie', 'lieu', 'client', 'role', 'credits', 'couverture', 'photos', 'disposition', 'videos', 'video_banniere', 'masquer_titre', 'couleur_titre', 'couleur_titre_perso', 'published', 'cacher', 'epingle', 'publier_le'];
         const propre = {};
@@ -935,7 +939,7 @@
         if (a === 'programmer') { ed.m.publier_le = new Date(Date.now() + 864e5).toISOString().slice(0, 10); touche(); $('#visi').innerHTML = visi(); }
         if (a === 'deprogrammer') { ed.m.publier_le = ''; touche(); $('#visi').innerHTML = visi(); }
         if (a === 'format' || a === 'place') { ed.m.videos[i][a] = b.dataset.v; touche(); videos(); }
-        if (a === 'ajouter-lien') { const c = $('#lien'), l = c.value.trim(); if (!videoLien(l)) return toast('Colle un lien YouTube ou Vimeo'); ed.m.videos.push({ titre: '', lien: l, format: /\/shorts\//.test(l) ? 'verticale' : 'horizontale', place: 'avant' }); touche(); videos(); }
+        if (a === 'ajouter-lien') { const c = $('#lien'), l = c.value.trim(); const ig = instaLien(l); if (!videoLien(l)) return toast(refusLien(l)); ed.m.videos.push({ titre: '', lien: ig ? ig.lien : l, format: ig || /\/shorts\//.test(l) ? 'verticale' : 'horizontale', place: 'avant' }); touche(); videos(); }
         if (a === 'supprimer') supprimerProjet(chemin);
         if (a === 'copier-lien') lienProjet(chemin, 'copier');
         if (a === 'voir-projet') lienProjet(chemin, 'voir');
@@ -971,7 +975,7 @@
         return `<div class="e-video${n && n.etat !== 'pret' ? (n.etat === 'erreur' ? ' rate' : ' envoi') : ''}" data-i="${i}" tabindex="0"${n ? ` data-neuf="${n.id}" style="--part:${n.part}"` : ''}><span class="e-poignee">${ico('poignee')}</span><span class="vignette">${im ? `<img src="${esc(im)}" alt="" draggable="false">` : ico('video')}</span>
           <div class="champs"><input class="g-input" data-p="videos.${i}.titre" value="${esc(v.titre)}" placeholder="Titre sous la vidéo (facultatif)" aria-label="Titre de la vidéo">
             ${f ? `<small>${esc(n ? n.nom : f.split('/').pop())}${n?.etat === 'erreur' ? ` : ${esc(n.erreur)}` : ''}</small>` : `<input class="g-input" data-p="videos.${i}.lien" value="${esc(v.lien)}" aria-label="Lien">`}
-            <div class="e-rang">${segments('format', v.format || 'horizontale', { horizontale: 'Horizontale', verticale: 'Verticale' })}${ed.m.photos.length ? segments('place', v.place || 'avant', { avant: 'Avant les photos', apres: 'Après' }) : ''}</div>
+            <div class="e-rang">${!f && l?.type === 'Instagram' ? '' : segments('format', v.format || 'horizontale', { horizontale: 'Horizontale', verticale: 'Verticale' })}${ed.m.photos.length ? segments('place', v.place || 'avant', { avant: 'Avant les photos', apres: 'Après' }) : ''}</div>
             <details${v.image ? ' open' : ''}><summary>Image avant la lecture</summary>${casier(`videos.${i}.image`, v.image, false)}</details></div>
           <button type="button" class="e-oter" data-a="oter" data-de="videos" data-n="${i}" aria-label="Retirer la vidéo">${ico('croix')}</button></div>`;
       }).join('');
@@ -1003,9 +1007,9 @@
           <section class="a-carte"><h2>Texte</h2>${zoneTexte('body', m.body, 5)}</section>
           <section class="a-carte"><h2>Crédits</h2><textarea class="g-input" id="credits" data-p="credits" rows="4" aria-label="Crédits" placeholder="Réalisation : Prénom Nom&#10;Maquillage : Prénom Nom">${esc(m.credits)}</textarea>
             <small class="e-aide">Une ligne par crédit, autant que tu veux. Plusieurs noms pour un rôle : un par ligne, juste en dessous. Une ligne vide sépare les groupes. Vide : rien ne s’affiche.</small></section>
-          <section class="a-carte"><h2>Vidéos</h2><div class="e-videos" id="videos"></div>
-            <div class="e-ajout-video"><input class="g-input" id="lien" placeholder="Colle un lien YouTube ou Vimeo" aria-label="Lien d’une vidéo"><button type="button" class="g-btn" data-a="ajouter-lien">Ajouter</button></div>
-            <small class="e-aide">Un reel en .mp4 (25 Mo au maximum) se glisse dans la page, comme une photo.</small></section></div>
+          <section class="a-carte"><h2>Vidéos et Instagram</h2><div class="e-videos" id="videos"></div>
+            <div class="e-ajout-video"><input class="g-input" id="lien" placeholder="Lien YouTube, Vimeo ou Instagram" aria-label="Lien d’une vidéo ou d’un post Instagram"><button type="button" class="g-btn" data-a="ajouter-lien">Ajouter</button></div>
+            <small class="e-aide">Un reel en .mp4 (25 Mo au maximum) se glisse dans la page, comme une photo. Pour Instagram, colle le lien d’un reel ou d’un post public.</small></section></div>
           <div class="e-cote">
           <section class="a-carte"><h2>Couverture <label class="g-btn petit">Autre image<input type="file" accept="image/*" hidden data-casier="couverture"></label></h2><div id="apercu"></div>
             ${couleurs('couleur_titre', '')}${inter('data-p="masquer_titre"', m.masquer_titre, 'Cacher le titre', 'Quand il est déjà dans l’image.')}

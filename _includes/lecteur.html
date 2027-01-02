@@ -1,9 +1,9 @@
 {%- comment -%}
-  Lecteur vidéo. include.fichier = .mp4 hébergé sur le site, ou include.url = lien YouTube / Vimeo.
+  Lecteur vidéo. include.fichier = .mp4 hébergé sur le site, ou include.url = lien YouTube / Vimeo / Instagram.
   Avant le clic, on montre dans l'ordre : l'image choisie (include.image), sinon une image de la vidéo elle-même
-  (.mp4 ou YouTube), sinon la couverture du projet (include.secours, cas de Vimeo). La lecture ne démarre qu'au clic.
+  (.mp4 ou YouTube), sinon la couverture du projet (include.secours, cas de Vimeo et d'Instagram). La lecture ne démarre qu'au clic.
 {%- endcomment -%}
-{%- assign embed = "" -%}{%- assign video_vignette = "" -%}
+{%- assign embed = "" -%}{%- assign video_vignette = "" -%}{%- assign insta = "" -%}
 {%- assign fichier_video = include.fichier | default: "" -%}
 {%- if fichier_video == "" and include.url and include.url != "" -%}{%- include video-embed.html url=include.url -%}{%- endif -%}
 {%- assign affiche = include.image | default: "" -%}
@@ -11,9 +11,9 @@
 {%- elsif fichier_video == "" and video_vignette != "" -%}{%- assign affiche = video_vignette -%}
 {%- elsif fichier_video == "" and include.secours -%}{%- assign affiche = include.secours | relative_url -%}{%- endif -%}
 {%- if fichier_video != "" or embed != "" -%}
-<div class="lecteur"{% if embed != "" %} data-embed="{{ embed }}{% if embed contains '?' %}&{% else %}?{% endif %}autoplay=1"{% endif %}>
+<div class="lecteur"{% if insta != "" %} data-insta="{{ insta }}" data-embed="{{ embed | escape }}"{% elsif embed != "" %} data-embed="{{ embed }}{% if embed contains '?' %}&{% else %}?{% endif %}autoplay=1"{% endif %}>
   {% if fichier_video != "" %}<video src="{{ fichier_video | relative_url }}{% if affiche == '' %}#t=1{% endif %}" preload="{% if affiche == '' %}metadata{% else %}none{% endif %}" playsinline controlslist="nodownload noplaybackrate" disablepictureinpicture></video>{% endif %}
   {% if affiche != "" %}<img class="lecteur-affiche" src="{{ affiche }}" alt="" loading="lazy">{% endif %}
-  <button class="lecteur-bouton" type="button" aria-label="Lire la vidéo {{ include.titre | escape }}"><span class="lecteur-rond"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8v12.4L16.2 10z" fill="currentColor"/></svg></span><span>Lecture</span></button>
+  <button class="lecteur-bouton" type="button" aria-label="{% if insta != '' %}Voir le {{ insta }} Instagram{% else %}Lire la vidéo{% endif %} {{ include.titre | escape }}"><span class="lecteur-rond">{% if insta == "post" %}{% include icone-insta.html %}{% else %}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.8v12.4L16.2 10z" fill="currentColor"/></svg>{% endif %}</span><span>{% if insta != "" %}Voir le {{ insta }}{% else %}Lecture{% endif %}</span></button>
 </div>
 {%- endif -%}

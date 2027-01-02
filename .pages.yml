@@ -151,7 +151,7 @@ content:
             description: "Ajoute autant de vidéos que tu veux (clip, reels…), et fais-les glisser pour changer l'ordre. Un projet peut avoir des photos et des vidéos."
             fields:
               - { name: titre, label: Titre sous la vidéo, type: string, description: "Ex. : Clip officiel. Facultatif." }
-              - { name: lien, label: Lien YouTube ou Vimeo, type: string, description: "Ex. : https://vimeo.com/123456789. Le mieux pour un clip." }
+              - { name: lien, label: "Lien YouTube, Vimeo ou Instagram", type: string, description: "Ex. : https://vimeo.com/123456789. Le mieux pour un clip. Instagram : le lien d'un reel ou d'un post public." }
               - { name: fichier, label: "Ou fichier .mp4", type: file, description: "Pratique pour un reel. 90 Mo au maximum, le son est gardé.", options: { media: medias, path: assets/medias/projets, extensions: [mp4], maxsize: 90MB } }
               - name: format
                 label: Format
@@ -170,7 +170,7 @@ content:
                   values:
                     - { value: avant, label: "Avant les photos" }
                     - { value: apres, label: "Après les photos" }
-              - { name: image, label: Image avant la lecture, type: image, description: "Facultatif. Vide = une image de la vidéo (pour Vimeo : la couverture du projet).", options: { media: medias, path: assets/medias/projets, extensions: [jpg, jpeg, png, webp, gif] } }
+              - { name: image, label: Image avant la lecture, type: image, description: "Facultatif. Vide = une image de la vidéo (pour Vimeo et Instagram : la couverture du projet).", options: { media: medias, path: assets/medias/projets, extensions: [jpg, jpeg, png, webp, gif] } }
           - name: video_banniere
             label: Petit extrait en boucle (facultatif)
             type: file

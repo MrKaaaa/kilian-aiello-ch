@@ -1,9 +1,21 @@
-{%- comment -%} Entrée : include.url (YouTube ou Vimeo). Sortie : variables embed et video_vignette (YouTube seulement). {%- endcomment -%}
+{%- comment -%}
+  Entrée : include.url (YouTube, Vimeo ou Instagram). Sortie : embed, video_vignette (YouTube seulement)
+  et insta (« reel », « post », ou vide si ce n'est pas Instagram).
+{%- endcomment -%}
 {%- assign lien_video = include.url | strip -%}
 {%- assign embed = "" -%}
 {%- assign video_vignette = "" -%}
 {%- assign id = "" -%}
-{%- if lien_video contains "youtu.be/" -%}
+{%- assign insta = "" -%}
+{%- if lien_video contains "instagram.com/" -%}
+  {%- comment -%} /reel/CODE/, /reels/CODE/, /p/CODE/, avec ou sans le nom du compte devant {%- endcomment -%}
+  {%- assign chemin_insta = lien_video | split: "?" | first | replace: "/reels/", "/reel/" | replace: "/tv/", "/reel/" -%}
+  {%- if chemin_insta contains "/share/" -%}
+  {%- elsif chemin_insta contains "/reel/" -%}{%- assign insta = "reel" -%}{%- assign code_insta = chemin_insta | split: "/reel/" | last | split: "/" | first -%}
+  {%- elsif chemin_insta contains "/p/" -%}{%- assign insta = "post" -%}{%- assign code_insta = chemin_insta | split: "/p/" | last | split: "/" | first -%}
+  {%- endif -%}
+  {%- if insta != "" -%}{%- assign embed = "https://www.instagram.com/p/" | append: code_insta | append: "/embed/" -%}{%- endif -%}
+{%- elsif lien_video contains "youtu.be/" -%}
   {%- assign id = lien_video | split: "youtu.be/" | last | split: "?" | first -%}
 {%- elsif lien_video contains "youtube.com/shorts/" -%}
   {%- assign id = lien_video | split: "shorts/" | last | split: "?" | first -%}

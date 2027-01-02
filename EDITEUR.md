@@ -16,6 +16,7 @@ Glisse tes photos dans la page Projets, donne un titre, enregistre. Tu peux envo
 - **Ordre** : glisse les photos. Sur téléphone, garde le doigt appuyé un instant.
 - **Projets épinglés** : toujours en tête de liste. Dans la page Projets, glisse-les entre eux pour choisir leur ordre.
 - **Couverture** : l'icône image sur une photo, ou « Autre image ».
+- **Instagram** : colle le lien d'un reel ou d'un post **public** dans « Vidéos et Instagram ». Il s'ouvre sur la page du projet quand le visiteur clique.
 - **Vidéos** : un lien YouTube ou Vimeo, ou un fichier .mp4 de 25 Mo au plus (au-delà, Cloudflare refuse de l'afficher).
 - **Enregistrer trop tôt** n'est plus un problème : l'éditeur attend la fin des envois.
 
