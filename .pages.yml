@@ -360,25 +360,6 @@ content:
         label: Lien sous le texte de fin (mène à la page Services)
         type: string
 
-  - name: apropos
-    label: "🙋 À propos"
-    type: file
-    path: _data/apropos.yml
-    fields:
-      - { name: titre, label: Grand titre, type: string, description: "*Étoiles* autour des mots = italique." }
-      - { name: photo, label: Ton portrait, type: image, description: Verticale de préférence., options: { media: medias, path: assets/medias/a-propos, extensions: [jpg, jpeg, png, webp, gif] } }
-      - { name: chapeau, label: Phrase d'accroche, type: text, description: "*Étoiles* = italique." }
-      - { name: texte, label: Ton histoire, type: rich-text }
-      - name: reperes
-        label: Repères
-        type: object
-        list: true
-        description: "Ex. : « Basé à » → « Lausanne »."
-        fields:
-          - { name: titre, label: Titre, type: string }
-          - { name: texte, label: Texte, type: string }
-      - { name: bouton, label: Lien en bas de page, type: string }
-
   - name: services
     label: "🛠 Services"
     type: file
@@ -409,21 +390,42 @@ content:
           - { name: texte, label: Texte, type: text, description: "*Étoiles* = italique." }
       - { name: bouton, label: Lien en bas de page, type: string }
 
-  - name: contact
-    label: "✉️ Contact"
-    type: file
-    path: _data/contact.yml
-    fields:
-      - { name: titre, label: Grand titre, type: string, description: "*Étoiles* autour des mots = italique." }
-      - { name: chapeau, label: Phrase d'introduction, type: text, description: "*Étoiles* = italique." }
-      - { name: email, label: Email, type: string, required: true, description: Affiché en grand ici et en bas de toutes les pages. }
-      - { name: formulaire_titre, label: Titre au-dessus du formulaire, type: string, description: "*Étoiles* = italique." }
-      - { name: telephone, label: Téléphone, type: string, description: Vide = pas affiché. }
-      - { name: instagram, label: Instagram (sans @), type: string }
-      - { name: instagram_titre, label: Phrase au-dessus de ton Instagram, type: string, description: "*Étoiles* = italique." }
-      - { name: instagram_flux, label: Lien Behold (tes derniers posts), type: string, description: "Facultatif. Lien https://feeds.behold.so/... créé sur behold.so. Vide = les couvertures de tes projets." }
-      - { name: vimeo, label: Lien Vimeo, type: string, description: Vide = pas affiché. }
-      - { name: youtube, label: Lien YouTube, type: string, description: Vide = pas affiché. }
+  - name: groupe_contact
+    label: "✉️ Contact et à propos"
+    type: group
+    items:
+      - name: contact
+        label: "Contact"
+        type: file
+        path: _data/contact.yml
+        fields:
+          - { name: titre, label: Grand titre, type: string, description: "*Étoiles* autour des mots = italique." }
+          - { name: chapeau, label: Phrase d'introduction, type: text, description: "*Étoiles* = italique." }
+          - { name: email, label: Email, type: string, required: true, description: Affiché en grand ici et en bas de toutes les pages. }
+          - { name: formulaire_titre, label: Titre au-dessus du formulaire, type: string, description: "*Étoiles* = italique." }
+          - { name: telephone, label: Téléphone, type: string, description: Vide = pas affiché. }
+          - { name: instagram, label: Instagram (sans @), type: string }
+          - { name: instagram_titre, label: Phrase au-dessus de ton Instagram, type: string, description: "*Étoiles* = italique." }
+          - { name: instagram_flux, label: Lien Behold (tes derniers posts), type: string, description: "Facultatif. Lien https://feeds.behold.so/... créé sur behold.so. Vide = les couvertures de tes projets." }
+          - { name: vimeo, label: Lien Vimeo, type: string, description: Vide = pas affiché. }
+          - { name: youtube, label: Lien YouTube, type: string, description: Vide = pas affiché. }
+      - name: apropos
+        label: "À propos de toi"
+        type: file
+        path: _data/apropos.yml
+        fields:
+          - { name: titre, label: Grand titre, type: string, description: "*Étoiles* autour des mots = italique." }
+          - { name: photo, label: Ton portrait, type: image, description: Verticale de préférence., options: { media: medias, path: assets/medias/a-propos, extensions: [jpg, jpeg, png, webp, gif] } }
+          - { name: chapeau, label: Phrase d'accroche, type: text, description: "*Étoiles* = italique." }
+          - { name: texte, label: Ton histoire, type: rich-text }
+          - name: reperes
+            label: Repères
+            type: object
+            list: true
+            description: "Ex. : « Langues » → « Français, anglais ». Vide = pas affiché."
+            fields:
+              - { name: titre, label: Titre, type: string }
+              - { name: texte, label: Texte, type: string }
 
   - name: textes
     label: "🧩 Petits textes"

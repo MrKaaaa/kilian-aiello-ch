@@ -9,8 +9,8 @@
 4. Clique **Save**. Tes changements sont enregistrés, mais le site ne bouge pas encore : tu peux en faire autant que tu veux.
 5. Quand tout est prêt, clique **Publier les modifications** dans le menu du CMS. Tout part en ligne en une fois, en quelques minutes.
 
-Le CMS ne contient que ce que tu risques de modifier : Projets, Catégories, Accueil, À propos,
-Services, Contact, Petits textes et Mise en ligne. Les réglages fixes (Google, clé du formulaire,
+Le CMS ne contient que ce que tu risques de modifier : Projets, Catégories, Accueil, Services,
+Contact et à propos, Petits textes et Mise en ligne. Les réglages fixes (Google, clé du formulaire,
 petits textes d'interface) sont dans `_data/fixe.yml`.
 
 **Catégories** : dans un projet, choisis une ou plusieurs catégories (Mariage, Musique…).

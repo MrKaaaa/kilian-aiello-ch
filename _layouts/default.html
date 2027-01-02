@@ -61,7 +61,6 @@
       <a href="{{ '/' | relative_url }}#travaux"{% if page.collection == "projets" or page.collection == "rubriques" %} class="actif"{% endif %}>{{ site.data.fixe.menu_travaux | default: "Travaux" }}</a>
       <a class="lien-boutique{% if page.boutique %} actif{% endif %}" href="/boutique">Boutique</a>
       <a href="{{ '/services/' | relative_url }}"{% if page.url == "/services/" %} class="actif"{% endif %}>Services</a>
-      <a href="{{ '/a-propos/' | relative_url }}"{% if page.url == "/a-propos/" %} class="actif"{% endif %}>{{ site.data.fixe.menu_apropos | default: "À propos" }}</a>
       <a href="{{ '/contact/' | relative_url }}"{% if page.url == "/contact/" %} class="actif"{% endif %}>Contact</a>
     </nav>
     <div class="entete-tel">
@@ -73,7 +72,6 @@
     <a href="{{ '/' | relative_url }}#travaux">{{ site.data.fixe.menu_travaux | default: "Travaux" }}</a>
     <a class="lien-boutique" href="/boutique">Boutique</a>
     <a href="{{ '/services/' | relative_url }}">Services</a>
-    <a href="{{ '/a-propos/' | relative_url }}">{{ site.data.fixe.menu_apropos | default: "À propos" }}</a>
     <a href="{{ '/contact/' | relative_url }}">Contact</a>
   </div>
 

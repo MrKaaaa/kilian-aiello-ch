@@ -1,26 +1,18 @@
 ---
-layout: default
-title: À propos
+layout: null
 permalink: /a-propos/
-classe_body: page-apropos
-description: "Kilian Aiello, photographe et vidéaste basé à Lausanne. Des images de gens, de musique et de fêtes, au flash et en couleur."
+sitemap: false
 ---
-{% assign tx = site.data.apropos %}
-<section class="page apropos">
-  <div class="apropos-haut">
-    <div>
-      <h1 class="titre-page">{% include texte.html t=tx.titre %}</h1>
-      <p class="chapeau">{% include texte.html t=tx.chapeau %}</p>
-    </div>
-    {% if tx.photo and tx.photo != "" %}<figure class="apropos-photo">{% include img-leger.html src=tx.photo sizes="(max-width: 700px) 80vw, 30vw" %}<img src="{{ tx.photo | relative_url }}"{{ srcset_attr }} alt="Portrait de {{ site.title }}"></figure>{% endif %}
-  </div>
-  <div class="apropos-corps">
-    <div class="apropos-texte">{{ tx.texte }}</div>
-    {% if tx.reperes and tx.reperes.size > 0 %}
-    <dl class="reperes">
-      {% for r in tx.reperes %}{% if r.titre and r.titre != "" %}<div><dt>{{ r.titre }}</dt><dd>{{ r.texte }}</dd></div>{% endif %}{% endfor %}
-    </dl>
-    {% endif %}
-  </div>
-  <a class="grand-lien" href="{{ '/contact/' | relative_url }}">{{ tx.bouton | default: "Travailler ensemble →" }}</a>
-</section>
+<!DOCTYPE html>
+<!-- La page À propos est maintenant dans Contact : l'ancienne adresse y renvoie. -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>À propos · {{ site.title }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="{{ site.url }}/contact/">
+  <meta http-equiv="refresh" content="0; url={{ '/contact/' | relative_url }}#a-propos">
+</head>
+<body><a href="{{ '/contact/' | relative_url }}#a-propos">À propos et contact</a></body>
+</html>

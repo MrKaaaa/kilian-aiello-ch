@@ -351,7 +351,7 @@ html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
   background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 100% 2px; }
 @media (hover: hover) { .contact-mail:hover { animation: souligne-epais .9s var(--doux); } }
 @keyframes souligne-epais { 0% { background-size: 100% 2px; background-position: 100% 100%; } 45% { background-size: 0 2px; background-position: 100% 100%; } 46% { background-position: 0 100%; } 100% { background-size: 100% 2px; background-position: 0 100%; } }
-.insta-bloc { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 8px 32px; align-items: end; margin: 60px 0 40px; padding: 20px 0 0; border-top: 1.5px solid var(--encre); max-width: 900px; }
+.insta-bloc { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 8px 32px; align-items: end; margin: 60px 0 40px; padding: 20px 0 0; border-top: 1.5px solid var(--encre); }
 .insta-haut { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 16px; }
 .insta-pseudo { grid-row: 2; font-weight: 750; font-size: clamp(22px, 2.4vw, 34px); line-height: 1; letter-spacing: -.03em; }
 .insta-fleche { display: inline-block; transition: transform .5s var(--doux); }
@@ -365,10 +365,10 @@ html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
 }
 .formulaire { max-width: 640px; margin-bottom: 50px; }
 .formulaire-titre { font-weight: 650; font-size: 17px; margin-bottom: 18px; }
-.champs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+.champs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
 .champ { display: flex; flex-direction: column; gap: 4px; font-weight: 650; font-size: var(--petit); }
 .champ-large { grid-column: 1 / -1; }
-.champ input, .champ textarea { font: inherit; font-size: 17px; font-weight: 500; border: 0; border-bottom: 1.5px solid var(--encre); padding: 8px 0; background: none; color: inherit; border-radius: 0; resize: vertical; }
+.champ input, .champ textarea { width: 100%; font: inherit; font-size: 17px; font-weight: 500; border: 0; border-bottom: 1.5px solid var(--encre); padding: 8px 0; background: none; color: inherit; border-radius: 0; resize: vertical; }
 .champ input:focus, .champ textarea:focus { outline: none; border-bottom-width: 2.5px; }
 .pot-de-miel { position: absolute; left: -9999px; }
 .formulaire-etat { margin-top: 12px; font-weight: 650; font-size: var(--petit); }
@@ -386,17 +386,19 @@ html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
 .perdu { display: flex; flex-direction: column; align-items: flex-start; gap: 30px; }
 .perdu .chapeau { margin-top: 0; }
 
-/* À propos */
-.apropos-haut { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 30px 6vw; align-items: end; }
-.apropos-photo { position: relative; justify-self: end; width: min(100%, 420px); }
+/* Page Contact : le formulaire à gauche, « À propos » à droite */
+.contact-corps { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 50px 7vw; align-items: start; }
+.contact-corps .formulaire { max-width: none; margin-bottom: 0; }
+.contact-ecrire .contact-liste:has(div) { margin-top: 26px; }
+.apropos { display: flow-root; scroll-margin-top: 100px; }
+.apropos-photo { position: relative; float: right; width: 38%; margin: 0 0 16px 22px; }
 .apropos-photo::after { content: ""; position: absolute; inset: 0; }
 .apropos-photo img { width: 100%; height: auto; }
-.apropos-corps { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 30px 6vw; margin: 70px 0 70px; }
-.apropos-texte { font-size: 19px; line-height: 1.45; max-width: 52ch; }
-.apropos-texte p + p { margin-top: .8em; }
-.reperes { display: grid; gap: 14px; align-content: start; border-top: 1.5px solid var(--encre); padding-top: 16px; }
-.reperes dt { font-weight: 650; font-size: var(--petit); color: var(--gris); }
-.reperes dd { font-weight: 650; font-size: 18px; }
+.apropos-titre { font-weight: 750; font-size: clamp(28px, 3vw, 48px); line-height: .95; letter-spacing: -.04em; text-transform: uppercase; }
+.apropos-chapeau { font-weight: 650; font-size: 19px; line-height: 1.35; margin: 14px 0; }
+.apropos-texte { font-size: 17px; line-height: 1.45; }
+.apropos-texte p + p { margin-top: .7em; }
+.apropos .contact-liste { margin-top: 16px; }
 
 /* ---------- Pied de page ---------- */
 .pied { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 24px var(--marge) 90px; font-weight: 650; font-size: var(--petit); }
@@ -550,8 +552,7 @@ html.tri::view-transition-group(*) { animation-duration: .5s; animation-timing-f
   .intro { padding: 50px var(--marge) 0; }
   .intro p { font-size: 24px; }
   .titre-travaux { font-size: 17vw; }
-  .apropos-haut, .apropos-corps { grid-template-columns: 1fr; }
-  .apropos-photo { justify-self: start; width: 80%; }
+  .contact-corps { grid-template-columns: 1fr; }
   .colophon-projet { grid-template-columns: 1fr; padding: 54px var(--marge) 20px; gap: 24px; }
   .projet-texte { font-size: 19px; }
   .pages { gap: 3vh; padding: 1vh var(--marge) 3vh; }
