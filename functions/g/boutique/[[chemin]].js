@@ -5,7 +5,7 @@
 import { estAdmin, preparerBase as preparerGaleries } from '../[[chemin]].js';
 import {
   VERSION_BOUTIQUE, LIMITE_STOCKAGE, REGLAGES_DEPART, Erreur, json, corps, reponseErreur, aleatoire, maintenant, numero, preparerBase, lireReglages, ecrireReglage,
-  venteEnCours, boutiqueOuverte, lireProduits, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes,
+  venteEnCours, boutiqueOuverte, lireProduits, calculerPort, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes,
 } from '../../_boutique/commun.js';
 
 const TYPES = ['zine', 'tirage', 'numerique', 'autre'];
@@ -131,7 +131,30 @@ async function api(request, env, [a, b, c], url) {
     await ecrireReglage(env, 'stripe_cle', cle).run();
     return json({ ok: true, mode: modeDe(cle), alerte });
   }
+  // Ce que paiera le client pour 1, 2, 5 ou 10 exemplaires, avec le même calcul que le panier
+  if (a === 'apercu-port' && m === 'POST') {
+    const d = await corps(request), r = await lireReglages(env);
+    const port = validerPort(d.port), envoi = ENVOIS.includes(d.envoi) ? d.envoi : 'enveloppe', poids = entier(d.poids || 200, 1, 30000, 'Poids');
+    const max = entier(d.max || 0, 0, 99, 'Maximum par commande');
+    const quantites = [...new Set([1, 2, 5, 10].map((q) => Math.min(q, max || 99)))];
+    return json({ quantites, zones: r.zones.filter((z) => z.active && z.pays.length).map((z) => ({ nom: z.nom, prix: quantites.map((qte) => {
+      try { return calculerPort(r, z.pays[0], [{ type: 'zine', envoi, port, poids, qte }]).prix; } catch (e) { if (!e.status) throw e; return null; }
+    }) })) });
+  }
   throw new Erreur(404, 'Introuvable');
+}
+
+// Comment le prix de livraison d'un produit est calculé : au poids (grilles de l'onglet Livraison) ou prix fixe propre au produit
+const ENVOIS = ['enveloppe', 'colis', 'fixe'];
+function validerPort(v) {
+  const out = {};
+  for (const [zone, t] of Object.entries(v && typeof v === 'object' ? v : {}).slice(0, 12)) {
+    if (!/^[a-z0-9]{1,12}$/.test(zone) || t?.premier === null || t?.premier === undefined) continue; // vide = pas livré dans cette zone
+    const premier = entier(t.premier, 0, 100000, 'Prix de livraison');
+    if (t.suivant === 'x') throw new Erreur(400, 'Livraison : indique aussi le prix de chaque exemplaire en plus (0 = gratuit).');
+    out[zone] = { premier, suivant: entier(t.suivant ?? 'x', 0, 100000, 'Prix par exemplaire en plus') };
+  }
+  return out;
 }
 
 function validerReglage(nom, v) {
@@ -155,7 +178,7 @@ function validerReglage(nom, v) {
       const nomZ = texte(z.nom, 60) || 'Zone';
       const pays = [...new Set((z.pays || []).map(String))].filter((p) => /^[A-Z]{2}$/.test(p));
       for (const p of pays) { if (vus.has(p)) throw new Erreur(400, `${nomPays(p)} est dans deux zones. Retire-le d’une des deux.`); vus.add(p); }
-      return { nom: nomZ, active: !!z.active, pays, enveloppe: grille(z.enveloppe, nomZ, 'enveloppe'), colis: grille(z.colis, nomZ, 'colis'), delai: texte(z.delai, 80) };
+      return { id: /^[a-z0-9]{1,12}$/.test(z.id || '') ? z.id : aleatoire(8), nom: nomZ, active: !!z.active, pays, enveloppe: grille(z.enveloppe, nomZ, 'enveloppe'), colis: grille(z.colis, nomZ, 'colis'), delai: texte(z.delai, 80) };
     });
   }
   throw new Erreur(400, 'Réglage inconnu');
@@ -216,8 +239,11 @@ async function produits(request, env, m, id, sous) {
     const avant = (await env.DB.prepare('SELECT id FROM boutique_variantes WHERE produit = ?').bind(p.id).all()).results.map((v) => v.id);
     const images = (Array.isArray(d.images) ? d.images : []).slice(0, 20).filter((i) => /^[a-z0-9]{12}$/.test(i.id)).map((i) => ({ id: i.id, l: entier(i.l, 1, 20000, 'Image'), h: entier(i.h, 1, 20000, 'Image') }));
     const details = (Array.isArray(d.details) ? d.details : []).slice(0, 15).map((x) => ({ nom: texte(x.nom, 60), valeur: texte(x.valeur, 200) })).filter((x) => x.nom && x.valeur);
-    const ordres = [env.DB.prepare('UPDATE boutique_produits SET titre = ?, slug = ?, type = ?, texte = ?, details = ?, images = ?, envoi = ?, visible = ? WHERE id = ?')
-      .bind(titre, slug, d.type, texte(d.texte, 5000), JSON.stringify(details), JSON.stringify(images), d.envoi === 'colis' ? 'colis' : 'enveloppe', d.visible ? 1 : 0, p.id)];
+    const envoi = ENVOIS.includes(d.envoi) ? d.envoi : 'enveloppe', port = d.port === undefined ? JSON.parse(p.port || '{}') : validerPort(d.port);
+    if (d.type !== 'numerique' && envoi === 'fixe' && !Object.keys(port).length) throw new Erreur(400, 'Livraison : indique un prix pour au moins une zone.');
+    const maxi = d.max_commande === undefined ? p.max_commande : entier(d.max_commande || 0, 0, 99, 'Maximum par commande');
+    const ordres = [env.DB.prepare('UPDATE boutique_produits SET titre = ?, slug = ?, type = ?, texte = ?, details = ?, images = ?, envoi = ?, visible = ?, port = ?, max_commande = ? WHERE id = ?')
+      .bind(titre, slug, d.type, texte(d.texte, 5000), JSON.stringify(details), JSON.stringify(images), envoi, d.visible ? 1 : 0, JSON.stringify(port), maxi, p.id)];
     const gardees = [];
     d.variantes.forEach((v, i) => {
       const nom = texte(v.nom, 60), pv = entier(v.prix, 100, 1000000, 'Prix (1 CHF au minimum)'), poids = d.type === 'numerique' ? 0 : entier(v.poids, 1, 30000, 'Poids');

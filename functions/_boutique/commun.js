@@ -7,7 +7,7 @@
 //  Guide : BOUTIQUE.md
 // ─────────────────────────────────────────────────────────────
 
-export const VERSION_BOUTIQUE = '5';
+export const VERSION_BOUTIQUE = '6';
 const STRIPE_VERSION = '2026-12-16.endive';
 const DUREE_PAIEMENT = 31 * 60; // Stripe demande au moins 30 minutes ; le stock est réservé pendant ce temps
 const ATTENTE_MAX = DUREE_PAIEMENT + 60;
@@ -100,13 +100,19 @@ export const REGLAGES_DEPART = {
 let basePrete = false;
 export async function preparerBase(env, origine) {
   if (basePrete) return;
-  const existe = await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'boutique_images'").first();
+  const existe = await env.DB.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'boutique_produits'").first();
+  // Colonnes ajoutées après coup : prix de livraison propre au produit, maximum par commande
+  if (existe && !existe.sql.includes('max_commande')) {
+    try { await env.DB.batch(["ALTER TABLE boutique_produits ADD COLUMN port TEXT DEFAULT '{}'", 'ALTER TABLE boutique_produits ADD COLUMN max_commande INTEGER DEFAULT 0'].map((sql) => env.DB.prepare(sql))); }
+    catch (e) { if (!/duplicate column/i.test(String(e.message))) throw e; } // une autre visite vient de le faire
+  }
   if (!existe) await env.DB.batch([
     `CREATE TABLE IF NOT EXISTS boutique_reglages (nom TEXT PRIMARY KEY, valeur TEXT NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS boutique_produits (
       id TEXT PRIMARY KEY, slug TEXT UNIQUE NOT NULL, titre TEXT NOT NULL, type TEXT NOT NULL,
       texte TEXT DEFAULT '', details TEXT DEFAULT '[]', images TEXT DEFAULT '[]', envoi TEXT DEFAULT 'enveloppe',
-      visible INTEGER DEFAULT 1, ordre INTEGER DEFAULT 0, fichier_nom TEXT DEFAULT '', fichier_taille INTEGER DEFAULT 0, cree_le TEXT)`,
+      visible INTEGER DEFAULT 1, ordre INTEGER DEFAULT 0, fichier_nom TEXT DEFAULT '', fichier_taille INTEGER DEFAULT 0, cree_le TEXT,
+      port TEXT DEFAULT '{}', max_commande INTEGER DEFAULT 0)`,
     // stock vide (NULL) = pas de limite. CHECK : la base elle-même refuse de vendre un exemplaire de trop.
     `CREATE TABLE IF NOT EXISTS boutique_variantes (
       id TEXT PRIMARY KEY, produit TEXT NOT NULL, nom TEXT DEFAULT '', prix INTEGER NOT NULL, poids INTEGER DEFAULT 0,
@@ -211,6 +217,7 @@ export async function lireReglages(env) {
   const r = structuredClone(REGLAGES_DEPART);
   const { results } = await env.DB.prepare('SELECT nom, valeur FROM boutique_reglages').all();
   for (const l of results) if (l.nom in r) r[l.nom] = l.nom === 'vente' ? { ...r.vente, ...JSON.parse(l.valeur) } : JSON.parse(l.valeur);
+  r.zones.forEach((z, i) => { z.id ||= 'z' + i; }); // repère stable : les prix fixes des produits y sont attachés
   return r;
 }
 export const ecrireReglage = (env, nom, valeur) =>
@@ -228,7 +235,7 @@ export async function lireProduits(env, { tous = false } = {}) {
     env.DB.prepare(`SELECT * FROM boutique_produits ${tous ? '' : 'WHERE visible = 1'} ORDER BY ordre, cree_le`),
     env.DB.prepare('SELECT * FROM boutique_variantes ORDER BY ordre'),
   ]);
-  return p.results.map((x) => ({ ...x, details: JSON.parse(x.details), images: JSON.parse(x.images), variantes: v.results.filter((y) => y.produit === x.id) }))
+  return p.results.map((x) => ({ ...x, details: JSON.parse(x.details), images: JSON.parse(x.images), port: JSON.parse(x.port || '{}'), variantes: v.results.filter((y) => y.produit === x.id) }))
     // Un produit sans prix, ou un fichier à télécharger sans fichier, n'est jamais en vente
     .filter((x) => tous || (x.variantes.length && (x.type !== 'numerique' || x.fichier_nom)));
 }
@@ -243,19 +250,33 @@ export function paysLivres(r) {
   const tous = r.zones.filter((z) => z.active).flatMap((z) => z.pays).map((code) => ({ code, nom: nomPays(code) }));
   return tous.sort((a, b) => (b.code === 'CH') - (a.code === 'CH') || a.nom.localeCompare(b.nom, 'fr'));
 }
-export const maxParCommande = (p, v) => (p.type === 'numerique' ? 1 : Math.min(20, v.stock ?? 20));
+// Maximum par commande : réglé par produit, tous formats confondus (20 si rien n'est réglé)
+export const maxDuProduit = (p) => (p.type === 'numerique' ? 1 : p.max_commande || 20);
+export const maxParCommande = (p, v) => Math.min(maxDuProduit(p), v.stock ?? 99);
 
-// lignes : [{ type, envoi, poids, qte }] → { prix, zone } ; tout part ensemble, au tarif du colis dès qu'un article en a besoin
+// lignes : [{ type, envoi, poids, qte, port }] → { prix, zone }
+// Au poids (enveloppe, colis) : tout part ensemble, au tarif du colis dès qu'un article en a besoin.
+// Prix fixe du produit : le « premier exemplaire » le plus cher est compté une fois, les autres exemplaires au prix « en plus ». Les deux s'ajoutent.
 export function calculerPort(r, pays, lignes) {
   const physiques = lignes.filter((l) => l.type !== 'numerique');
   if (!physiques.length) return { prix: 0, zone: null };
   const zone = r.zones.find((z) => z.active && z.pays.includes(pays));
   if (!zone) throw new Erreur(422, 'Je ne livre pas encore dans ce pays. Écrivez-moi, on trouvera peut-être une solution.');
-  const poids = physiques.reduce((s, l) => s + l.poids * l.qte, 0);
+  const fixes = physiques.filter((l) => l.envoi === 'fixe'), auPoids = physiques.filter((l) => l.envoi !== 'fixe');
+  let fixe = 0;
+  if (fixes.length) {
+    const tarifs = fixes.map((l) => ({ ...l.port?.[zone.id], qte: l.qte, titre: l.titre }));
+    const sans = tarifs.find((x) => x.premier === undefined);
+    if (sans) throw new Erreur(422, `Je ne livre pas ${sans.titre ? `« ${sans.titre} »` : 'cet article'} dans ce pays. Écrivez-moi, on trouvera peut-être une solution.`);
+    const cher = tarifs.reduce((a, b) => (b.premier > a.premier ? b : a));
+    fixe = cher.premier - cher.suivant + tarifs.reduce((s, x) => s + x.suivant * x.qte, 0);
+  }
+  if (!auPoids.length) return { prix: fixe, zone };
+  const poids = auPoids.reduce((s, l) => s + l.poids * l.qte, 0);
   const palier = (grille) => [...grille].sort((a, b) => a.jusqua - b.jusqua).find((x) => poids <= x.jusqua);
-  const p = (physiques.every((l) => l.envoi === 'enveloppe') && palier(zone.enveloppe)) || palier(zone.colis);
+  const p = (auPoids.every((l) => l.envoi === 'enveloppe') && palier(zone.enveloppe)) || palier(zone.colis);
   if (!p) throw new Erreur(422, 'Cette commande est trop lourde pour un envoi normal. Écrivez-moi et je vous fais un prix.');
-  return { prix: p.prix, zone };
+  return { prix: p.prix + fixe, zone };
 }
 
 // ─── Adresse de livraison, saisie dans le panier ───
@@ -286,10 +307,10 @@ export async function chiffrer(env, demande, r) {
   const voulus = new Map();
   for (const a of Array.isArray(demande.articles) ? demande.articles.slice(0, 30) : []) {
     const q = Math.floor(Number(a.qte));
-    if (q > 0) voulus.set(String(a.variante), Math.min(20, (voulus.get(String(a.variante)) || 0) + q));
+    if (q > 0) voulus.set(String(a.variante), Math.min(99, (voulus.get(String(a.variante)) || 0) + q));
   }
   const produits = await lireProduits(env);
-  const lignes = [], messages = [];
+  const lignes = [], messages = [], pris = new Map(); // pris : exemplaires déjà comptés, par produit
   for (const [id, demandee] of voulus) {
     const p = produits.find((x) => x.variantes.some((v) => v.id === id));
     const v = p && p.variantes.find((x) => x.id === id);
@@ -297,8 +318,14 @@ export async function chiffrer(env, demande, r) {
     if (v.stock === 0) { messages.push(`« ${p.titre} » vient d’être épuisé.`); continue; }
     let qte = p.type === 'numerique' ? 1 : demandee;
     if (v.stock !== null && qte > v.stock) { qte = v.stock; messages.push(`Il ne reste que ${v.stock} exemplaire${v.stock > 1 ? 's' : ''} de « ${p.titre} ».`); }
-    lignes.push({ variante: v.id, produit: p.id, slug: p.slug, titre: p.titre, nom: v.nom, type: p.type, envoi: p.envoi, poids: v.poids, prix: v.prix, qte, max: maxParCommande(p, v), image: p.images[0] || null });
+    const deja = pris.get(p.id) || 0, limite = maxDuProduit(p);
+    if (p.type !== 'numerique' && deja + qte > limite) { qte = limite - deja; messages.push(`« ${p.titre} » : ${limite} exemplaire${limite > 1 ? 's' : ''} au maximum par commande.`); }
+    if (qte < 1) continue;
+    pris.set(p.id, deja + qte);
+    lignes.push({ variante: v.id, produit: p.id, slug: p.slug, titre: p.titre, nom: v.nom, type: p.type, envoi: p.envoi, port: p.port, poids: v.poids, prix: v.prix, qte, max: maxParCommande(p, v), image: p.images[0] || null });
   }
+  // Le « + » du panier s'arrête au maximum du produit, tous formats confondus
+  for (const l of lignes) l.max = Math.min(l.max, l.qte + maxDuProduit(produits.find((x) => x.id === l.produit)) - pris.get(l.produit));
   const sousTotal = lignes.reduce((s, l) => s + l.prix * l.qte, 0);
   const physique = lignes.some((l) => l.type !== 'numerique');
   const pays = String(demande.pays || '').toUpperCase().slice(0, 2);

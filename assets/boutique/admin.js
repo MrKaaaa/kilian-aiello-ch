@@ -213,7 +213,7 @@
         <label class="g-champ"><span>Prix</span>${suffixe('data-k="prix"', v.prix / 100, 'CHF')}</label>
         <label class="g-champ" data-stock><span>En stock (vide = sans limite)</span><input class="g-input" inputmode="numeric" data-k="stock" value="${v.stock ?? ''}"></label>
         <label class="g-champ" data-stock><span>Édition limitée à</span><input class="g-input" inputmode="numeric" data-k="edition" value="${v.edition || ''}" placeholder="non"></label>
-        <label class="g-champ" data-physique><span>Poids emballé</span>${suffixe('data-k="poids"', v.poids || 200, 'g')}</label>
+        <label class="g-champ" data-au-poids><span>Poids emballé</span>${suffixe('data-k="poids"', v.poids || 200, 'g')}</label>
         <button class="g-btn petit" type="button" data-a="moins-variante" data-multi>Retirer ce format</button></div>`;
     const detail = (d) => `<div class="o-detail"><input class="g-input" data-k="nom" value="${esc(d.nom)}" placeholder="Papier"><input class="g-input" data-k="valeur" value="${esc(d.valeur)}" placeholder="Mat, 230 g"><button type="button" data-a="moins-detail" aria-label="Retirer">×</button></div>`;
     cadre('produits', `<form style="display:grid;gap:14px">
@@ -225,8 +225,13 @@
       <section class="a-carte"><h2>Photos</h2><div class="o-photos" id="photos"></div>
         <label class="a-depot"><b>Ajouter des photos</b><small>Glisse-les ici ou clique. La première est la couverture.</small><input type="file" accept="image/*" multiple hidden data-photos></label></section>
       <section class="a-carte"><h2>Prix et stock</h2><div id="variantes" style="display:grid;gap:10px">${p.variantes.map(variante).join('')}</div>
-        <div><button class="g-btn petit" type="button" data-a="plus-variante">+ Ajouter un format</button></div></section>
-      <section class="a-carte" data-physique><h2>Envoi</h2><label class="g-champ"><span>Comment ça part</span>${choix('envoi', p.envoi, { enveloppe: 'À plat, dans une enveloppe (2 cm d’épaisseur au maximum)', colis: 'En colis ou dans un tube' })}<small>Les prix se règlent dans Livraison.</small></label></section>
+        <div><button class="g-btn petit" type="button" data-a="plus-variante">+ Ajouter un format</button></div>
+        <label class="g-champ" data-physique><span>Maximum par commande (vide = 20)</span><input class="g-input" inputmode="numeric" name="max_commande" value="${p.max_commande || ''}" placeholder="20" style="max-width:160px"><small>Tous formats confondus. Pour limiter le total vendu, utilise le stock.</small></label></section>
+      <section class="a-carte" data-physique><h2>Livraison</h2><label class="g-champ"><span>Prix de la livraison</span>${choix('envoi', p.envoi, { enveloppe: 'Au poids, à plat dans une enveloppe (2 cm d’épaisseur au maximum)', colis: 'Au poids, en colis ou dans un tube', fixe: 'Prix fixe, propre à ce produit' })}<small data-au-poids>Selon le poids emballé et les prix de l’onglet Livraison. Plusieurs exemplaires pèsent plus lourd, donc le prix monte par paliers.</small></label>
+        <div class="o-fixes" data-fixe><div class="o-fixe"><span></span><small>Premier exemplaire</small><small>Chaque exemplaire en plus</small></div>
+          ${D.reglages.zones.filter((z) => z.active).map((z) => `<div class="o-fixe" data-zone-port="${esc(z.id)}"><b>${esc(z.nom)}</b>${suffixe(`data-k="premier" aria-label="${esc(z.nom)}, premier exemplaire"`, p.port[z.id] ? p.port[z.id].premier / 100 : '', 'CHF')}${suffixe(`data-k="suivant" aria-label="${esc(z.nom)}, chaque exemplaire en plus"`, p.port[z.id] ? p.port[z.id].suivant / 100 : '', 'CHF')}</div>`).join('')}
+          <small class="o-aide">Vide = pas livré dans cette zone. 0 = livraison offerte. Si le client prend plusieurs produits à prix fixe, le premier exemplaire le plus cher est compté une seule fois.</small></div>
+        <div class="o-apercu" data-apercu aria-live="polite"></div></section>
       <section class="a-carte" data-numerique><h2>Fichier à télécharger</h2><p id="fichier">${p.fichier_nom ? `<b>${esc(p.fichier_nom)}</b>, ${Math.max(1, Math.round(p.fichier_taille / 1000))} ko` : 'Aucun fichier. Le produit ne peut pas être vendu.'}</p>
         <label class="a-depot"><b>${p.fichier_nom ? 'Remplacer le fichier' : 'Choisir le fichier'}</b><small>95 Mo au maximum. Plusieurs fichiers ? Mets-les dans un .zip.</small><input type="file" hidden data-fichier></label>
         ${D.stripe.mode === 'reel' ? '' : '<p class="a-avertissement">En mode test, tout le monde peut « acheter » sans payer. Mets le vrai fichier une fois les vrais paiements activés.</p>'}</section>
@@ -240,7 +245,36 @@
       $$('[data-physique]').forEach((x) => { x.hidden = num; x.style.display = num ? 'none' : ''; });
       $$('[data-numerique]').forEach((x) => { x.style.display = num ? '' : 'none'; });
       $$('[data-multi]').forEach((x) => { x.style.display = plusieurs ? '' : 'none'; });
+      const fixe = f.envoi.value === 'fixe';
+      $$('[data-fixe]').forEach((x) => { x.style.display = fixe ? '' : 'none'; });
+      $$('[data-au-poids]').forEach((x) => { x.style.display = fixe || num ? 'none' : ''; });
+      apercu();
     };
+    const montant = (x) => { const n = enCentimes(x); return x === '' || Number.isNaN(n) ? 'x' : n; }; // refusé par le serveur, avec un message
+    const lirePort = () => {
+      const port = { ...p.port }; // les prix des zones désactivées sont gardés
+      $$('[data-zone-port]').forEach((x) => {
+        const c = (k) => $(`[data-k=${k}]`, x).value.trim();
+        if (c('premier') === '') delete port[x.dataset.zonePort]; else port[x.dataset.zonePort] = { premier: montant(c('premier')), suivant: montant(c('suivant')) };
+      });
+      return port;
+    };
+    // Tableau « ce que paiera le client », recalculé par le serveur pendant la saisie
+    let attente, tour = 0;
+    function apercu() {
+      clearTimeout(attente);
+      if (f.type.value === 'numerique') return;
+      attente = setTimeout(async () => {
+        if (!f.isConnected) return; // page quittée entre-temps
+        const n = ++tour, v = $$('.o-variante'), zone = $('[data-apercu]');
+        try {
+          const d = await api('apercu-port', 'POST', { envoi: f.envoi.value, port: lirePort(), poids: Number($('[data-k=poids]', v[0]).value), max: Number(f.max_commande.value) || 0 });
+          if (n !== tour || !zone.isConnected) return;
+          zone.innerHTML = `<b>Ce que paiera le client${v.length > 1 && f.envoi.value !== 'fixe' ? ', pour le premier format' : ''}</b><div><table><thead><tr><th>Exemplaires</th>${d.quantites.map((q) => `<th>${q}</th>`).join('')}</tr></thead><tbody>${d.zones.map((z) => `<tr><th>${esc(z.nom)}</th>${z.prix.map((x) => `<td>${x === null ? '–' : x ? prix(x) : 'offerte'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${d.zones.some((z) => z.prix.includes(null)) ? '<small>– = pas livrable : trop lourd ou pas de prix.</small>' : ''}`;
+        } catch (e) { if (n === tour && zone.isConnected) zone.textContent = e.message; }
+      }, 350);
+    }
+    $('form').addEventListener('input', (e) => { if (e.target.closest('[data-physique], .o-variante')) apercu(); });
     dessiner(); adapter();
     rangeable($('#photos'), 'figure', () => { images = $$('#photos figure').map((x) => images.find((i) => i.id === x.dataset.i)); modifie = true; });
     const ajouterPhotos = async (fichiers) => {
@@ -254,7 +288,7 @@
     depot.addEventListener('dragleave', () => depot.classList.remove('survol'));
     depot.addEventListener('drop', (e) => { e.preventDefault(); depot.classList.remove('survol'); ajouterPhotos([...e.dataTransfer.files].filter((x) => x.type.startsWith('image/'))); });
     app.onchange = async (ev) => {
-      if (ev.target.name === 'type') adapter();
+      if (['type', 'envoi'].includes(ev.target.name)) adapter();
       if (ev.target.matches('[data-photos]')) { const l = [...ev.target.files]; ev.target.value = ''; ajouterPhotos(l); }
       if (ev.target.matches('[data-fichier]') && ev.target.files[0]) {
         const x = ev.target.files[0]; ev.target.value = '';
@@ -278,7 +312,7 @@
     const ecrit = (x, k) => $(`[data-k=${k}]`, x).value.trim();
     surEnvoi(async () => {
       await api('produits/' + p.id, 'PUT', {
-        titre: f.titre.value, slug: p.slug, type: f.type.value, texte: f.texte.value, envoi: f.envoi.value, visible: f.visible.checked, images,
+        titre: f.titre.value, slug: p.slug, type: f.type.value, texte: f.texte.value, envoi: f.envoi.value, port: lirePort(), max_commande: Number(f.max_commande.value.trim() || 0), visible: f.visible.checked, images,
         details: $$('.o-detail').map((x) => ({ nom: ecrit(x, 'nom'), valeur: ecrit(x, 'valeur') })),
         variantes: $$('.o-variante').map((x) => ({ id: x.dataset.v, nom: $$('.o-variante').length > 1 ? ecrit(x, 'nom') : '', prix: enCentimes(ecrit(x, 'prix')), poids: Number(ecrit(x, 'poids')), edition: Number(ecrit(x, 'edition') || 0), stock: ecrit(x, 'stock') === '' ? null : Number(ecrit(x, 'stock')), stock_vu: x.dataset.vu === '' ? null : Number(x.dataset.vu) })),
       });
@@ -341,7 +375,7 @@
         <details class="o-details"${z.pays.length < 6 ? ' open' : ''}><summary>${z.pays.length} pays</summary><div><div class="o-pays">${z.pays.map((c) => `<button type="button" data-a="moins-pays" data-code="${c}" title="Retirer">${esc(nomPays(c))}</button>`).join('')}</div>
           <select class="g-input" data-plus-pays><option value="">Ajouter un pays…</option>${libres.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></div></details></section>`).join('');
     };
-    cadre('livraison', `<form style="display:grid;gap:14px"><section class="a-carte"><p>Le client choisit son pays dans le panier et voit le bon prix. Le poids des articles s’additionne, et tout part ensemble. Les prix de départ sont ceux de La Poste, sans l’emballage : pèse un colis test et ajuste.</p></section>
+    cadre('livraison', `<form style="display:grid;gap:14px"><section class="a-carte"><p>Ces prix servent aux produits livrés au poids : le poids des articles s’additionne, et tout part ensemble. Pour donner son propre prix de livraison à un produit, ouvre-le dans Produits. Les prix de départ sont ceux de La Poste, sans l’emballage : pèse un colis test et ajuste.</p></section>
       <div id="zones" style="display:grid;gap:14px"></div><div><button class="g-btn" type="button" data-a="plus-zone">+ Ajouter une zone</button></div>${barre()}</form>`);
     dessiner();
     const zoneDe = (el) => zones[$$('[data-zone]').indexOf(el.closest('[data-zone]'))];
