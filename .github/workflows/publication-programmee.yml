@@ -1,4 +1,8 @@
-# Reconstruit le site chaque matin, pour que les projets « programmés » dans le CMS apparaissent le bon jour.
+# Chaque matin : si un projet « programmé » doit apparaître aujourd'hui, reconstruit le site sur Cloudflare.
+# La construction part d'un commit vide sur beta (la branche mise en ligne par Cloudflare). Comme toute
+# publication, elle met aussi en ligne les enregistrements du dashboard qui attendaient : elle n'a donc lieu
+# que les jours où un projet est prévu.
+# GitHub ne lance les tâches programmées que depuis main : ce fichier doit donc exister sur main.
 name: Publication programmée
 
 on:
@@ -7,15 +11,24 @@ on:
   workflow_dispatch:
 
 permissions:
-  pages: write
+  contents: write
 
 jobs:
   reconstruire:
     runs-on: ubuntu-latest
     steps:
-      - name: Relancer la construction GitHub Pages
+      - uses: actions/checkout@v4
+        with:
+          ref: beta
+      - name: Publier s'il y a un projet prévu aujourd'hui
         run: |
-          curl -sS -X POST \
-            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/pages/builds"
+          jour=$(TZ=Europe/Zurich date +%F)
+          if ! grep -rlE "^publier_le: *['\"]?$jour" _projets; then
+            echo "Aucun projet prévu le $jour."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "Publication des projets prévus le $jour"
+          for i in 1 2 3; do git pull --rebase --empty=keep origin beta && git push origin HEAD:beta && exit 0; sleep 5; done
+          exit 1
