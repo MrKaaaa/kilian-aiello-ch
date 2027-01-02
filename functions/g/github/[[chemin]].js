@@ -38,7 +38,7 @@ export async function onRequest({ request, env }) {
       const u = await identifier(env, app, url.searchParams.get('code'), verificateur, url.origin + '/g/github/retour');
       if (u.id !== COMPTE.id) return porte('compte', retour);
       await ecrireCle(env, 'github_ok', '1'); // à partir de là, le mot de passe n'est plus accepté (sauf réglage contraire)
-      return aller(retour, cookie('ka_gh', '', 0), cookie('ka_admin', await jeton(env, sujetGithub(app), DUREE_SESSION_ADMIN), DUREE_SESSION_ADMIN));
+      return aller(retour, cookie('ka_gh', '', 0), cookie('ka_admin', await jeton(env, await sujetGithub(env, app), DUREE_SESSION_ADMIN), DUREE_SESSION_ADMIN));
     }
 
     // La suite change les clés : il faut déjà être connecté
@@ -56,7 +56,7 @@ export async function onRequest({ request, env }) {
       await effacerCles(env, ['github_jeton', 'github_ok']); // l'ancienne app ne compte plus ; le mot de passe marche tant que la nouvelle n'est pas essayée
       await ecrireCle(env, 'github', JSON.stringify({ id: a.id, slug: a.slug, client_id: a.client_id, client_secret: a.client_secret, pem: a.pem }));
       // La clé de session dépend de l'app : on garde ce navigateur connecté
-      return aller(`${WEB(env)}/apps/${encodeURIComponent(a.slug)}/installations/new`, cookie('ka_gh', '', 0), cookie('ka_admin', await jeton(env, sujetGithub(a), 3600), 3600));
+      return aller(`${WEB(env)}/apps/${encodeURIComponent(a.slug)}/installations/new`, cookie('ka_gh', '', 0), cookie('ka_admin', await jeton(env, await sujetGithub(env, a), 3600), 3600));
     }
     if (etape === 'installer' && app) return aller(`${WEB(env)}/apps/${encodeURIComponent(app.slug)}/installations/new`);
     if (etape === 'installee' && app) {
