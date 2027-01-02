@@ -1,6 +1,6 @@
 ---
 title: Sous nos yeux
-date: 2027-01-02
+date: 2025-10-31
 rubriques:
   - _rubriques/plateau.md
 categorie: photo
