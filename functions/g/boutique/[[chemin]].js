@@ -7,10 +7,11 @@ import {
   VERSION_BOUTIQUE, LIMITE_STOCKAGE, REGLAGES_DEPART, Erreur, json, corps, reponseErreur, aleatoire, maintenant, numero, preparerBase, lireReglages, ecrireReglage,
   venteEnCours, boutiqueOuverte, lireProduits, calculerPort, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes, lienSuivi, plafond, commandeParJeton,
 } from '../../_boutique/commun.js';
-import { lireEmails, envoyerConfirmations, envoyerPour, envoyerEssai } from '../../_boutique/emails.js';
+import { PAYS_UE, CONDITIONS, adresseVendeur } from '../../_boutique/juridique.js';
+import { lireEmails, envoyerConfirmations, envoyerAccuses, envoyerPour, envoyerEssai } from '../../_boutique/emails.js';
 
 const TYPES = ['zine', 'tirage', 'numerique', 'autre'];
-const RESERVES = new Set(['api', 'm', 'panier', 'commande', 'conditions', 'telecharger', 'paiement-test', 'suivi']);
+const RESERVES = new Set(['api', 'm', 'panier', 'commande', 'conditions', 'telecharger', 'paiement-test', 'suivi', 'retractation']);
 const EVENEMENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired'];
 
 export async function onRequest(ctx) {
@@ -27,7 +28,7 @@ export async function onRequest(ctx) {
     ctx.waitUntil(base.catch(() => {})); // va au bout même si le visiteur quitte la page
     await base;
     const rep = await api(request, env, chemin.slice(1), url);
-    if (chemin[1] === 'tout') ctx.waitUntil(envoyerConfirmations(env, url.origin).catch((e) => console.error('Emails', e))); // rattrape un email qui n'a pas pu partir
+    if (chemin[1] === 'tout') ctx.waitUntil(envoyerConfirmations(env, url.origin).then(() => envoyerAccuses(env)).catch((e) => console.error('Emails', e))); // rattrape un email qui n'a pas pu partir
     return rep;
   } catch (e) { return reponseErreur(e); }
 }
@@ -57,16 +58,19 @@ async function api(request, env, [a, b, c], url) {
 
   if (a === 'tout' && m === 'GET') {
     await nettoyerAttentes(env);
-    const [reglages, produits, cle, com, art, occupe, emails] = await Promise.all([
+    const [reglages, produits, cle, com, art, occupe, emails, retrait] = await Promise.all([
       lireReglages(env), lireProduits(env, { tous: true }), cleStripe(env),
       env.DB.prepare("SELECT * FROM boutique_commandes WHERE etat <> 'abandonnee' ORDER BY id DESC LIMIT 300").all(),
       env.DB.prepare("SELECT * FROM boutique_articles WHERE commande IN (SELECT jeton FROM boutique_commandes WHERE etat <> 'abandonnee' ORDER BY id DESC LIMIT 300) ORDER BY rowid").all(),
       stockage(env), lireEmails(env),
+      env.DB.prepare('SELECT * FROM boutique_retractations ORDER BY recue_le DESC LIMIT 300').all(),
     ]);
     const parCommande = Map.groupBy(art.results, (x) => x.commande);
     return json({
       reglages, produits, ouverte: boutiqueOuverte(reglages), en_vente: venteEnCours(reglages),
       stripe: { mode: modeDe(cle), apercu: cle ? cle.slice(0, 8) + '…' + cle.slice(-4) : '' }, stockage: { occupe, limite: LIMITE_STOCKAGE },
+      modele: { conditions: CONDITIONS, adresse: adresseVendeur(reglages.vendeur) }, pays_ue: PAYS_UE,
+      retractations: retrait.results,
       emails: { actif: !!emails.cle, de: emails.de, reponse: emails.reponse },
       commandes: com.results.map((x) => ({ ...x, numero: numero(x), lien_suivi: lienSuivi(x.suivi), adresse: JSON.parse(x.adresse || '{}'), pays_nom: x.pays ? nomPays(x.pays) : '', articles: parCommande.get(x.jeton) || [] })),
     });
@@ -91,7 +95,9 @@ async function api(request, env, [a, b, c], url) {
     const demande = await corps(request), ordres = [];
     for (const [nom, v] of Object.entries(demande)) {
       if (!(nom in REGLAGES_DEPART)) throw new Erreur(400, 'Réglage inconnu : ' + nom);
-      ordres.push(ecrireReglage(env, nom, validerReglage(nom, v)));
+      // Conditions laissées telles quelles : rien n'est gardé, elles suivront les mises à jour du modèle
+      if (nom === 'conditions' && validerReglage(nom, v) === CONDITIONS) ordres.push(env.DB.prepare("DELETE FROM boutique_reglages WHERE nom = 'conditions'"));
+      else ordres.push(ecrireReglage(env, nom, validerReglage(nom, v)));
     }
     if (ordres.length) await env.DB.batch(ordres);
     return json({ ok: true });
@@ -118,8 +124,14 @@ async function api(request, env, [a, b, c], url) {
     await env.DB.batch([
       env.DB.prepare(`UPDATE boutique_variantes SET stock = ${plafond(`stock + COALESCE((SELECT SUM(x.qte) FROM boutique_articles x WHERE x.variante = boutique_variantes.id AND x.commande IN (${deEnStock})), 0)`)} WHERE stock IS NOT NULL`),
       env.DB.prepare(`DELETE FROM boutique_articles WHERE commande IN (${de})`),
+      env.DB.prepare(`DELETE FROM boutique_retractations WHERE commande IN (${de})`),
       env.DB.prepare("DELETE FROM boutique_commandes WHERE mode <> 'reel' AND etat <> 'attente'"),
     ]);
+    return json({ ok: true });
+  }
+  if (a === 'retractations' && b && m === 'PUT') {
+    const r = await env.DB.prepare("UPDATE boutique_retractations SET traitee_le = ? WHERE id = ? AND traitee_le = ''").bind(maintenant(), b).run();
+    if (!r.meta.changes) throw new Erreur(404, 'Rétractation introuvable, ou déjà classée.');
     return json({ ok: true });
   }
   // Renvoyer un email à la main (aussi pour essayer avec une commande de test)
@@ -218,6 +230,7 @@ function validerReglage(nom, v) {
   if (nom === 'titre') return texte(v, 60) || 'Boutique';
   if (nom === 'intro') return texte(v, 1000);
   if (nom === 'conditions') return texte(v, 20000);
+  if (nom === 'vendeur') return { rue: texte(v.rue, 120), npa: texte(v.npa, 10), ville: texte(v.ville, 80), ue_nom: texte(v.ue_nom, 120), ue_adresse: texte(v.ue_adresse, 200), ue_contact: texte(v.ue_contact, 200) };
   if (nom === 'vente') {
     const r = { active: !!v.active, debut: date(v.debut), fin: date(v.fin), produit: texte(v.produit, 20), bandeau: !!v.bandeau, texte_bandeau: texte(v.texte_bandeau, 90), accueil: !!v.accueil, titre: texte(v.titre, 80), texte: texte(v.texte, 400), bouton: texte(v.bouton, 40) };
     if (r.debut && r.fin && r.debut >= r.fin) throw new Erreur(400, 'La fin de la vente doit être après le début.');

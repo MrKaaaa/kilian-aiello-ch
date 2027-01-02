@@ -15,7 +15,7 @@ description: "Kilian Aiello, photographe et vidéaste basé à Lausanne : qui je
       {% assign f = site.data.fixe.formulaire %}
       {% assign cle = site.data.fixe.cle_web3forms | strip %}
       {% if cle != "" %}
-      <form class="formulaire" action="https://api.web3forms.com/submit" method="post" data-ok="{{ f.merci | escape }}" data-erreur="{{ f.erreur | escape }}">
+      <form class="formulaire" action="/contact/envoyer" method="post" data-ok="{{ f.merci | escape }}" data-erreur="{{ f.erreur | escape }}">
         <h2 class="formulaire-titre">{% include texte.html t=tx.formulaire_titre %}</h2>
         <div class="champs">
           <label class="champ"><span>{{ f.nom }}</span><input type="text" name="name" autocomplete="name" required></label>

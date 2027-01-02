@@ -7,6 +7,7 @@
 //    /boutique/suivi                  → retrouver sa commande avec son numéro et son email
 //    /boutique/paiement-test/<jeton>  → faux paiement, tant qu'aucune clé Stripe n'est enregistrée
 //    /boutique/conditions             → conditions de vente
+//    /boutique/retractation           → renoncer à un achat (droit de rétractation européen)
 //    /boutique/api/...                → données ; /boutique/m/... → photos des produits
 //  Le dashboard est à part : /g/boutique (functions/g/boutique).
 //  L'habillage (menu, pied de page) vient de boutique-gabarit.html, généré avec le reste du site.
@@ -15,9 +16,10 @@ import {
   maxParCommande, maxDuProduit, lireAdresse, PAYS_AVEC_REGION,
   VERSION_BOUTIQUE, TELECHARGEMENTS_MAX, Erreur, esc, prix, numero, json, corps, reponseErreur, preparerBase, lireReglages, venteEnCours, boutiqueOuverte,
   lireProduits, epuise, paysLivres, nomPays, chiffrer, cleStripe, modeDe, creerSession, creerCommande, commandeParJeton, articlesDe, payer, liberer,
-  verifierPaiement, nettoyerAttentes, limiter, lienSuivi,
+  verifierPaiement, nettoyerAttentes, limiter, lienSuivi, aleatoire, maintenant, peutSeRetracter,
 } from '../_boutique/commun.js';
-import { envoyerConfirmations } from '../_boutique/emails.js';
+import { adresseVendeur, paragraphes, conditionsHtml, dateSuisse, CONTACT } from '../_boutique/juridique.js';
+import { envoyerConfirmations, envoyerAccuses, lireEmails, prevenirKilian, texteRetractation } from '../_boutique/emails.js';
 
 const HOTES_TECHNIQUES = /\.pages\.dev$/; // anciennes versions du site gardées par Cloudflare : pas de boutique
 const TYPES = { zine: 'Zine', tirage: 'Tirage photo', numerique: 'À télécharger', autre: '' };
@@ -34,19 +36,20 @@ export async function onRequest(ctx) {
     ctx.waitUntil(base.catch(() => {})); // va au bout même si le visiteur quitte la page
     await base;
     if (a === 'm' && lecture) return await image(env, b, c);
-    const emails = () => ctx.waitUntil(envoyerConfirmations(env, url.origin).catch((e) => console.error('Emails', e))); // après la réponse, sans faire attendre
-    if (a === 'api') { const rep = await api(request, env, b, url); if (b === 'stripe') emails(); return rep; }
+    const emails = () => ctx.waitUntil(envoyerConfirmations(env, url.origin).then(() => envoyerAccuses(env)).catch((e) => console.error('Emails', e))); // après la réponse, sans faire attendre
+    if (a === 'api') { const rep = await api(request, env, b, url); if (b === 'stripe' || b === 'retracter') emails(); return rep; }
     if (!lecture) throw new Erreur(405, 'Méthode refusée');
     if (a === 'telecharger') return await telecharger(request, env, b, c);
     const r = await lireReglages(env);
     if (a === 'commande' && b) { const rep = await pageCommande(env, url, r, b); emails(); return rep; }
     if (a === 'suivi') return await pageSuivi(env, url);
-    if (a === 'conditions') return await gabarit(env, url, 'Conditions de vente', `<section class="page b-page">${RETOUR}<h1 class="titre-page">Conditions de vente</h1><div class="b-conditions">${conditions(r.conditions)}</div></section>`);
+    if (a === 'retractation') return await pageRetractation(env, url, r); // ouverte même quand la boutique est fermée
+    if (a === 'conditions') return await gabarit(env, url, 'Conditions de vente', `<section class="page b-page">${RETOUR}<h1 class="titre-page">Conditions de vente</h1><div class="b-conditions">${conditionsHtml(r)}</div></section>`);
     if (!boutiqueOuverte(r)) return await gabarit(env, url, r.titre, vide('La boutique est fermée', 'Elle rouvrira pour la prochaine sortie.', '/', 'Voir mes travaux').replace('</section>', SUIVRE + '</section>'));
     if (a === 'paiement-test' && b) return await pagePaiementTest(env, url, b);
     if (a === 'panier') return await pagePanier(env, url, r);
     if (!a) return await pageListe(env, url, r);
-    if (!b) return await pageProduit(env, url, a);
+    if (!b) return await pageProduit(env, url, r, a);
     return await introuvable(env, url);
   } catch (e) {
     if (a === 'api' || a === 'm') return reponseErreur(e);
@@ -75,14 +78,6 @@ const RETOUR = '<a class="b-retour" href="/boutique"><span aria-hidden="true">�
 const vide = (titre, texte, lien, bouton) => `<section class="page perdu"><h1 class="titre-page">${esc(titre)}</h1><p class="chapeau">${esc(texte)}</p><a class="lien" href="${lien}">${esc(bouton)}</a></section>`;
 const SUIVRE = '<a class="lien" href="/boutique/suivi">Suivre ma commande</a>';
 const introuvable = (env, url) => gabarit(env, url, 'Article introuvable', vide('Article introuvable', 'Il n’est plus en vente, ou l’adresse a changé.', '/boutique', 'Retour à la boutique'), { status: 404 });
-
-// *étoiles* = italique ; une ligne vide = nouveau paragraphe
-const mots = (t) => esc(t).replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-const paragraphes = (t) => String(t || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${mots(p).replace(/\n/g, '<br>')}</p>`).join('');
-const conditions = (t) => String(t || '').split(/\n(?=## )/).map((s) => {
-  const m = s.match(/^## (.*)\n?([\s\S]*)$/);
-  return m ? `<h2>${esc(m[1])}</h2>${paragraphes(m[2])}` : paragraphes(s);
-}).join('');
 
 const photo = (i, alt, sizes, premier) => `<img src="/boutique/m/${i.id}/grand" srcset="/boutique/m/${i.id}/mini ${mini(i)}w, /boutique/m/${i.id}/grand ${i.l}w" sizes="${sizes}" width="${i.l}" height="${i.h}" alt="${esc(alt)}"${premier ? ' fetchpriority="high"' : ' loading="lazy"'}>`;
 const mini = (i) => Math.round(i.l * Math.min(1, 900 / Math.max(i.l, i.h)));
@@ -116,7 +111,7 @@ async function pageListe(env, url, r) {
     <p class="b-bas">${SUIVRE}<a class="lien" href="/boutique/conditions">Conditions de vente</a></p></section>`, { image: produits[0]?.images[0] ? `/boutique/m/${produits[0].images[0].id}/grand` : '' });
 }
 
-async function pageProduit(env, url, slug) {
+async function pageProduit(env, url, r, slug) {
   const p = (await lireProduits(env)).find((x) => x.slug === slug);
   if (!p) return introuvable(env, url);
   const premiere = p.variantes.find((v) => v.stock !== 0) || p.variantes[0];
@@ -124,6 +119,9 @@ async function pageProduit(env, url, slug) {
   const choix = p.variantes.length > 1 ? `<fieldset class="b-choix"><legend>Format</legend>${p.variantes.map((v) => `
       <label><input type="radio" name="variante" value="${v.id}" data-prix="${prix(v.prix)}" data-dispo="${esc(dispo(v))}" data-max="${maxParCommande(p, v)}"${v === premiere ? ' checked' : ''}${v.stock === 0 ? ' disabled' : ''}><span>${esc(v.nom)}</span></label>`).join('')}</fieldset>`
     : `<input type="hidden" name="variante" value="${premiere.id}" data-max="${maxParCommande(p, premiere)}">`;
+  // Le règlement européen sur la sécurité des produits demande ces deux adresses sur la fiche
+  const v = r.vendeur, ue = [v.ue_nom, v.ue_adresse, v.ue_contact].filter(Boolean).join(', ');
+  const fiche = [...p.details, ...(p.type === 'numerique' || !v.rue ? [] : [{ nom: 'Fabriqué et vendu par', valeur: `Kilian Aiello, ${adresseVendeur(v)}, ${CONTACT}` }]), ...(p.type === 'numerique' || !v.ue_nom ? [] : [{ nom: 'Responsable dans l’UE', valeur: ue }])];
   const jsonld = { '@context': 'https://schema.org', '@type': 'Product', name: p.titre, description: p.texte.replace(/\*/g, ''), image: p.images.map((i) => `${url.origin}/boutique/m/${i.id}/grand`),
     offers: p.variantes.map((v) => ({ '@type': 'Offer', price: (v.prix / 100).toFixed(2), priceCurrency: 'CHF', availability: 'https://schema.org/' + (v.stock === 0 ? 'SoldOut' : 'InStock'), url: url.origin + '/boutique/' + p.slug })) };
   return gabarit(env, url, p.titre, `<article class="b-produit${p.images.length ? '' : ' sans-photo'}">
@@ -144,7 +142,7 @@ async function pageProduit(env, url, slug) {
         <p class="b-plein" data-plein role="status" hidden>Vous avez déjà le maximum dans votre panier.</p>
         <a class="lien b-vers-panier" href="/boutique/panier" hidden>Voir le panier</a>
       </form>
-      ${p.details.length ? `<dl class="fiche">${p.details.map((d) => `<div><dt>${esc(d.nom)}</dt><dd>${esc(d.valeur)}</dd></div>`).join('')}</dl>` : ''}
+      ${fiche.length ? `<dl class="fiche">${fiche.map((d) => `<div><dt>${esc(d.nom)}</dt><dd>${esc(d.valeur)}</dd></div>`).join('')}</dl>` : ''}
       <p class="b-note">${p.type === 'numerique' ? 'Téléchargement immédiat après le paiement.' : 'Les frais de livraison sont calculés dans le panier, selon votre adresse.'}</p>
     </div></div></article>
     <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>`,
@@ -158,7 +156,7 @@ async function pagePanier(env, url, r) {
     ${mode === 'reel' ? '' : `<p class="b-essai">Boutique en test : aucun vrai paiement, rien ne sera envoyé.${mode === 'test' ? ' Carte de test : 4242 4242 4242 4242, une date future et trois chiffres au choix.' : ''}</p>`}
     <div data-contenu class="b-panier"><p class="chapeau">Un instant…</p></div>
     <form class="b-caisse" data-caisse hidden>
-      <fieldset class="b-livraison" data-livraison data-regions="${PAYS_AVEC_REGION.join(' ')}"><legend>Adresse de livraison</legend><div class="champs">
+      <fieldset class="b-livraison" data-livraison data-regions="${PAYS_AVEC_REGION.join(' ')}"><legend data-legende>Adresse de livraison</legend><div class="champs">
         <label class="champ champ-large"><span>Pays</span><select name="pays" autocomplete="shipping country" required><option value="">Choisir…</option>${paysLivres(r).map((p) => `<option value="${p.code}">${esc(p.nom)}</option>`).join('')}<option value="XX">Mon pays n’est pas dans la liste</option></select></label>
         <label class="champ champ-large"><span>Prénom et nom</span><input name="nom" autocomplete="shipping name" maxlength="120" required></label>
         <label class="champ champ-large"><span>Rue et numéro</span><input name="rue" autocomplete="shipping address-line1" maxlength="120" required></label>
@@ -210,6 +208,25 @@ async function pageSuivi(env, url) {
     <noscript><p class="chapeau">Cette page a besoin de JavaScript.</p></noscript></section>`, { prive: true });
 }
 
+async function pageRetractation(env, url, r) {
+  const accuse = (await lireEmails(env)).cle ? 'Vous recevrez un accusé de réception par email. ' : '';
+  return gabarit(env, url, 'Renoncer au contrat', `<section class="page b-page">${RETOUR}
+    <h1 class="titre-page">Renoncer au contrat</h1>
+    <p class="chapeau">Si vous habitez dans l’Union européenne, en Islande, au Liechtenstein, en Norvège ou au Royaume-Uni, vous pouvez changer d’avis pendant 14 jours, sans donner de raison.</p>
+    <form class="formulaire b-test" data-retractation><div data-etape="1"><div class="champs">
+      <label class="champ"><span>Votre nom</span><input name="nom" autocomplete="name" maxlength="120" required></label>
+      <label class="champ"><span>Numéro de commande</span><input name="numero" placeholder="KA-1234" autocomplete="off" autocapitalize="characters" maxlength="20" required value="${esc((url.searchParams.get('numero') || '').slice(0, 20))}"></label>
+      <label class="champ champ-large"><span>Email donné au moment du paiement</span><input name="email" type="email" autocomplete="email" maxlength="200" required></label>
+      <label class="champ champ-large"><span>Seulement certains articles ? Lesquels (facultatif)</span><input name="articles" maxlength="300"></label></div>
+      <button class="bouton-plein" type="submit">Continuer <span aria-hidden="true">→</span></button></div>
+      <div data-etape="2" hidden><p class="b-numero" tabindex="-1">Vérifiez, puis confirmez</p><ul class="b-lignes" data-resume></ul>
+      <button class="bouton-plein" type="submit">Confirmer la rétractation</button><button class="lien b-modifier" type="button" data-modifier>Modifier</button></div>
+      <p class="formulaire-etat" role="status"></p></form>
+    <div data-recu hidden></div>
+    <p class="b-note">${accuse}Le délai, le remboursement et les exceptions sont expliqués dans les <a href="/boutique/conditions">conditions de vente</a>. Vous pouvez aussi m’écrire à <a href="mailto:${CONTACT}">${CONTACT}</a>, ou par courrier : Kilian Aiello, ${esc(adresseVendeur(r.vendeur))}.</p>
+    <noscript><p class="chapeau">Cette page a besoin de JavaScript. Écrivez-moi à ${CONTACT}.</p></noscript></section>`, { prive: true });
+}
+
 async function pageCommande(env, url, r, jeton) {
   let c = await commandeParJeton(env, jeton);
   if (!c) return introuvable(env, url);
@@ -217,6 +234,7 @@ async function pageCommande(env, url, r, jeton) {
   if (c.etat === 'abandonnee') return gabarit(env, url, 'Commande abandonnée', vide('Commande abandonnée', 'Le paiement n’a pas été fait. Rien n’a été débité.', '/boutique/panier', 'Retour au panier'), { prive: true });
   if (c.etat === 'attente') return gabarit(env, url, 'Paiement en cours', `<section class="page perdu" data-attente><h1 class="titre-page">Paiement en cours</h1><p class="chapeau">J’attends la confirmation du paiement. Cette page se met à jour toute seule.</p></section>`, { prive: true });
   const articles = await articlesDe(env, c.jeton);
+  const recues = (await env.DB.prepare('SELECT recue_le FROM boutique_retractations WHERE commande = ? ORDER BY recue_le').bind(c.jeton).all()).results;
   const etats = { a_envoyer: 'Votre paiement est confirmé. Je prépare votre colis.', envoyee: 'Votre colis est parti.', terminee: 'Votre paiement est confirmé. Votre fichier est prêt.', remboursee: 'Cette commande a été remboursée.' };
   return gabarit(env, url, 'Commande ' + numero(c), `<section class="page b-page" data-commande="${c.jeton}">
     <h1 class="titre-page">${c.etat === 'remboursee' ? 'Remboursée' : 'Merci !'}</h1>
@@ -227,6 +245,8 @@ async function pageCommande(env, url, r, jeton) {
     ${c.pays ? `<p class="b-note">Livraison : ${esc(adresseEnLigne(c))}</p>` : ''}
     ${c.suivi ? `<p class="b-note">Numéro de suivi : ${esc(c.suivi)}</p>` : ''}
     ${lienSuivi(c.suivi) ? `<p class="b-actions"><a class="bouton-plein" href="${esc(lienSuivi(c.suivi))}" target="_blank" rel="noopener noreferrer">Suivre le colis <span aria-hidden="true">→</span></a></p>` : ''}
+    ${recues.map((x) => `<p class="b-note">Votre rétractation a été reçue le ${esc(dateSuisse(x.recue_le))}.</p>`).join('')}
+    ${peutSeRetracter(c, articles) ? `<p class="b-note">Vous changez d’avis ? Vous avez 14 jours : <a href="/boutique/retractation?numero=${numero(c)}">Renoncer au contrat ici</a>.</p>` : ''}
     <p class="b-note b-retrouver">Cette page vous permet de suivre la commande${articles.some((x) => x.type === 'numerique') ? ' et de retélécharger votre fichier' : ''}. Pour la retrouver, gardez son lien, ou passez par <a href="/boutique/suivi?numero=${numero(c)}">Suivre ma commande</a> avec votre numéro et votre email.</p>
     <p class="b-actions"><button class="bouton-plein" type="button" data-copier-lien>Copier le lien</button><a class="lien" href="/contact/">Une question ? M’écrire</a></p></section>`, { prive: true });
 }
@@ -282,21 +302,37 @@ async function api(request, env, action, url) {
     if (c) await verifierPaiement(env, c, { abandon: true });
     return json({ ok: true });
   }
-  // Première ouverture de la page « Merci » : le navigateur prévient Kilian par email (Web3Forms, comme le formulaire de contact)
+  // Première ouverture de la page « Merci » : Kilian est prévenu par email
   if (action === 'annoncer') {
     const r = await env.DB.prepare("UPDATE boutique_commandes SET annoncee = 1 WHERE jeton = ? AND annoncee = 0 AND payee_le <> '' RETURNING *").bind(String(b.commande)).first();
     if (!r) return json({ premiere: false });
     const articles = await articlesDe(env, r.jeton);
-    return json({ premiere: true, numero: numero(r), test: r.mode !== 'reel', total: prix(r.total), articles: articles.map((x) => `${x.qte} × ${x.titre}${x.nom ? ' ' + x.nom : ''}`).join(', '), dashboard: url.origin + '/g/boutique' });
+    const sujet = `${r.mode === 'reel' ? '' : '[TEST] '}Nouvelle commande ${numero(r)}`;
+    const message = `${articles.map((x) => `${x.qte} × ${x.titre}${x.nom ? ' ' + x.nom : ''}`).join(', ')}\nTotal : ${prix(r.total)}\n\nLe détail et l'adresse : ${url.origin}/g/boutique`;
+    return json({ premiere: true, ...(await avertir(env, sujet, message)) });
   }
 
   // Suivre ma commande : les numéros se suivent et se devinent, donc il faut aussi l'email. Même réponse quelle que soit l'erreur.
   if (action === 'suivi') {
     await limiter(env, request, 'suivi', 10);
-    const n = String(b.numero || '').match(/^\s*(?:KA)?[\s-]*(\d{4,9})\s*$/i), email = String(b.email || '').trim();
-    const c = n && email && await env.DB.prepare("SELECT jeton FROM boutique_commandes WHERE id = ? AND email <> '' AND lower(email) = lower(?) AND etat NOT IN ('attente', 'abandonnee')").bind(Number(n[1]) - 1000, email).first();
+    const c = await commandeDe(env, b);
     if (!c) throw new Erreur(404, 'Aucune commande avec ce numéro et cet email. Vérifiez les deux, puis réessayez.');
     return json({ url: '/boutique/commande/' + c.jeton });
+  }
+
+  // Rétractation, deuxième étape : le client a confirmé. Mêmes contrôles et même limite que « Suivre ma commande ».
+  if (action === 'retracter') {
+    await limiter(env, request, 'suivi', 10);
+    const t = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+    const nom = t(b.nom, 120), c = await commandeDe(env, b);
+    if (!nom) throw new Erreur(422, 'Il manque votre nom.');
+    if (!c) throw new Erreur(404, `Aucune commande avec ce numéro et cet email. Vérifiez les deux, ou écrivez-moi à ${CONTACT} : votre message compte aussi.`);
+    const x = { id: aleatoire(16), commande: c.jeton, nom, email: c.email, articles: t(b.articles, 300), recue_le: maintenant() };
+    const ok = await env.DB.prepare(`INSERT INTO boutique_retractations (id, commande, nom, email, articles, recue_le)
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE (SELECT COUNT(*) FROM boutique_retractations WHERE commande = ?2) < 5`).bind(...Object.values(x)).run();
+    if (!ok.meta.changes) throw new Erreur(409, `Votre rétractation est déjà enregistrée. Pour la compléter, écrivez-moi à ${CONTACT}.`);
+    const lignes = texteRetractation(x, c);
+    return json({ lignes, email: c.mode === 'reel' && !!(await lireEmails(env)).cle, ...(await avertir(env, `${c.mode === 'reel' ? '' : '[TEST] '}Rétractation, commande ${numero(c)}`, `${lignes.join('\n')}\n\nÀ rembourser dans les 14 jours. Tu peux attendre le retour de l'article.\n${url.origin}/g/boutique`)) });
   }
 
   const r = await lireReglages(env);
@@ -309,13 +345,15 @@ async function api(request, env, action, url) {
     await limiter(env, request, 'commander', 12);
     await nettoyerAttentes(env);
     const d = await chiffrer(env, b, r);
-    if (d.sansPays) throw new Erreur(422, 'Choisissez le pays de livraison.', { champ: 'pays' });
     if (!d.lignes.length) throw new Erreur(409, 'Votre panier est vide.', { devis: d });
+    if (d.sansPays) throw new Erreur(422, 'Choisissez votre pays.', { champ: 'pays' });
     if (d.erreurPort) throw new Erreur(409, d.erreurPort, { devis: d });
     if (d.messages.length || d.total !== b.total) throw new Erreur(409, d.messages[0] || 'Un prix a changé. Vérifiez le nouveau total.', { devis: d });
     const livraison = d.physique ? lireAdresse(b.adresse, d.pays) : null;
+    if (b.accepte !== true) throw new Erreur(422, 'Il faut accepter les conditions de vente.', { champ: 'accepte' });
+    if (d.renonciation && b.renonce !== true) throw new Erreur(422, 'Cochez cette case pour recevoir votre fichier tout de suite.', { champ: 'renonce' });
     const cle = await cleStripe(env), mode = modeDe(cle);
-    const c = await creerCommande(env, mode, d, livraison);
+    const c = await creerCommande(env, mode, d, livraison, { conditions: maintenant(), renonciation: d.renonciation });
     if (mode === 'demo') return json({ url: '/boutique/paiement-test/' + c.jeton });
     try { return json({ url: await creerSession(env, cle, url.origin, c, d) }); }
     catch (e) {
@@ -333,6 +371,16 @@ async function api(request, env, action, url) {
     return json({ url: '/boutique/commande/' + c.jeton });
   }
   throw new Erreur(404, 'Introuvable');
+}
+
+async function commandeDe(env, b) {
+  const n = String(b.numero || '').match(/^\s*(?:KA)?[\s-]*(\d{4,9})\s*$/i), email = String(b.email || '').trim();
+  return n && email && env.DB.prepare("SELECT * FROM boutique_commandes WHERE id = ? AND email <> '' AND lower(email) = lower(?) AND etat NOT IN ('attente', 'abandonnee')").bind(Number(n[1]) - 1000, email).first();
+}
+// Email à Kilian. Resend pas encore relié : c'est le navigateur qui l'envoie par Web3Forms. Un échec ne bloque rien, tout est dans le dashboard.
+async function avertir(env, sujet, message) {
+  try { return (await prevenirKilian(env, sujet, message, { de: 'Boutique' })) ? {} : { relais: { sujet, message } }; }
+  catch (e) { console.error('Emails', e.message); return {}; }
 }
 
 // Ce que le reste du site a besoin de savoir : afficher « Boutique » dans le menu, et la vente à mettre en avant

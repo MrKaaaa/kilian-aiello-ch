@@ -18,6 +18,9 @@
     if (!r.ok) throw Object.assign(new Error(d.erreur || 'Connexion impossible. Réessayez.'), { devis: d.devis, champ: d.champ });
     return d;
   };
+  // Email à Kilian par Web3Forms, tant que le serveur ne peut pas l'envoyer lui-même (Resend)
+  const relayer = d => d.relais && web3 && fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({
+    access_key: web3, from_name: 'Boutique', subject: d.relais.sujet, message: d.relais.message }) }).catch(() => {});
   compter();
   addEventListener('pageshow', compter);
   addEventListener('storage', compter);
@@ -78,7 +81,13 @@
     try { const a = JSON.parse(sessionStorage.getItem('ka_adresse')) || {}; noms.forEach(n => { if (a[n]) champ(n).value = a[n]; }); } catch (_) {}
     const adresse = () => Object.fromEntries(noms.map(n => [n, champ(n).value]));
     const garder = () => { try { sessionStorage.setItem('ka_adresse', JSON.stringify(adresse())); } catch (_) {} };
-    const region = () => { const oui = livraison.dataset.regions.split(' ').includes(champ('pays').value); $('[data-region]', caisse).hidden = !oui; champ('region').disabled = !oui; };
+    // Un fichier seul : seul le pays est demandé
+    const region = () => {
+      const colis = !devis || devis.physique, oui = colis && livraison.dataset.regions.split(' ').includes(champ('pays').value);
+      $('[data-region]', caisse).hidden = !oui; champ('region').disabled = !oui;
+      noms.slice(1, -1).forEach(n => { champ(n).disabled = champ(n).closest('label').hidden = !colis; });
+      $('[data-legende]', livraison).textContent = colis ? 'Adresse de livraison' : 'Votre pays';
+    };
     region();
     const articles = () => Object.entries(lire()).map(([variante, qte]) => ({ variante, qte }));
     // Sous le champ à corriger s'il y en a un, sinon au-dessus du bouton
@@ -102,16 +111,20 @@
           <div class="b-ligne-titre"><strong><a href="/boutique/${esc(l.slug)}">${esc(l.titre)}</a></strong>${l.nom ? `<span>${esc(l.nom)}</span><br>` : ''}<button type="button" data-q="0">Retirer</button></div>
           ${l.max > 1 ? `<div class="b-qte"><button type="button" data-q="${l.qte - 1}" aria-label="Un de moins"${l.qte < 2 ? ' disabled' : ''}>−</button><span>${l.qte}</span><button type="button" data-q="${l.qte + 1}" aria-label="Un de plus"${l.qte >= l.max ? ' disabled' : ''}>+</button></div>` : '<span class="b-qte" style="visibility:hidden"></span>'}
           <span class="b-ligne-prix">${prix(l.prix * l.qte)}</span></div>`).join('')}</div>`;
-      livraison.hidden = livraison.disabled = !d.physique; // un fichier seul n'a pas besoin d'adresse
+      region();
+      const coches = Object.fromEntries($$('[type=checkbox]', recap).map(x => [x.name, x.checked ? ' checked' : '']));
+      const case_ = (nom, texte) => `<label class="b-case"><input type="checkbox" name="${nom}" required${coches[nom] || ''}><span>${texte}</span></label>`;
       const portConnu = d.physique && !d.sansPays && !d.erreurPort;
       recap.innerHTML = `
           ${d.physique ? `<div><span>Articles</span><span>${prix(d.sousTotal)}</span></div>
           <div aria-live="polite"><span>Frais de livraison</span><span>${portConnu ? (d.port ? prix(d.port) : 'offerts') : d.sansPays ? 'selon votre pays' : ''}</span></div>` : ''}
-          ${d.erreurPort ? `<p class="b-erreur" role="alert">${esc(d.erreurPort)} <a class="lien" href="/contact/">M’écrire</a></p>` : `<div class="b-total"><span>Total</span><span>${prix(d.total)}${d.sansPays ? '<small>+ frais de livraison</small>' : ''}</span></div>`}
-          <button class="bouton-plein" type="submit"${d.erreurPort ? ' disabled' : ''}>Payer <span aria-hidden="true">→</span></button>
+          ${d.erreurPort ? `<p class="b-erreur" role="alert">${esc(d.erreurPort)} <a class="lien" href="/contact/">M’écrire</a></p>` : `<div class="b-total"><span>Total</span><span>${prix(d.total)}${d.sansPays && d.physique ? '<small>+ frais de livraison</small>' : ''}</span></div>`}
+          ${case_('accepte', 'J’accepte les <a href="/boutique/conditions" target="_blank">conditions de vente</a>.')}
+          ${d.renonciation ? case_('renonce', 'Je veux recevoir mon fichier tout de suite, et j’accepte de perdre ainsi mon droit de rétractation pour ce fichier.') : ''}
+          <button class="bouton-plein" type="submit"${d.erreurPort ? ' disabled' : ''}>Commander et payer <span aria-hidden="true">→</span></button>
           ${portConnu && d.delai ? `<p class="b-note">Délai de livraison estimé après l'envoi : ${esc(d.delai)}.</p>` : ''}
-          ${portConnu && !['CH', 'LI'].includes(d.pays) ? '<p class="b-note">Hors de Suisse, des taxes ou des droits de douane peuvent être demandés à la réception.</p>' : ''}
-          <p class="b-note">En payant, vous acceptez les <a href="/boutique/conditions">conditions de vente</a>.</p>`;
+          ${portConnu && !['CH', 'LI'].includes(d.pays) ? '<p class="b-note">Hors de Suisse, la TVA de votre pays, des droits de douane et des frais peuvent être demandés à la réception. Ils s’ajoutent à ce total.</p>' : ''}
+          ${d.retractation && d.physique ? '<p class="b-note">Vous avez 14 jours après la réception pour changer d’avis. Les frais de renvoi sont à votre charge. <a href="/boutique/conditions" target="_blank">En savoir plus</a></p>' : ''}`;
     };
     const chiffrer = async () => {
       const n = ++demande;
@@ -134,7 +147,7 @@
       if (page.classList.contains('attente')) return; // le total est en train de changer
       const b = $('[type=submit]', recap), texte = b.innerHTML;
       b.disabled = true; b.textContent = 'Un instant…';
-      try { location.href = (await poster('commander', { articles: articles(), pays: devis.pays, total: devis.total, adresse: devis.physique ? adresse() : undefined })).url; }
+      try { location.href = (await poster('commander', { articles: articles(), pays: devis.pays, total: devis.total, accepte: !!champ('accepte')?.checked, renonce: !!champ('renonce')?.checked, adresse: devis.physique ? adresse() : undefined })).url; }
       catch (er) {
         if (er.devis) afficher(er.devis); else { b.disabled = false; b.innerHTML = texte; }
         if (caisse.hidden) return;
@@ -169,6 +182,36 @@
     b.disabled = false;
   });
 
+  // ---------- Renoncer au contrat : on remplit, on vérifie, on confirme ----------
+  const retrait = $('[data-retractation]');
+  if (retrait) {
+    const etapes = $$('[data-etape]', retrait), etat = $('.formulaire-etat', retrait);
+    const montrer = n => { etapes.forEach((x, i) => { x.hidden = i !== n; }); etat.textContent = ''; };
+    const lignes = l => l.map(x => `<li>${esc(x)}</li>`).join('');
+    $('[data-modifier]', retrait).addEventListener('click', () => montrer(0));
+    retrait.addEventListener('submit', async e => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(retrait));
+      if (!etapes[0].hidden) {
+        $('[data-resume]', retrait).innerHTML = lignes([`Nom : ${d.nom}`, `Commande : ${d.numero}`, `Email : ${d.email}`, `Articles : ${d.articles.trim() || 'toute la commande'}`]);
+        montrer(1);
+        $('.b-numero', retrait).focus({ preventScroll: true });
+        return;
+      }
+      const b = $('[type=submit]', etapes[1]);
+      b.disabled = true; etat.textContent = '';
+      try {
+        const r = await poster('retracter', d);
+        relayer(r);
+        const recu = $('[data-recu]');
+        recu.innerHTML = `<p class="b-numero" tabindex="-1">Votre rétractation est enregistrée</p><ul class="b-lignes">${lignes(r.lignes)}</ul><p class="b-note">${r.email ? 'Un accusé de réception part à cette adresse.' : 'Gardez une copie de cette page.'} Je reviens vers vous très vite pour la suite.</p>`;
+        retrait.hidden = true; recu.hidden = false;
+        $('.b-numero', recu).focus();
+      } catch (er) { etat.textContent = er.message; }
+      b.disabled = false;
+    });
+  }
+
   // ---------- Commande ----------
   if ($('[data-attente]')) {
     const cle = 'attente' + location.pathname, n = Number(sessionStorage.getItem(cle) || 0);
@@ -182,9 +225,7 @@
     poster('annoncer', { commande: commande.dataset.commande }).then(d => {
       if (!d.premiere) return;
       ecrire({}); // première ouverture après l'achat : le panier est vidé
-      if (!web3) return;
-      return fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({
-        access_key: web3, from_name: 'Boutique', subject: `${d.test ? '[TEST] ' : ''}Nouvelle commande ${d.numero}`, message: `${d.articles}\nTotal : ${d.total}\n\nLe détail et l'adresse : ${d.dashboard}` }) });
+      return relayer(d);
     }).catch(() => {});
   }
 })();

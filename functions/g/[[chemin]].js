@@ -12,8 +12,9 @@
 //  Réglage obligatoire : la variable secrète ADMIN_MOT_DE_PASSE.
 //  Guide d'installation : GALERIES-CLIENTS.md
 // ─────────────────────────────────────────────────────────────
+import { prevenirKilian } from '../_boutique/emails.js';
 
-export const VERSION_FRONT = '25';
+export const VERSION_FRONT = '26';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets', 'boutique', 'site', 'github', 'connexion']); // les autres dashboards (functions/g/…)
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -31,7 +32,7 @@ const PROJET_PAGES = 'kilian-aiello-beta.pages.dev';
 const ADRESSE_GALERIES = 'https://galerie.kilian-aiello.ch';
 const CONTACT = 'contact@kilian-aiello.ch';
 const STATUTS = new Set(['', 'oui', 'peut', 'non']);
-// Web3Forms (même clé que le formulaire de contact, _data/fixe.yml) pour prévenir Kilian
+// Tant que Resend n'est pas relié : Web3Forms (même clé que le formulaire de contact, _data/fixe.yml) pour prévenir Kilian
 // quand un client envoie sa sélection. Peut être remplacée par la variable WEB3FORMS_CLE.
 const WEB3FORMS_DEFAUT = '5609e00a-398c-4a5c-9bc5-566678e92adf';
 
@@ -316,7 +317,7 @@ function page(titre, contenu, script, status = 200, attrs = '') {
 
 function pageClient(env, slug) {
   const conf = { slug, web3forms: env.WEB3FORMS_CLE || WEB3FORMS_DEFAUT };
-  return page('Galerie privée · Kilian Aiello', '<div id="app" class="g-chargement"></div>',
+  return page('Galerie privée · Kilian Aiello', `<div id="app" class="g-chargement"></div><footer class="g-legal"><a href="${ADRESSE_GALERIES}/mentions-legales/" target="_blank" rel="noopener">Mentions légales et confidentialité</a></footer>`,
     `<script>window.GALERIE=${JSON.stringify(conf).replace(/</g, '\\u003c')}</script><script src="/assets/galerie/client.js?v=${VERSION_FRONT}" defer></script>`,
     200, 'class="g-client"');
 }
@@ -440,10 +441,26 @@ async function apiClient(request, env, chemin, ctx) {
     const le = maintenant();
     await env.DB.prepare('UPDATE versions SET envoyee_le = ?, envoi_nom = ?, envoi_message = ? WHERE id = ?')
       .bind(le, texte(b.nom, 120), texte(b.message, 3000), v.id).run();
-    return json({ ok: true, envoyee_le: le });
+    return json({ ok: true, envoyee_le: le, prevenu: await prevenir(env, g, v.id, b) });
   }
 
   throw new Erreur(404, 'Introuvable');
+}
+
+// Email à Kilian par Resend, s'il est relié (dashboard de la boutique). Sinon, c'est le navigateur du client qui l'envoie par Web3Forms.
+async function prevenir(env, g, vid, b) {
+  try {
+    const { results } = await env.DB.prepare(`SELECT COALESCE(c.statut, '') AS statut, COUNT(*) AS n FROM fichiers f LEFT JOIN choix c ON c.fichier = f.id WHERE f.version = ? GROUP BY 1`).bind(vid).all();
+    const n = (s) => results.find((x) => x.statut === s)?.n || 0, v = await env.DB.prepare('SELECT nom FROM versions WHERE id = ?').bind(vid).first();
+    const nom = texte(b.nom, 120), message = texte(b.message, 3000);
+    return await prevenirKilian(env, `Sélection reçue : ${g.titre}`, [`Galerie : ${g.titre}${g.client ? ` (${g.client})` : ''}`, `Version : ${v.nom}`,
+      `Validées : ${n('oui')} · Peut-être : ${n('peut')} · Refusées : ${n('non')} · Sans avis : ${n('')}`, nom ? `Envoyée par : ${nom}` : '', message ? `\nMessage :\n${message}` : '',
+      `\nVoir le détail et copier les noms de fichiers : ${ADRESSE_GALERIES}/g/admin#${g.id}`].filter(Boolean).join('\n'), { de: 'Galeries kilian-aiello.ch' });
+  } catch (e) {
+    if (/no such table/i.test(String(e.message))) return false; // la boutique n'a jamais été ouverte : pas de réglages d'email
+    console.error('Emails', e.message);
+    return !!e.status; // Resend relié mais en panne : la sélection reste visible dans le dashboard
+  }
 }
 
 // Une version « terminée » (case cochée par Kilian) reste visible mais n'accepte plus de choix

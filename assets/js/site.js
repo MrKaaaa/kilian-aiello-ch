@@ -647,9 +647,15 @@
       try {
         const donnees = Object.fromEntries(new FormData(f));
         if (donnees.botcheck) { f.reset(); etat.textContent = f.dataset.ok; return; }
-        const r = await fetch(f.action, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(donnees) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok || String(j.success) === 'false') throw new Error(j.message || r.status);
+        const poster = async adresse => {
+          const r = await fetch(adresse, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(donnees) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok || String(j.success) === 'false') throw new Error(j.erreur || j.message || r.status);
+          return j;
+        };
+        // Tant que Resend n'est pas relié, le serveur renvoie vers Web3Forms
+        const { relais } = await poster(f.action);
+        if (relais) await poster(relais);
         f.reset(); etat.textContent = f.dataset.ok;
       } catch (er) {
         const raison = String(er && er.message || '');

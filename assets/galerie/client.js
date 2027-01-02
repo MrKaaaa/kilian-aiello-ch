@@ -772,7 +772,7 @@
       try {
         const r = await requete('/envoyer', { method: 'POST', body: { version: E.version, nom, message } });
         if (v) v.envoyee_le = r.envoyee_le;
-        prevenir(nom, message, c, v);
+        if (!r.prevenu) prevenir(nom, message, c, v);
         rendreOnglets();
         m.querySelector('.boite').innerHTML = `<h3>Merci${nom ? ' ' + esc(nom) : ''} !</h3><p>J’ai bien reçu votre sélection (${pluriel(c.oui, 'photo validée')}). Je reviens vers vous très vite.</p><div class="boutons"><button class="g-btn plein" data-fermer>Fermer</button></div>`;
       } catch (e) {
@@ -782,7 +782,7 @@
     });
   }
 
-  // Petit email à Kilian (Web3Forms, comme le formulaire de contact). Si ça échoue, la sélection reste enregistrée.
+  // Petit email à Kilian par Web3Forms, tant que le serveur ne peut pas l'envoyer lui-même (Resend). Si ça échoue, la sélection reste enregistrée.
   function prevenir(nom, message, c, v) {
     if (!CONF.web3forms) return;
     const g = E.data.galerie;

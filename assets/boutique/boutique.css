@@ -93,6 +93,13 @@ html.avec-bandeau .b-liste-page, html.avec-bandeau .page { padding-top: 160px; }
 .b-recap .bouton-plein { justify-content: center; height: 54px; }
 .b-recap .b-note { font-size: 14px; }
 .b-erreur { font-weight: 650; }
+.b-case { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 12px; align-items: start; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.b-case input { width: 22px; height: 22px; margin: 0; accent-color: var(--encre); }
+.b-case a { border-bottom: 1px solid currentColor; }
+.b-case .b-erreur { grid-column: 2; }
+.b-test [hidden] { display: none; }
+.b-numero:focus { outline: none; }
+.b-modifier { font-size: 16px; }
 .b-numero { font-weight: 750; font-size: 22px; margin-top: 34px; }
 .b-numero + .b-lignes { margin-top: 12px; }
 .b-page > .b-note + .b-note { margin-top: 6px; }

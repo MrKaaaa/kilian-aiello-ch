@@ -87,6 +87,11 @@
       {% if site.data.contact.vimeo and site.data.contact.vimeo != "" %}<a href="{{ site.data.contact.vimeo }}" target="_blank" rel="noopener">Vimeo</a>{% endif %}
       {% if site.data.contact.youtube and site.data.contact.youtube != "" %}<a href="{{ site.data.contact.youtube }}" target="_blank" rel="noopener">YouTube</a>{% endif %}
     </span>
+    <span class="pied-legal">
+      {% if page.boutique %}<a href="/boutique/conditions">Conditions de vente</a>
+      <a href="/boutique/retractation">Renoncer au contrat ici</a>{% endif %}
+      <a href="{{ '/mentions-legales/' | relative_url }}">Mentions légales et confidentialité</a>
+    </span>
   </footer>
   <a class="bouton-contact bc-bas" href="{{ bc_lien }}"{% if page.boutique %} data-panier-lien{% endif %}>{{ bc_icone }}<span class="roule"><span>{{ bc_texte }}</span><span aria-hidden="true">{{ bc_texte }}</span></span></a>
   <div class="curseur" aria-hidden="true"></div>

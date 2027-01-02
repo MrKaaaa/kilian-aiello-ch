@@ -7,7 +7,10 @@
 //  Guide : BOUTIQUE.md
 // ─────────────────────────────────────────────────────────────
 
-export const VERSION_BOUTIQUE = '8';
+import { esc, CONDITIONS, VENDEUR_DEPART, PAYS_RETRACTATION, ancienModele } from './juridique.js';
+export { esc };
+
+export const VERSION_BOUTIQUE = '9';
 const STRIPE_VERSION = '2026-12-16.endive';
 const DUREE_PAIEMENT = 31 * 60; // Stripe demande au moins 30 minutes ; le stock est réservé pendant ce temps
 const ATTENTE_MAX = DUREE_PAIEMENT + 60;
@@ -19,7 +22,6 @@ export class Erreur extends Error {
 }
 
 export const maintenant = () => new Date().toISOString();
-export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const prix = (c) => (c % 100 ? (c / 100).toFixed(2) : String(c / 100)) + ' CHF';
 export const numero = (c) => 'KA-' + (1000 + c.id);
 
@@ -65,27 +67,6 @@ const ZONES = [
     enveloppe: g([250, 12.5], [500, 17.5], [1000, 27.5], [2000, 37.5]), colis: g([500, 17.5], [1000, 27.5], [2000, 37.5], [5000, 89], [10000, 137]), delai: '2 à 4 semaines' },
 ];
 
-const CONDITIONS = `## Qui vend
-Les articles de cette boutique sont vendus par Kilian Aiello, [rue et numéro à compléter], 1303 Penthaz, Suisse. Contact : contact@kilian-aiello.ch.
-
-## Prix et paiement
-Les prix sont en francs suisses. Les frais de port dépendent du pays de livraison et du poids. Ils sont affichés dans le panier avant le paiement. Le paiement se fait sur la page sécurisée de Stripe : aucun numéro de carte ne passe par ce site.
-
-## Livraison
-Les zines et les tirages partent en général dans les 7 jours. Le délai dépend ensuite du pays. Hors de Suisse, des droits de douane ou des taxes peuvent être demandés à la réception. Ils sont à la charge du destinataire.
-
-## Fichiers à télécharger
-Le lien de téléchargement apparaît dès que le paiement est confirmé. Les presets sont pour votre usage personnel ou professionnel, mais ne peuvent pas être revendus ni partagés.
-
-## Retours
-Un article abîmé pendant le transport ou qui ne correspond pas à la commande est remplacé ou remboursé : écrivez-moi dans les 14 jours avec une photo. Les fichiers téléchargés ne sont pas repris, sauf s'ils ne fonctionnent pas.
-
-## Données personnelles
-Votre nom, votre email et votre adresse servent uniquement à traiter la commande.
-
-## Droit applicable
-Le droit suisse s'applique, sous réserve des règles qui protègent les consommateurs dans leur pays.`;
-
 export const REGLAGES_DEPART = {
   etat: 'ouverte',        // ouverte | ventes (ouverte seulement pendant une période de vente) | fermee
   menu: 'toujours',       // « Boutique » dans la barre du haut : toujours | vente | jamais
@@ -94,6 +75,7 @@ export const REGLAGES_DEPART = {
   vente: { active: false, debut: '', fin: '', produit: '', bandeau: true, texte_bandeau: '', accueil: true, titre: '', texte: '', bouton: 'Découvrir' },
   zones: ZONES,
   conditions: CONDITIONS,
+  vendeur: VENDEUR_DEPART, // adresse affichée, et responsable des produits dans l'Union européenne
   exports: [],            // modèles de l'onglet Export : { nom, x: réglages }
 };
 
@@ -103,9 +85,11 @@ export async function preparerBase(env, origine) {
   if (basePrete) return;
   const tables = Object.fromEntries((await env.DB.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name IN ('boutique_produits', 'boutique_commandes')").all()).results.map((t) => [t.name, t.sql]));
   const existe = tables.boutique_produits;
-  // Colonnes ajoutées après coup : prix de livraison propre au produit, maximum par commande, stock remis et date d'un remboursement, emails envoyés
+  // Colonnes ajoutées après coup : prix de livraison propre au produit, maximum par commande, stock remis et date d'un remboursement, emails envoyés,
+  // pays du client (demandé aussi pour un fichier) et ce qu'il a accepté dans le panier
   for (const [table, colonne, type] of [['boutique_produits', 'port', "TEXT DEFAULT '{}'"], ['boutique_produits', 'max_commande', 'INTEGER DEFAULT 0'], ['boutique_commandes', 'stock_rendu', 'INTEGER DEFAULT 0'], ['boutique_commandes', 'remboursee_le', "TEXT DEFAULT ''"],
-    ['boutique_commandes', 'email_confirme', "TEXT DEFAULT ''"], ['boutique_commandes', 'email_prise', 'INTEGER DEFAULT 0'], ['boutique_commandes', 'email_erreur', "TEXT DEFAULT ''"], ['boutique_commandes', 'email_envoi', "TEXT DEFAULT ''"]]) {
+    ['boutique_commandes', 'email_confirme', "TEXT DEFAULT ''"], ['boutique_commandes', 'email_prise', 'INTEGER DEFAULT 0'], ['boutique_commandes', 'email_erreur', "TEXT DEFAULT ''"], ['boutique_commandes', 'email_envoi', "TEXT DEFAULT ''"],
+    ['boutique_commandes', 'pays_client', "TEXT DEFAULT ''"], ['boutique_commandes', 'accords', "TEXT DEFAULT '{}'"]]) {
     if (!existe || new RegExp(`\\b${colonne} `).test(tables[table] || '')) continue;
     try { await env.DB.prepare(`ALTER TABLE ${table} ADD COLUMN ${colonne} ${type}`).run(); }
     catch (e) { if (!/duplicate column/i.test(String(e.message))) throw e; } // une autre visite vient de le faire
@@ -127,7 +111,8 @@ export async function preparerBase(env, origine) {
       pays TEXT DEFAULT '', sous_total INTEGER, port INTEGER, total INTEGER, nom TEXT DEFAULT '', email TEXT DEFAULT '', adresse TEXT DEFAULT '{}',
       suivi TEXT DEFAULT '', stripe_session TEXT DEFAULT '', stripe_paiement TEXT DEFAULT '', annoncee INTEGER DEFAULT 0,
       cree INTEGER NOT NULL, payee_le TEXT DEFAULT '', envoyee_le TEXT DEFAULT '', stock_rendu INTEGER DEFAULT 0, remboursee_le TEXT DEFAULT '',
-      email_confirme TEXT DEFAULT '', email_prise INTEGER DEFAULT 0, email_erreur TEXT DEFAULT '', email_envoi TEXT DEFAULT '')`,
+      email_confirme TEXT DEFAULT '', email_prise INTEGER DEFAULT 0, email_erreur TEXT DEFAULT '', email_envoi TEXT DEFAULT '',
+      pays_client TEXT DEFAULT '', accords TEXT DEFAULT '{}')`,
     `CREATE INDEX IF NOT EXISTS boutique_commandes_etat ON boutique_commandes(etat, cree)`,
     `CREATE INDEX IF NOT EXISTS boutique_commandes_session ON boutique_commandes(stripe_session)`,
     `CREATE TABLE IF NOT EXISTS boutique_articles (
@@ -137,6 +122,10 @@ export async function preparerBase(env, origine) {
     `CREATE TABLE IF NOT EXISTS boutique_images (id TEXT PRIMARY KEY, taille INTEGER DEFAULT 0, cree INTEGER NOT NULL)`,
     `CREATE TABLE IF NOT EXISTS essais (cle TEXT PRIMARY KEY, n INTEGER, depuis INTEGER)`,
   ].map((sql) => env.DB.prepare(sql)));
+  // Rétractations reçues. Table ajoutée après coup : créée aussi quand la boutique existe déjà.
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS boutique_retractations (
+    id TEXT PRIMARY KEY, commande TEXT NOT NULL, nom TEXT NOT NULL, email TEXT NOT NULL, articles TEXT DEFAULT '', recue_le TEXT NOT NULL,
+    accuse_le TEXT DEFAULT '', accuse_prise INTEGER DEFAULT 0, accuse_erreur TEXT DEFAULT '', traitee_le TEXT DEFAULT '')`).run();
   // Un souci avec les exemples ne doit jamais bloquer la boutique : on réessaie au passage suivant.
   try { basePrete = await amorcer(env, origine); } catch (e) { console.error(e); }
 }
@@ -221,7 +210,8 @@ const PRESET_TEST = `<x:xmpmeta xmlns:x="adobe:ns:meta/">
 export async function lireReglages(env) {
   const r = structuredClone(REGLAGES_DEPART);
   const { results } = await env.DB.prepare('SELECT nom, valeur FROM boutique_reglages').all();
-  for (const l of results) if (l.nom in r) r[l.nom] = l.nom === 'vente' ? { ...r.vente, ...JSON.parse(l.valeur) } : JSON.parse(l.valeur);
+  for (const l of results) if (l.nom in r) r[l.nom] = ['vente', 'vendeur'].includes(l.nom) ? { ...r[l.nom], ...JSON.parse(l.valeur) } : JSON.parse(l.valeur);
+  if (ancienModele(r.conditions)) r.conditions = CONDITIONS;
   r.zones.forEach((z, i) => { z.id ||= 'z' + i; }); // repère stable : les prix fixes des produits y sont attachés
   return r;
 }
@@ -334,10 +324,13 @@ export async function chiffrer(env, demande, r) {
   const sousTotal = lignes.reduce((s, l) => s + l.prix * l.qte, 0);
   const physique = lignes.some((l) => l.type !== 'numerique');
   const pays = String(demande.pays || '').toUpperCase().slice(0, 2);
-  const sansPays = physique && !pays; // adresse pas encore saisie : le total est affiché « + frais de livraison »
+  // Le pays est demandé aussi pour un fichier : les règles et les taxes en dépendent. Pas encore choisi : le total est affiché « + frais de livraison »
+  const sansPays = lignes.length > 0 && !pays;
   let port = { prix: 0, zone: null }, erreurPort = '';
-  if (!sansPays) try { port = calculerPort(r, pays, lignes); } catch (e) { if (!e.status) throw e; erreurPort = e.message; }
-  return { lignes, messages, physique, pays, sansPays, sousTotal, port: port.prix, delai: port.zone?.delai || '', erreurPort, total: sousTotal + port.prix };
+  if (!sansPays && !physique && lignes.length && !paysLivres(r).some((x) => x.code === pays)) erreurPort = 'Je ne vends pas encore dans ce pays. Écrivez-moi, on trouvera peut-être une solution.';
+  else if (!sansPays) try { port = calculerPort(r, pays, lignes); } catch (e) { if (!e.status) throw e; erreurPort = e.message; }
+  const retractation = PAYS_RETRACTATION.has(pays); // le client a 14 jours pour changer d'avis
+  return { lignes, messages, physique, pays, sansPays, retractation, renonciation: retractation && lignes.some((l) => l.type === 'numerique'), sousTotal, port: port.prix, delai: port.zone?.delai || '', erreurPort, total: sousTotal + port.prix };
 }
 
 // ─── Stripe ───
@@ -391,11 +384,11 @@ export async function creerSession(env, cle, origine, c, devis) {
 // ─── Commandes ───
 // Le stock ne dépasse jamais l'édition limitée, quelle que soit la façon de le remonter
 export const plafond = (stock, edition = 'edition') => `CASE WHEN ${edition} > 0 THEN MIN(${edition}, ${stock}) ELSE ${stock} END`;
-export async function creerCommande(env, mode, devis, livraison) {
+export async function creerCommande(env, mode, devis, livraison, accords) {
   const jeton = aleatoire(32);
   const ordres = [
-    env.DB.prepare('INSERT INTO boutique_commandes (jeton, etat, mode, pays, sous_total, port, total, nom, adresse, cree) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(jeton, 'attente', mode, devis.physique ? devis.pays : '', devis.sousTotal, devis.port, devis.total, livraison?.nom || '', JSON.stringify(livraison?.adresse || {}), Math.floor(Date.now() / 1000)),
+    env.DB.prepare('INSERT INTO boutique_commandes (jeton, etat, mode, pays, sous_total, port, total, nom, adresse, cree, pays_client, accords) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(jeton, 'attente', mode, devis.physique ? devis.pays : '', devis.sousTotal, devis.port, devis.total, livraison?.nom || '', JSON.stringify(livraison?.adresse || {}), Math.floor(Date.now() / 1000), devis.pays, JSON.stringify(accords)),
   ];
   for (const l of devis.lignes) {
     ordres.push(env.DB.prepare('INSERT INTO boutique_articles (id, commande, produit, variante, titre, nom, type, prix, qte) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -410,6 +403,9 @@ export async function creerCommande(env, mode, devis, livraison) {
   }
   return commandeParJeton(env, jeton);
 }
+// Le client de cette commande a-t-il un droit de rétractation ? Perdu pour un fichier demandé tout de suite.
+export const peutSeRetracter = (c, articles) => PAYS_RETRACTATION.has(c.pays_client || c.pays) && c.etat !== 'remboursee'
+  && !(articles.every((a) => a.type === 'numerique') && JSON.parse(c.accords || '{}').renonciation);
 export const commandeParJeton = (env, jeton) => env.DB.prepare('SELECT * FROM boutique_commandes WHERE jeton = ?').bind(String(jeton)).first();
 export const articlesDe = async (env, jeton) => (await env.DB.prepare('SELECT * FROM boutique_articles WHERE commande = ? ORDER BY rowid').bind(jeton).all()).results;
 
