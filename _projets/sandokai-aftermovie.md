@@ -1,6 +1,6 @@
 ---
 title: SANDŌKAÏ, Aftermovie
-date: 2027-01-02
+date: 2026-02-22
 rubriques:
   - _rubriques/musique.md
   - _rubriques/evenement.md
