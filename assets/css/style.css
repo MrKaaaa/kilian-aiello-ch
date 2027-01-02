@@ -157,9 +157,9 @@ body:has(.couverture) .entete:not(.sur-papier) .bc-haut { background: var(--papi
 .titre-travaux { font-weight: 750; font-size: clamp(56px, 10vw, 170px); line-height: .9; letter-spacing: -.045em; text-transform: uppercase; margin-bottom: 18px; }
 .intro { padding: 70px var(--marge) 10px; }
 .intro p { max-width: 24ch; font-weight: 650; font-size: clamp(24px, 2.6vw, 40px); line-height: 1.15; letter-spacing: -.02em; }
-.voir-plus { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font: inherit; font-weight: 650; font-size: 17px; color: var(--encre); background: none; border: 1.5px solid var(--encre); border-radius: 999px; padding: 12px 22px; cursor: pointer; transition: background-color .3s, color .3s; }
-.voir-plus[hidden] { display: none; }
-.voir-plus:hover { background: var(--encre); color: var(--papier); }
+.voir-plus, .credits-tout { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font: inherit; font-weight: 650; font-size: 17px; color: var(--encre); background: none; border: 1.5px solid var(--encre); border-radius: 999px; padding: 12px 22px; cursor: pointer; transition: background-color .3s, color .3s; }
+.voir-plus[hidden], .credits-tout[hidden] { display: none; }
+.voir-plus:hover, .credits-tout:hover { background: var(--encre); color: var(--papier); }
 .serie.en-trop { display: none; }
 .serie.debloque { animation: fondu .7s var(--doux) both; }
 .lien { position: relative; display: inline-block; font: inherit; font-weight: 650; color: inherit; background: none; border: 0; cursor: pointer; padding-bottom: 2px;
@@ -294,6 +294,24 @@ html.visionneuse-ouverte .feuilleter { opacity: 0; pointer-events: none; }
 .lecteur:hover .lecteur-rond { transform: scale(1.12); }
 .lecteur.lance { cursor: auto; }
 .lecteur.lance .lecteur-bouton, .lecteur.lance .lecteur-affiche { opacity: 0; pointer-events: none; }
+
+/* ---------- Crédits : quelques lignes ou tout un générique ---------- */
+.credits { padding: 9vh var(--marge) 2vh; }
+.credits h2 { font-weight: 750; font-size: clamp(28px, 3vw, 46px); line-height: 1.02; letter-spacing: -.035em; text-transform: uppercase; margin-bottom: 26px; }
+.credits-pli { overflow: hidden; max-width: 560px; }
+.credits-longs .credits-pli { max-width: 1500px; }
+.credits-longs .credits-liste { columns: 340px 3; column-gap: 5vw; }
+.credits-groupe + .credits-groupe { margin-top: 24px; }
+.credits p, .credits dl > div { break-inside: avoid; }
+.credits p { font-weight: 600; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.credits-groupe:has(dl) > p { font-weight: 750; font-size: 17px; margin-bottom: 8px; break-after: avoid; }
+.credits dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 16px; padding: 3px 0; line-height: 1.35; }
+.credits dt { grid-column: 1; font-weight: 500; font-size: var(--petit); line-height: 1.5; color: var(--gris); overflow-wrap: break-word; }
+.credits dd { grid-column: 2; font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+/* Générique plus haut que l'écran : replié, avec un bouton pour tout dérouler (site.js) */
+.credits-pli.plie { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+.credits-pli.bouge { transition: max-height .8s var(--doux); }
+.credits-tout { margin-top: 20px; }
 
 /* ---------- « Avec [client] » : les autres projets faits pour le même client ---------- */
 .meme-client { padding: 9vh var(--marge) 2vh; }

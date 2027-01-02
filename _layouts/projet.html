@@ -75,6 +75,8 @@ classe_body: page-projet
 
   {% if videos_apres %}{% include videos-projet.html place="apres" %}{% endif %}
 
+  {% include credits.html %}
+
   {% include projets-visibles.html %}{% assign tous = projets_visibles %}
   {% for p in tous %}{% if p.url == page.url %}{% assign i = forloop.index0 %}{% endif %}{% endfor %}
   {%- comment -%} Autres projets visibles du même client (champ « Client » du CMS ; majuscules et espaces ignorés). {%- endcomment -%}

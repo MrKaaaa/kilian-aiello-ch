@@ -106,6 +106,10 @@ content:
             label: Mon rôle
             type: string
             description: "Ex. : Réalisation, cadrage, montage"
+          - name: credits
+            label: Crédits
+            type: text
+            description: "Une ligne par crédit : « Maquillage : Prénom Nom ». Plusieurs noms pour un rôle : un par ligne, juste en dessous. Une ligne vide sépare les groupes."
           - name: body
             label: Texte
             type: rich-text

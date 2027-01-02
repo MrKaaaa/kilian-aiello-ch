@@ -92,6 +92,7 @@ C'est tout. Toutes les images du dossier apparaissent automatiquement dans la pa
 | `videos` | non | voir plus bas | Une ou plusieurs vidéos, avec ou sans photos |
 | `client` | non | `Nina` | Affiché sous le titre. Le même nom sur plusieurs projets les relie en bas de page (« Avec Nina ») |
 | `role` | non | `Cadrage et montage` | Affiché sous le titre |
+| `credits` | non | voir plus bas | L'équipe, en bas du projet |
 | `texte` | non | `"#ffffff"` | Couleur du texte si tu choisis un fond foncé (noir par défaut avec `fond`) |
 | `montrer_couverture` | non | `true` | Remontre l'image de couverture dans la galerie (masquée par défaut, elle est déjà en haut) |
 | `cacher` | non | `true` | Cache le projet sans le supprimer |
@@ -123,6 +124,21 @@ Toute l'image d'un album, du clip aux reels.
 - `place` : `avant` ou `apres` les photos.
 - `format` : `horizontale` ou `verticale`. Les verticales qui se suivent se mettent côte à côte.
 - `image` : image montrée avant la lecture. Sans elle, le site prend une image de la vidéo.
+
+## Crédits
+
+Une ligne par crédit, de une à plusieurs centaines. Une ligne vide sépare les groupes. Un générique plus haut que l'écran est replié, avec un bouton pour tout voir.
+
+```
+credits: |
+  Réalisation : Prénom Nom
+  Danse :
+  Prénom Nom
+  Prénom Nom
+
+  Lumière
+  Chef électro : Prénom Nom
+```
 
 ## Modifier ou supprimer
 
