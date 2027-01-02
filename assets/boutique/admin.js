@@ -117,7 +117,7 @@
         <div class="a-etiquettes" style="margin:0"><b>${c.numero}</b><span class="a-etiquette ${couleur}">${etat}</span>${c.mode === 'reel' ? '' : '<span class="a-etiquette">Test</span>'}</div>
         <span>${c.articles.map((a) => `${a.qte} × ${esc(a.titre)}${a.nom ? ' ' + esc(a.nom) : ''}`).join(', ')}</span>
         <small>${prix(c.total)}${c.pays ? `, dont ${prix(c.port)} de port` : ''}${c.payee_le ? ', le ' + jour(c.payee_le) : ''}${c.email ? ', ' + esc(c.email) : ''}</small>
-        ${c.pays && c.nom ? `<span class="o-adresse">${esc(adresse(c))}</span>` : ''}${c.suivi ? `<small>Suivi : ${esc(c.suivi)}</small>` : ''}</div>
+        ${c.pays && c.nom ? `<span class="o-adresse">${esc(adresse(c))}</span>` : ''}${c.suivi ? `<small>Suivi : ${c.lien_suivi ? `<a href="${esc(c.lien_suivi)}" target="_blank" rel="noopener">${esc(c.suivi)}</a>` : esc(c.suivi)}</small>` : ''}</div>
         <div class="actes">${c.etat === 'a_envoyer' ? '<button class="g-btn plein petit" data-a="envoyer">Marquer envoyée</button><button class="g-btn petit" data-a="adresse">Copier l’adresse</button>' : ''}
           ${c.etat === 'attente' ? '' : `<a class="g-btn petit" href="/boutique/commande/${c.jeton}" target="_blank">Page du client</a>`}
           ${c.email && c.etat !== 'remboursee' ? '<button class="g-btn petit" data-a="ecrire">Écrire</button>' : ''}
@@ -186,7 +186,8 @@
   const img = (i) => (i ? `<img src="/boutique/m/${i.id}/mini" alt="">` : '<span class="o-sans-image"></span>');
   function produits() {
     const stock = (v) => (v.stock === 0 ? 'épuisé' : `${v.edition ? `sur ${v.edition} ` : ''}en stock`);
-    const ligneStock = (p, v) => `<small class="o-stock" data-v="${v.id}"><span>${v.nom ? esc(v.nom) + ' : ' : ''}${prix(v.prix)}${v.stock === null && p.type !== 'numerique' ? ', sans limite de stock' : ''}</span>${v.stock === null ? '' : `<span class="o-pas"><button type="button" data-pas="-1" aria-label="Retirer un exemplaire du stock"${v.stock ? '' : ' disabled'}>−</button><b data-n aria-live="polite">${v.stock}</b><button type="button" data-pas="1" aria-label="Ajouter un exemplaire au stock">+</button></span><span data-texte>${stock(v)}</span>`}</small>`;
+    const plein = (v) => !!v.edition && v.stock >= v.edition; // jamais plus que l'édition limitée
+    const ligneStock = (p, v) => `<small class="o-stock" data-v="${v.id}"><span>${v.nom ? esc(v.nom) + ' : ' : ''}${prix(v.prix)}${v.stock === null && p.type !== 'numerique' ? ', sans limite de stock' : ''}</span>${v.stock === null ? '' : `<span class="o-pas"><button type="button" data-pas="-1" aria-label="Retirer un exemplaire du stock"${v.stock ? '' : ' disabled'}>−</button><b data-n aria-live="polite">${v.stock}</b><button type="button" data-pas="1" aria-label="Ajouter un exemplaire au stock"${plein(v) ? ' disabled' : ''}>+</button></span><span data-texte>${stock(v)}</span>`}</small>`;
     cadre('produits', `<section class="a-carte"><h2>Produits <button class="g-btn plein petit" data-a="nouveau">+ Nouveau produit</button></h2>
       ${D.produits.length ? `<div class="o-lignes" id="liste">${D.produits.map((p) => `<div class="o-ligne o-produit" data-id="${p.id}"><span class="o-poignee" title="Glisser pour ranger">⋮⋮</span>${img(p.images[0])}
         <div class="o-infos"><a href="#produits/${p.id}"><b>${esc(p.titre)}</b></a>${p.variantes.map((v) => ligneStock(p, v)).join('')}${p.type === 'numerique' && !p.fichier_nom ? '<small>Fichier manquant : pas en vente</small>' : ''}</div>
@@ -203,8 +204,8 @@
     // Chaque clic part tout de suite ; l'affichage reprend le chiffre du serveur quand le dernier est arrivé
     const pas = async (b) => {
       const l = b.closest('[data-v]'), p = D.produits.find((x) => x.id === b.closest('[data-id]').dataset.id), v = p.variantes.find((x) => x.id === l.dataset.v), n = Number(b.dataset.pas);
-      const montrer = () => { $('[data-n]', l).textContent = v.stock; $('[data-texte]', l).textContent = stock(v); $('[data-pas="-1"]', l).disabled = v.stock < 1; };
-      v.stock = Math.max(0, v.stock + n); montrer();
+      const montrer = () => { $('[data-n]', l).textContent = v.stock; $('[data-texte]', l).textContent = stock(v); $('[data-pas="-1"]', l).disabled = v.stock < 1; $('[data-pas="1"]', l).disabled = plein(v); };
+      v.stock = Math.min(v.edition || Infinity, Math.max(0, v.stock + n)); montrer();
       l.envois = (l.envois || 0) + 1;
       try { l.recu = (await api(`produits/${p.id}/stock`, 'PUT', { variante: v.id, pas: n })).stock; }
       catch (e) { toast(e.message); await charger().catch(() => {}); if (l.isConnected) produits(); return; }
@@ -318,7 +319,7 @@
     app.onclick = async (ev) => {
       const t = ev.target.closest('[data-a]'); if (!t) return;
       const a = t.dataset.a;
-      if (a === 'stock') { const i = $('[data-k=stock]', t.parentElement), n = Number(i.value.trim() || 0) + Number(t.dataset.pas); if (Number.isInteger(n) && n >= 0 && (i.value.trim() || n > 0)) i.value = n; }
+      if (a === 'stock') { const i = $('[data-k=stock]', t.parentElement), max = Number($('[data-k=edition]', t.closest('.o-variante')).value) || Infinity, n = Math.min(max, Number(i.value.trim() || 0) + Number(t.dataset.pas)); if (Number.isInteger(n) && n >= 0 && (i.value.trim() || n > 0)) i.value = n; }
       if (a === 'moins-photo') { const id = t.parentElement.dataset.i; images = images.filter((i) => i.id !== id); dessiner(); }
       if (a === 'plus-variante') { const d = $$('.o-variante').at(-1); $('#variantes').insertAdjacentHTML('beforeend', variante({ nom: '', prix: enCentimes($('[data-k=prix]', d).value) || 2000, stock: null, edition: 0, poids: Number($('[data-k=poids]', d).value) || 200 })); adapter(); }
       if (a === 'moins-variante') { t.closest('.o-variante').remove(); adapter(); }
@@ -329,6 +330,7 @@
     };
     const ecrit = (x, k) => $(`[data-k=${k}]`, x).value.trim();
     surEnvoi(async () => {
+      for (const x of $$('.o-variante')) { const s = Number(ecrit(x, 'stock')), e = Number(ecrit(x, 'edition')); if (e && s > e) throw new Error(`Le stock (${s}) dépasse l’édition limitée à ${e}.`); }
       await api('produits/' + p.id, 'PUT', {
         titre: f.titre.value, slug: p.slug, type: f.type.value, texte: f.texte.value, envoi: f.envoi.value, port: lirePort(), max_commande: Number(f.max_commande.value.trim() || 0), visible: f.visible.checked, images,
         details: $$('.o-detail').map((x) => ({ nom: ecrit(x, 'nom'), valeur: ecrit(x, 'valeur') })),

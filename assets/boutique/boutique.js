@@ -158,6 +158,17 @@
     catch (er) { etat.textContent = er.message; b.disabled = false; }
   });
 
+  // ---------- Suivre ma commande ----------
+  const suivi = $('[data-suivi]');
+  if (suivi) suivi.addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = $('button', suivi), etat = $('.formulaire-etat', suivi);
+    b.disabled = true; etat.textContent = '';
+    try { location.href = (await poster('suivi', Object.fromEntries(new FormData(suivi)))).url; }
+    catch (er) { etat.textContent = er.message; }
+    b.disabled = false;
+  });
+
   // ---------- Commande ----------
   if ($('[data-attente]')) {
     const cle = 'attente' + location.pathname, n = Number(sessionStorage.getItem(cle) || 0);

@@ -5,11 +5,11 @@
 import { estAdmin, preparerBase as preparerGaleries } from '../[[chemin]].js';
 import {
   VERSION_BOUTIQUE, LIMITE_STOCKAGE, REGLAGES_DEPART, Erreur, json, corps, reponseErreur, aleatoire, maintenant, numero, preparerBase, lireReglages, ecrireReglage,
-  venteEnCours, boutiqueOuverte, lireProduits, calculerPort, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes,
+  venteEnCours, boutiqueOuverte, lireProduits, calculerPort, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes, lienSuivi, plafond,
 } from '../../_boutique/commun.js';
 
 const TYPES = ['zine', 'tirage', 'numerique', 'autre'];
-const RESERVES = new Set(['api', 'm', 'panier', 'commande', 'conditions', 'telecharger', 'paiement-test']);
+const RESERVES = new Set(['api', 'm', 'panier', 'commande', 'conditions', 'telecharger', 'paiement-test', 'suivi']);
 const EVENEMENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.expired'];
 
 export async function onRequest(ctx) {
@@ -64,7 +64,7 @@ async function api(request, env, [a, b, c], url) {
     return json({
       reglages, produits, ouverte: boutiqueOuverte(reglages), en_vente: venteEnCours(reglages),
       stripe: { mode: modeDe(cle), apercu: cle ? cle.slice(0, 8) + '…' + cle.slice(-4) : '' }, stockage: { occupe, limite: LIMITE_STOCKAGE },
-      commandes: com.results.map((x) => ({ ...x, numero: numero(x), adresse: JSON.parse(x.adresse || '{}'), pays_nom: x.pays ? nomPays(x.pays) : '', articles: parCommande.get(x.jeton) || [] })),
+      commandes: com.results.map((x) => ({ ...x, numero: numero(x), lien_suivi: lienSuivi(x.suivi), adresse: JSON.parse(x.adresse || '{}'), pays_nom: x.pays ? nomPays(x.pays) : '', articles: parCommande.get(x.jeton) || [] })),
     });
   }
 
@@ -112,7 +112,7 @@ async function api(request, env, [a, b, c], url) {
     const de = "SELECT jeton FROM boutique_commandes WHERE mode <> 'reel' AND etat <> 'attente'";
     const deEnStock = "SELECT jeton FROM boutique_commandes WHERE mode <> 'reel' AND stock_rendu = 0 AND etat NOT IN ('attente', 'abandonnee')";
     await env.DB.batch([
-      env.DB.prepare(`UPDATE boutique_variantes SET stock = stock + COALESCE((SELECT SUM(x.qte) FROM boutique_articles x WHERE x.variante = boutique_variantes.id AND x.commande IN (${deEnStock})), 0) WHERE stock IS NOT NULL`),
+      env.DB.prepare(`UPDATE boutique_variantes SET stock = ${plafond(`stock + COALESCE((SELECT SUM(x.qte) FROM boutique_articles x WHERE x.variante = boutique_variantes.id AND x.commande IN (${deEnStock})), 0)`)} WHERE stock IS NOT NULL`),
       env.DB.prepare(`DELETE FROM boutique_articles WHERE commande IN (${de})`),
       env.DB.prepare("DELETE FROM boutique_commandes WHERE mode <> 'reel' AND etat <> 'attente'"),
     ]);
@@ -123,7 +123,7 @@ async function api(request, env, [a, b, c], url) {
     if (!['a_envoyer', 'envoyee', 'terminee', 'remboursee'].includes(d.etat)) throw new Erreur(400, 'État inconnu');
     // Remboursée et l'article ne part pas (ou revient) : ses exemplaires retournent en vente, une seule fois
     if (d.etat === 'remboursee' && d.restock === true) await env.DB.batch([
-      env.DB.prepare(`UPDATE boutique_variantes SET stock = stock + (SELECT SUM(x.qte) FROM boutique_articles x WHERE x.commande = ?1 AND x.variante = boutique_variantes.id)
+      env.DB.prepare(`UPDATE boutique_variantes SET stock = ${plafond('stock + (SELECT SUM(x.qte) FROM boutique_articles x WHERE x.commande = ?1 AND x.variante = boutique_variantes.id)')}
         WHERE stock IS NOT NULL AND id IN (SELECT variante FROM boutique_articles WHERE commande = ?1) AND EXISTS (SELECT 1 FROM boutique_commandes WHERE jeton = ?1 AND stock_rendu = 0 AND etat IN ('a_envoyer', 'envoyee', 'terminee'))`).bind(b),
       env.DB.prepare("UPDATE boutique_commandes SET stock_rendu = 1, etat = 'remboursee' WHERE jeton = ? AND stock_rendu = 0 AND etat IN ('a_envoyer', 'envoyee', 'terminee')").bind(b),
     ]);
@@ -239,7 +239,7 @@ async function produits(request, env, m, id, sous) {
   // − et + de la liste des produits : on ajoute ou retire, sans jamais réécrire le stock (une vente peut arriver en même temps)
   if (sous === 'stock' && m === 'PUT') {
     const d = await corps(request);
-    const v = await env.DB.prepare('UPDATE boutique_variantes SET stock = MAX(0, stock + ?) WHERE id = ? AND produit = ? AND stock IS NOT NULL RETURNING stock')
+    const v = await env.DB.prepare(`UPDATE boutique_variantes SET stock = ${plafond('MAX(0, stock + ?1)')} WHERE id = ?2 AND produit = ?3 AND stock IS NOT NULL RETURNING stock`)
       .bind(entier(d.pas, -1, 1, 'Stock'), String(d.variante), p.id).first();
     if (!v) throw new Erreur(409, 'Ce format n’a pas de limite de stock. Ouvre la fiche du produit pour en mettre une.');
     return json({ stock: v.stock });
@@ -289,9 +289,9 @@ async function produits(request, env, m, id, sous) {
         gardees.push(v.id);
         // Le stock est corrigé de la différence saisie : une vente faite pendant que la page était ouverte n'est jamais effacée
         const vu = v.stock_vu === null || v.stock_vu === undefined || v.stock_vu === '' ? null : entier(v.stock_vu, 0, 100000, 'Stock');
-        ordres.push(env.DB.prepare('UPDATE boutique_variantes SET nom = ?1, prix = ?2, poids = ?3, edition = ?4, ordre = ?5, stock = CASE WHEN ?6 IS NULL THEN NULL WHEN ?7 IS NULL OR stock IS NULL THEN ?6 ELSE MAX(0, stock + ?6 - ?7) END WHERE id = ?8')
+        ordres.push(env.DB.prepare(`UPDATE boutique_variantes SET nom = ?1, prix = ?2, poids = ?3, edition = ?4, ordre = ?5, stock = ${plafond('CASE WHEN ?6 IS NULL THEN NULL WHEN ?7 IS NULL OR stock IS NULL THEN ?6 ELSE MAX(0, stock + ?6 - ?7) END', '?4')} WHERE id = ?8`)
           .bind(nom, pv, poids, edition, i, stock, vu, v.id));
-      } else ordres.push(env.DB.prepare('INSERT INTO boutique_variantes (id, produit, nom, prix, poids, edition, ordre, stock) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(aleatoire(10), p.id, nom, pv, poids, edition, i, stock));
+      } else ordres.push(env.DB.prepare('INSERT INTO boutique_variantes (id, produit, nom, prix, poids, edition, ordre, stock) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(aleatoire(10), p.id, nom, pv, poids, edition, i, stock !== null && edition ? Math.min(stock, edition) : stock));
     });
     for (const v of avant) if (!gardees.includes(v)) ordres.push(env.DB.prepare('DELETE FROM boutique_variantes WHERE id = ?').bind(v));
     await env.DB.batch(ordres);
