@@ -455,8 +455,12 @@ export async function nettoyerAttentes(env) {
   for (const c of results) await verifierPaiement(env, c);
 }
 
-// Lien de suivi chez le transporteur, si le numéro ressemble à un numéro de La Poste
-export const lienSuivi = (n) => (/^[A-Z0-9.\s]+$/i.test(n || '') ? 'https://service.post.ch/ekp-web/ui/entry/search/' + encodeURIComponent(n.replace(/[.\s]/g, '')) : '');
+// Lien de suivi de La Poste (format donné sur post.ch), si le numéro y ressemble : 18 chiffres écrits 99.00.123456.12345678, ou un envoi international (RX123456785CH)
+export const lienSuivi = (n) => {
+  const t = String(n || '').replace(/[.\s-]/g, '').toUpperCase();
+  const code = /^\d{18}$/.test(t) ? t.replace(/^(..)(..)(.{6})/, '$1.$2.$3.') : /^[A-Z]{2}\d{9}[A-Z]{2}$/.test(t) ? t : '';
+  return code && 'https://www.post.ch/swisspost-tracking?formattedParcelCodes=' + code;
+};
 
 // Freine les robots : n demandes au plus par période (un quart d'heure) et par connexion
 async function compter(env, cle, max, duree, message) {
