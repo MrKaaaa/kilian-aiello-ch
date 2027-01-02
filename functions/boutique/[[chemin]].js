@@ -17,6 +17,7 @@ import {
   lireProduits, epuise, paysLivres, nomPays, chiffrer, cleStripe, modeDe, creerSession, creerCommande, commandeParJeton, articlesDe, payer, liberer,
   verifierPaiement, nettoyerAttentes, limiter, lienSuivi,
 } from '../_boutique/commun.js';
+import { envoyerConfirmations } from '../_boutique/emails.js';
 
 const HOTES_TECHNIQUES = /\.pages\.dev$/; // anciennes versions du site gardées par Cloudflare : pas de boutique
 const TYPES = { zine: 'Zine', tirage: 'Tirage photo', numerique: 'À télécharger', autre: '' };
@@ -33,11 +34,12 @@ export async function onRequest(ctx) {
     ctx.waitUntil(base.catch(() => {})); // va au bout même si le visiteur quitte la page
     await base;
     if (a === 'm' && lecture) return await image(env, b, c);
-    if (a === 'api') return await api(request, env, b, url);
+    const emails = () => ctx.waitUntil(envoyerConfirmations(env, url.origin).catch((e) => console.error('Emails', e))); // après la réponse, sans faire attendre
+    if (a === 'api') { const rep = await api(request, env, b, url); if (b === 'stripe') emails(); return rep; }
     if (!lecture) throw new Erreur(405, 'Méthode refusée');
     if (a === 'telecharger') return await telecharger(request, env, b, c);
     const r = await lireReglages(env);
-    if (a === 'commande' && b) return await pageCommande(env, url, r, b);
+    if (a === 'commande' && b) { const rep = await pageCommande(env, url, r, b); emails(); return rep; }
     if (a === 'suivi') return await pageSuivi(env, url);
     if (a === 'conditions') return await gabarit(env, url, 'Conditions de vente', `<section class="page b-page">${RETOUR}<h1 class="titre-page">Conditions de vente</h1><div class="b-conditions">${conditions(r.conditions)}</div></section>`);
     if (!boutiqueOuverte(r)) return await gabarit(env, url, r.titre, vide('La boutique est fermée', 'Elle rouvrira pour la prochaine sortie.', '/', 'Voir mes travaux').replace('</section>', SUIVRE + '</section>'));

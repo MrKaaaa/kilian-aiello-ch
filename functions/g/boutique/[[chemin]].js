@@ -5,8 +5,9 @@
 import { estAdmin, preparerBase as preparerGaleries } from '../[[chemin]].js';
 import {
   VERSION_BOUTIQUE, LIMITE_STOCKAGE, REGLAGES_DEPART, Erreur, json, corps, reponseErreur, aleatoire, maintenant, numero, preparerBase, lireReglages, ecrireReglage,
-  venteEnCours, boutiqueOuverte, lireProduits, calculerPort, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes, lienSuivi, plafond,
+  venteEnCours, boutiqueOuverte, lireProduits, calculerPort, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes, lienSuivi, plafond, commandeParJeton,
 } from '../../_boutique/commun.js';
+import { lireEmails, envoyerConfirmations, envoyerPour, envoyerEssai } from '../../_boutique/emails.js';
 
 const TYPES = ['zine', 'tirage', 'numerique', 'autre'];
 const RESERVES = new Set(['api', 'm', 'panier', 'commande', 'conditions', 'telecharger', 'paiement-test', 'suivi']);
@@ -25,7 +26,9 @@ export async function onRequest(ctx) {
     const base = preparerBase(env, url.origin);
     ctx.waitUntil(base.catch(() => {})); // va au bout même si le visiteur quitte la page
     await base;
-    return await api(request, env, chemin.slice(1), url);
+    const rep = await api(request, env, chemin.slice(1), url);
+    if (chemin[1] === 'tout') ctx.waitUntil(envoyerConfirmations(env, url.origin).catch((e) => console.error('Emails', e))); // rattrape un email qui n'a pas pu partir
+    return rep;
   } catch (e) { return reponseErreur(e); }
 }
 
@@ -54,16 +57,17 @@ async function api(request, env, [a, b, c], url) {
 
   if (a === 'tout' && m === 'GET') {
     await nettoyerAttentes(env);
-    const [reglages, produits, cle, com, art, occupe] = await Promise.all([
+    const [reglages, produits, cle, com, art, occupe, emails] = await Promise.all([
       lireReglages(env), lireProduits(env, { tous: true }), cleStripe(env),
       env.DB.prepare("SELECT * FROM boutique_commandes WHERE etat <> 'abandonnee' ORDER BY id DESC LIMIT 300").all(),
       env.DB.prepare("SELECT * FROM boutique_articles WHERE commande IN (SELECT jeton FROM boutique_commandes WHERE etat <> 'abandonnee' ORDER BY id DESC LIMIT 300) ORDER BY rowid").all(),
-      stockage(env),
+      stockage(env), lireEmails(env),
     ]);
     const parCommande = Map.groupBy(art.results, (x) => x.commande);
     return json({
       reglages, produits, ouverte: boutiqueOuverte(reglages), en_vente: venteEnCours(reglages),
       stripe: { mode: modeDe(cle), apercu: cle ? cle.slice(0, 8) + '…' + cle.slice(-4) : '' }, stockage: { occupe, limite: LIMITE_STOCKAGE },
+      emails: { actif: !!emails.cle, de: emails.de, reponse: emails.reponse },
       commandes: com.results.map((x) => ({ ...x, numero: numero(x), lien_suivi: lienSuivi(x.suivi), adresse: JSON.parse(x.adresse || '{}'), pays_nom: x.pays ? nomPays(x.pays) : '', articles: parCommande.get(x.jeton) || [] })),
     });
   }
@@ -118,7 +122,14 @@ async function api(request, env, [a, b, c], url) {
     ]);
     return json({ ok: true });
   }
-  if (a === 'commandes' && b && m === 'PUT') {
+  // Renvoyer un email à la main (aussi pour essayer avec une commande de test)
+  if (a === 'commandes' && b && c === 'email' && m === 'POST') {
+    const d = await corps(request), x = await commandeParJeton(env, b);
+    if (!x || !['a_envoyer', 'envoyee', 'terminee'].includes(x.etat)) throw new Erreur(404, 'Commande introuvable');
+    await envoyerPour(env, x, d.genre === 'envoi' && x.etat === 'envoyee' ? 'envoi' : 'confirmation', url.origin);
+    return json({ ok: true });
+  }
+  if (a === 'commandes' && b && !c && m === 'PUT') {
     const d = await corps(request);
     if (!['a_envoyer', 'envoyee', 'terminee', 'remboursee'].includes(d.etat)) throw new Erreur(400, 'État inconnu');
     // Remboursée et l'article ne part pas (ou revient) : ses exemplaires retournent en vente, une seule fois
@@ -130,6 +141,27 @@ async function api(request, env, [a, b, c], url) {
     const r = await env.DB.prepare("UPDATE boutique_commandes SET etat = ?1, suivi = ?2, envoyee_le = CASE WHEN ?1 = 'envoyee' THEN ?3 ELSE envoyee_le END, remboursee_le = CASE WHEN ?1 = 'remboursee' AND remboursee_le = '' THEN ?3 ELSE remboursee_le END WHERE jeton = ?4 AND etat NOT IN ('attente', 'abandonnee')")
       .bind(d.etat, texte(d.suivi, 60), maintenant(), b).run();
     if (!r.meta.changes) throw new Erreur(404, 'Commande introuvable');
+    // L'état est enregistré même si l'email ne part pas : le dashboard le dit et propose de réessayer
+    let email = '';
+    if (d.etat === 'envoyee' && d.prevenir === true) {
+      try { await envoyerPour(env, await commandeParJeton(env, b), 'envoi', url.origin); email = 'ok'; }
+      catch (e) { if (!e.status) console.error(e); email = e.status ? e.message : 'L’email n’a pas pu partir.'; await env.DB.prepare('UPDATE boutique_commandes SET email_erreur = ? WHERE jeton = ?').bind(email, b).run(); }
+    }
+    return json({ ok: true, email });
+  }
+
+  // Emails aux clients (Resend) : les réglages ne sont gardés que si l'email d'essai est bien parti
+  if (a === 'emails' && m === 'DELETE') {
+    await env.DB.prepare("DELETE FROM boutique_reglages WHERE nom = 'emails'").run();
+    return json({ ok: true });
+  }
+  if (a === 'emails' && m === 'PUT') {
+    const d = await corps(request), avant = await lireEmails(env);
+    const adresse = (v, quoi) => { const t = texte(v, 200); if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(t)) throw new Erreur(400, `${quoi} : adresse email illisible.`); return t; };
+    const r = { cle: texte(d.cle, 200) || avant.cle, de: adresse(d.de, 'Adresse d’envoi'), reponse: adresse(d.reponse, 'Réponses') }, essai = adresse(d.essai, 'Email d’essai');
+    if (!/^re_[A-Za-z0-9_]+$/.test(r.cle)) throw new Erreur(400, 'Il faut la clé de Resend, qui commence par re_.');
+    await envoyerEssai(env, r, essai, (await lireProduits(env)).find((p) => p.type !== 'numerique'), url.origin);
+    await ecrireReglage(env, 'emails', r).run();
     return json({ ok: true });
   }
 

@@ -21,6 +21,7 @@ Tout se règle dans le dashboard, sans passer par le CMS ni attendre une mise en
 - **Maximum par commande** : par produit, tous formats confondus (20 si rien n'est réglé). Le client saisit son adresse dans le panier et les frais s'affichent avant le paiement. Cette adresse va telle quelle dans la commande : Stripe ne la redemande pas. Un code postal qui ne correspond pas au pays est refusé (vingtaine de pays courants).
 - **Fichiers à télécharger** : gardés dans le stockage privé, jamais sur GitHub. Le lien n'existe qu'après le paiement (30 téléchargements au plus par achat).
 - **Suivre ma commande** : `/boutique/suivi`, en bas de la boutique. Le client entre son numéro et son email. Ouvert même quand la boutique est fermée.
+- **Emails aux clients** : confirmation dès le paiement, puis annonce du départ quand la commande est marquée envoyée. Ils passent par Resend (gratuit, 100 par jour et 3000 par mois). Si un envoi échoue, il est retenté pendant un jour, et le dashboard l'affiche. Les commandes de test n'en reçoivent pas toutes seules : bouton « Envoyer la confirmation ».
 - **Sans clé Stripe** : faux paiement, pour essayer. Ne pas mettre un vrai fichier en vente à ce moment-là.
 
 ## Passer aux vrais paiements
@@ -30,6 +31,12 @@ Tout se règle dans le dashboard, sans passer par le CMS ni attendre une mise en
 3. Compléter l'adresse dans les conditions de vente et relire le texte.
 4. Effacer les commandes de test (en bas de Commandes), mettre les vrais produits, poids et prix.
 5. Coller la clé `sk_live_…`. Dans Stripe, activer les reçus par email pour les paiements réussis : le reçu contient le lien de la commande.
+
+## Relier les emails (Resend)
+
+1. Créer un compte gratuit sur resend.com.
+2. Domains › Add domain : `kilian-aiello.ch`, puis accepter l'ajout automatique des enregistrements dans Cloudflare. Ils s'ajoutent à ceux des emails Infomaniak sans les remplacer : ne rien supprimer.
+3. API keys › Create : droit « Sending access ». Coller la clé dans Réglages › Emails aux clients. Elle n'est gardée que si l'email d'essai part.
 
 ## Tarifs de port de départ (exemples)
 
