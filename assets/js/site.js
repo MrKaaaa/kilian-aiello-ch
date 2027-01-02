@@ -65,7 +65,7 @@
 
   // ---------- Apparitions au défilement ----------
   const aVoir = $$('.planche');
-  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .etape, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .apropos, .meme-client h2, .meme-client li, .fin > *').forEach(el => {
+  $$('.sommaire .etiquette, .sommaire .filtres, .serie, .rub-intro:not([hidden]), .colophon > *, .colophon-projet > *, .lecteur, .service, .pour-qui, .etape, .grand-lien, .page > .chapeau, .page > .lien, .contact-mail, .insta-bloc, .formulaire, .contact-liste, .apropos, .credits > *, .meme-client h2, .meme-client li, .fin > *').forEach(el => {
     el.classList.add('apparait');
     const freres = [...el.parentElement.children];
     el.style.setProperty('--i', Math.min(freres.indexOf(el), 8));
@@ -500,11 +500,24 @@
     vis.addEventListener('touchcancel', () => { if (x0 !== null && sens === 'x') decaler(0, true); x0 = null; });
   }
 
+  // ---------- Crédits très longs : repliés, un bouton déroule tout ----------
+  const pli = $('.credits-pli'), toutCredits = $('.credits-tout');
+  if (pli && pli.scrollHeight > innerHeight * .8) {
+    pli.style.maxHeight = Math.round(innerHeight * .45) + 'px';
+    pli.classList.add('plie'); toutCredits.hidden = false;
+    toutCredits.addEventListener('click', () => {
+      pli.classList.add('bouge'); pli.classList.remove('plie');
+      pli.style.maxHeight = pli.scrollHeight + 'px';
+      toutCredits.setAttribute('aria-expanded', 'true'); toutCredits.hidden = true;
+      setTimeout(() => { pli.style.maxHeight = ''; pli.classList.remove('bouge'); }, calme ? 0 : 850); // la hauteur redevient libre (rotation de l'écran)
+    }, { once: true });
+  }
+
   // ---------- Feuilleter la série : petit repère en bas (photo 3 / 14, précédente, suivante) ----------
   const feuil = $('.feuilleter');
   if (feuil && imgsSerie.length) {
     const figs = imgsSerie.map(img => img.closest('.photo'));
-    const num = $('.f-num', feuil), prec = $('.f-prec', feuil), suiv = $('.f-suiv', feuil), fin = $('.videos-apres, .meme-client, .fin');
+    const num = $('.f-num', feuil), prec = $('.f-prec', feuil), suiv = $('.f-suiv', feuil), fin = $('.videos-apres, .credits, .meme-client, .fin');
     let actuelle = 0;
     const centre = f => { const r = f.getBoundingClientRect(); return r.top + r.height / 2; };
     const maj = () => {

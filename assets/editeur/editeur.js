@@ -893,7 +893,7 @@
         m.couverture ||= m.photos[0];
         m.categorie = m.videos.length ? (m.photos.some((x) => x !== m.couverture) ? 'mixte' : 'video') : 'photo';
         m.videos = m.videos.map((v) => Object.fromEntries(Object.entries(v).filter(([, x]) => x !== '' && x != null))).filter((v) => v.lien || v.fichier);
-        const ordre = ['title', 'date', 'rubriques', 'categorie', 'lieu', 'client', 'role', 'couverture', 'photos', 'disposition', 'videos', 'video_banniere', 'masquer_titre', 'couleur_titre', 'couleur_titre_perso', 'published', 'cacher', 'epingle', 'publier_le'];
+        const ordre = ['title', 'date', 'rubriques', 'categorie', 'lieu', 'client', 'role', 'credits', 'couverture', 'photos', 'disposition', 'videos', 'video_banniere', 'masquer_titre', 'couleur_titre', 'couleur_titre_perso', 'published', 'cacher', 'epingle', 'publier_le'];
         const propre = {};
         // « photos » reste toujours écrit, même vide : sinon le site montrerait toutes les images du dossier
         for (const k of [...ordre, ...Object.keys(m)]) { const v = m[k]; if (k in propre || v === '' || v == null || v === false && k !== 'published' || Array.isArray(v) && !v.length && k !== 'photos') continue; propre[k] = v; }
@@ -990,6 +990,8 @@
         <div class="e-colonnes"><div class="e-principal">
           <section class="a-carte" data-depot="photos"><h2><span>Photos <span class="n" id="nb"></span></span><span id="disposition"></span></h2><div id="photos"></div><input type="file" id="fichiers" accept="image/*" multiple hidden></section>
           <section class="a-carte"><h2>Texte</h2>${zoneTexte('body', m.body, 5)}</section>
+          <section class="a-carte"><h2>Crédits</h2><textarea class="g-input" id="credits" data-p="credits" rows="4" aria-label="Crédits" placeholder="Réalisation : Prénom Nom&#10;Maquillage : Prénom Nom">${esc(m.credits)}</textarea>
+            <small class="e-aide">Une ligne par crédit, autant que tu veux. Plusieurs noms pour un rôle : un par ligne, juste en dessous. Une ligne vide sépare les groupes. Vide : rien ne s’affiche.</small></section>
           <section class="a-carte"><h2>Vidéos</h2><div class="e-videos" id="videos"></div>
             <div class="e-ajout-video"><input class="g-input" id="lien" placeholder="Colle un lien YouTube ou Vimeo" aria-label="Lien d’une vidéo"><button type="button" class="g-btn" data-a="ajouter-lien">Ajouter</button></div>
             <small class="e-aide">Un reel en .mp4 (25 Mo au maximum) se glisse dans la page, comme une photo.</small></section></div>
@@ -1007,6 +1009,7 @@
             ${suggestions('clients', 'client')}${suggestions('lieux', 'lieu')}${suggestions('roles', 'role')}</section></div></div>`);
       brancher(); photos(); videos(); apercu();
       const t = $('#titre'), g = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }; g(); t.addEventListener('input', g);
+      const cr = $('#credits'), h = () => { cr.style.height = 'auto'; cr.style.height = Math.min(cr.scrollHeight + 4, innerHeight * 0.7) + 'px'; }; h(); cr.addEventListener('input', h); // grandit avec le générique
       t.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); t.blur(); } };
       if (nouveau && !m.title) t.focus();
       $('#lien').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('[data-a=ajouter-lien]').click(); } };

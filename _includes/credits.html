@@ -1,0 +1,42 @@
+{%- comment -%}
+  Crédits d'un projet (champ « Crédits » de l'éditeur), écrits librement, une ligne par crédit :
+    Rôle : Nom           → rôle à gauche, nom à droite
+    Rôle :               → les lignes suivantes sont les noms
+    ligne sans « : »     → un nom de plus pour le rôle juste au-dessus ; en début de groupe, un titre ou une phrase
+    ligne vide           → nouveau groupe
+{%- endcomment -%}
+{%- assign saut = "
+" -%}
+{%- assign cr_lignes = page.credits | replace: " ", " " | replace: " ", " " | split: saut -%}
+{%- assign cr_nb = 0 -%}{%- assign cr_groupe = false -%}{%- assign cr_role = false -%}
+{%- capture cr_html -%}
+{%- for brut in cr_lignes -%}
+  {%- assign l = brut | strip -%}
+  {%- if l == "" -%}
+    {%- if cr_role -%}</div></dl>{%- endif -%}{%- if cr_groupe -%}</div>{%- endif -%}
+    {%- assign cr_groupe = false -%}{%- assign cr_role = false -%}
+    {%- continue -%}
+  {%- endif -%}
+  {%- assign cr_nb = cr_nb | plus: 1 -%}
+  {%- unless cr_groupe -%}<div class="credits-groupe">{%- assign cr_groupe = true -%}{%- endunless -%}
+  {%- assign role = l | split: ":" | first | strip -%}
+  {%- assign avant_lien = l | split: "://" | first -%}
+  {%- if l contains ":" and role != "" and avant_lien contains ":" or avant_lien == l -%}
+    {%- assign debut = l | split: ":" | first | append: ":" -%}
+    {%- assign nom = l | remove_first: debut | strip -%}
+    {%- if cr_role -%}</div>{%- else -%}<dl>{%- assign cr_role = true -%}{%- endif -%}
+    <div><dt>{{ role | escape }}</dt>{%- if nom != "" -%}<dd>{{ nom | escape }}</dd>{%- endif -%}
+  {%- elsif cr_role -%}<dd>{{ l | escape }}</dd>
+  {%- else -%}<p>{{ l | escape }}</p>
+  {%- endif -%}
+{%- endfor -%}
+{%- if cr_role -%}</div></dl>{%- endif -%}{%- if cr_groupe -%}</div>{%- endif -%}
+{%- endcapture -%}
+{%- if cr_nb > 0 %}
+  <section class="credits{% if cr_nb > 10 %} credits-longs{% endif %}" aria-labelledby="credits-titre">
+    <h2 id="credits-titre">{{ site.data.fixe.credits | default: "Crédits" }}</h2>
+    <div class="credits-corps"><div class="credits-pli" id="credits-liste"><div class="credits-liste">{{ cr_html }}</div></div>
+      <button class="credits-tout" type="button" aria-controls="credits-liste" aria-expanded="false" hidden>{{ site.data.fixe.credits_tout | default: "Voir tous les crédits" }} <span aria-hidden="true">↓</span></button>
+    </div>
+  </section>
+{%- endif -%}
