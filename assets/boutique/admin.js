@@ -111,16 +111,19 @@
   // ─── Commandes ───
   function commandes() {
     const adresse = (c) => { const a = c.adresse; return [c.nom, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(' '), a.state, c.pays_nom].filter(Boolean).join('\n'); };
+    // Où en sont les emails de cette commande
+    const courrier = (c) => (c.etat === 'attente' ? '' : c.email_erreur ? `<small class="o-alerte">Email pas parti : ${esc(c.email_erreur)}</small>` : c.email_confirme || c.email_envoi ? `<small>${[c.email_confirme && 'Confirmation envoyée le ' + jour(c.email_confirme), c.email_envoi && 'départ annoncé le ' + jour(c.email_envoi)].filter(Boolean).join(', ').replace(/^d/, 'D')}</small>` : '');
     const ligne = (c) => {
       const [etat, couleur] = ETATS[c.etat] || ['Paiement en cours', ''];
       return `<div class="o-ligne o-commande" data-c="${c.jeton}"><div class="infos">
         <div class="a-etiquettes" style="margin:0"><b>${c.numero}</b><span class="a-etiquette ${couleur}">${etat}</span>${c.mode === 'reel' ? '' : '<span class="a-etiquette">Test</span>'}</div>
         <span>${c.articles.map((a) => `${a.qte} × ${esc(a.titre)}${a.nom ? ' ' + esc(a.nom) : ''}`).join(', ')}</span>
         <small>${prix(c.total)}${c.pays ? `, dont ${prix(c.port)} de port` : ''}${c.payee_le ? ', le ' + jour(c.payee_le) : ''}${c.email ? ', ' + esc(c.email) : ''}</small>
-        ${c.pays && c.nom ? `<span class="o-adresse">${esc(adresse(c))}</span>` : ''}${c.suivi ? `<small>Suivi : ${c.lien_suivi ? `<a href="${esc(c.lien_suivi)}" target="_blank" rel="noopener">${esc(c.suivi)}</a>` : esc(c.suivi)}</small>` : ''}</div>
+        ${c.pays && c.nom ? `<span class="o-adresse">${esc(adresse(c))}</span>` : ''}${c.suivi ? `<small>Suivi : ${c.lien_suivi ? `<a href="${esc(c.lien_suivi)}" target="_blank" rel="noopener">${esc(c.suivi)}</a>` : esc(c.suivi)}</small>` : ''}${courrier(c)}</div>
         <div class="actes">${c.etat === 'a_envoyer' ? '<button class="g-btn plein petit" data-a="envoyer">Marquer envoyée</button><button class="g-btn petit" data-a="adresse">Copier l’adresse</button>' : ''}
           ${c.etat === 'attente' ? '' : `<a class="g-btn petit" href="/boutique/commande/${c.jeton}" target="_blank">Page du client</a>`}
           ${c.email && c.etat !== 'remboursee' ? '<button class="g-btn petit" data-a="ecrire">Écrire</button>' : ''}
+          ${D.emails.actif && c.email && ['a_envoyer', 'envoyee', 'terminee'].includes(c.etat) ? `<button class="g-btn petit" data-a="email">${c.etat === 'envoyee' ? (c.email_envoi ? 'Renvoyer l’email de départ' : 'Annoncer le départ') : c.email_confirme ? 'Renvoyer la confirmation' : 'Envoyer la confirmation'}</button>` : ''}
           ${c.etat === 'envoyee' ? '<button class="g-btn petit" data-a="retour">Pas encore envoyée</button>' : ''}
           ${['a_envoyer', 'envoyee', 'terminee'].includes(c.etat) ? '<button class="g-btn petit" data-a="rembourser">Rembourser</button>' : ''}</div></div>`;
     };
@@ -137,6 +140,7 @@
         if (t.dataset.a === 'vider') { if (!confirm('Effacer toutes les commandes de test ? Leurs exemplaires reviennent en stock.')) return; await api('commandes/test', 'DELETE'); }
         if (t.dataset.a === 'adresse') { await navigator.clipboard.writeText(adresse(c)); toast('Adresse copiée'); return; }
         if (t.dataset.a === 'ecrire') { mail(c, `Votre commande ${c.numero}`, `Bonjour,\n\n\n\nLe lien de votre commande : ${lien}\n\nKilian Aiello`); return; }
+        if (t.dataset.a === 'email') { t.disabled = true; try { await api(`commandes/${c.jeton}/email`, 'POST', { genre: c.etat === 'envoyee' ? 'envoi' : 'confirmation' }); toast('Email envoyé'); } finally { t.disabled = false; } }
         if (t.dataset.a === 'retour') await api('commandes/' + c.jeton, 'PUT', { etat: 'a_envoyer', suivi: '' });
         if (t.dataset.a === 'rembourser') return rembourser(c);
         if (t.dataset.a === 'envoyer') return envoyer(c, lien, mail);
@@ -155,17 +159,19 @@
   function envoyer(c, lien, mail) {
     const m = modale(`<h3>${c.numero} est partie</h3>
       <label class="g-champ"><span>Numéro de suivi (facultatif)</span><input class="g-input" name="suivi" autocomplete="off" autofocus></label>
-      <label class="a-interrupteur"><input type="checkbox" name="prevenir"${c.email ? ' checked' : ''}><span><b>Prévenir le client</b><small>Ouvre un email déjà écrit, il ne reste qu’à l’envoyer.</small></span></label>
+      <label class="a-interrupteur"><input type="checkbox" name="prevenir"${c.email && (c.mode === 'reel' || !D.emails.actif) ? ' checked' : ''}><span><b>Prévenir le client</b><small>${D.emails.actif ? `Un email part tout de suite à ${esc(c.email)}, avec le suivi.` : 'Ouvre un email déjà écrit, il ne reste qu’à l’envoyer.'}</small></span></label>
       <div class="boutons"><button class="g-btn" type="button" data-fermer>Annuler</button><button class="g-btn plein" type="submit">Marquer envoyée</button></div>`);
     $('form', m).addEventListener('submit', async (ev) => {
       ev.preventDefault();
       const suivi = ev.target.suivi.value.trim(), prevenir = ev.target.prevenir.checked;
+      const b = $('[type=submit]', m); b.disabled = true; // un seul email, même avec un double clic
       try {
-        await api('commandes/' + c.jeton, 'PUT', { etat: 'envoyee', suivi });
+        const r = await api('commandes/' + c.jeton, 'PUT', { etat: 'envoyee', suivi, prevenir: prevenir && D.emails.actif });
         m.remove();
-        if (prevenir) mail(c, `Votre commande ${c.numero} est partie`, `Bonjour,\n\nVotre commande ${c.numero} est partie aujourd'hui.${suivi ? `\nNuméro de suivi : ${suivi}` : ''}\n\nVous la retrouvez ici : ${lien}\n\nMerci et à bientôt,\nKilian Aiello`);
+        if (r.email) toast(r.email === 'ok' ? 'Envoyée, client prévenu' : 'Envoyée, mais l’email n’est pas parti');
+        if (prevenir && !D.emails.actif) mail(c, `Votre commande ${c.numero} est partie`, `Bonjour,\n\nVotre commande ${c.numero} est partie aujourd'hui.${suivi ? `\nNuméro de suivi : ${suivi}` : ''}\n\nVous la retrouvez ici : ${lien}\n\nMerci et à bientôt,\nKilian Aiello`);
         await charger(); commandes();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toast(e.message); b.disabled = false; }
     });
   }
   function rembourser(c) {
@@ -428,16 +434,31 @@
         <p>${s.mode === 'demo' ? 'Stripe n’est pas encore relié. Les commandes passent par un faux paiement, pour tout essayer.' : s.mode === 'test' ? `Stripe est relié en <b>mode test</b> (${esc(s.apercu)}). Aucun vrai argent.` : `Stripe est relié, <b>les paiements sont réels</b> (${esc(s.apercu)}).`}</p>
         <label class="g-champ"><span>${s.mode === 'demo' ? 'Clé secrète Stripe' : 'Remplacer la clé'}</span><input class="g-input" type="password" data-cle autocomplete="off" placeholder="sk_test_… pour essayer, sk_live_… pour vendre"><small>Dans Stripe : Développeurs, Clés API. Elle reste sur le serveur et n’est plus jamais affichée.</small></label>
         <div class="g-actions" style="flex-wrap:wrap"><button class="g-btn" type="button" data-a="stripe">Relier Stripe</button>${s.mode === 'demo' ? '' : '<button class="g-btn danger" type="button" data-a="delier">Retirer la clé</button>'}</div></section>
+      <section class="a-carte"><h2>Emails aux clients</h2>
+        <p>${D.emails.actif ? `Chaque commande payée reçoit une confirmation, envoyée par <b>${esc(D.emails.de)}</b>. Quand tu marques un colis envoyé, le client est prévenu.` : 'Une confirmation avec les articles, le total, l’adresse et un bouton pour suivre la commande. Un deuxième email part avec le colis. Il faut un compte Resend gratuit (100 emails par jour).'}</p>
+        <div class="o-deux"><label class="g-champ"><span>${D.emails.actif ? 'Remplacer la clé Resend' : 'Clé Resend'}</span><input class="g-input" type="password" data-email="cle" autocomplete="off" placeholder="re_…"></label>
+          <label class="g-champ"><span>Envoyer depuis</span><input class="g-input" type="email" data-email="de" value="${esc(D.emails.de)}"></label>
+          <label class="g-champ"><span>Recevoir les réponses sur</span><input class="g-input" type="email" data-email="reponse" value="${esc(D.emails.reponse)}"></label>
+          <label class="g-champ"><span>M’envoyer l’essai à</span><input class="g-input" type="email" data-email="essai" value="${esc(D.emails.reponse)}"></label></div>
+        <div class="g-actions" style="flex-wrap:wrap"><button class="g-btn" type="button" data-a="emails">${D.emails.actif ? 'Enregistrer et renvoyer un essai' : 'Relier et m’envoyer un essai'}</button>${D.emails.actif ? '<button class="g-btn danger" type="button" data-a="emails-stop">Arrêter les emails</button>' : ''}</div>
+        <p class="g-erreur" role="alert" data-email-erreur></p></section>
       <section class="a-carte"><h2>Conditions de vente <a class="g-btn petit" href="/boutique/conditions" target="_blank">Voir la page</a></h2>
         ${r.conditions.includes('à compléter') ? '<p class="a-avertissement">Il manque ton adresse. En Suisse, une boutique en ligne doit l’afficher, et TWINT la demande aussi.</p>' : ''}
         <label class="g-champ"><span>Texte</span><textarea class="g-input" name="conditions" rows="16">${esc(r.conditions)}</textarea><small>Une ligne qui commence par ## est un titre. C’est un modèle de départ, à relire.</small></label></section>
       <p class="a-infos">Stockage de la boutique : ${Math.round(D.stockage.occupe / 1e6)} Mo sur ${D.stockage.limite / 1e6} Mo.</p>
       ${barre()}</form>`);
-    app.oninput = (ev) => { if (!ev.target.matches('[data-cle]')) modifie = true; };
+    app.oninput = (ev) => { if (!ev.target.matches('[data-cle], [data-email]')) modifie = true; };
     app.onclick = async (ev) => {
       const t = ev.target.closest('[data-a]'); if (!t) return;
       if (modifie) return toast('Enregistre d’abord tes changements');
       try {
+        if (t.dataset.a === 'emails') {
+          const er = $('[data-email-erreur]'); er.textContent = ''; t.disabled = true;
+          const d = Object.fromEntries($$('[data-email]').map((x) => [x.dataset.email, x.value.trim()]));
+          try { await api('emails', 'PUT', d); } catch (e) { er.textContent = e.message + ' Rien n’a été changé.'; t.disabled = false; return; }
+          await route(); return toast('Essai envoyé à ' + d.essai);
+        }
+        if (t.dataset.a === 'emails-stop') { if (!confirm('Arrêter les emails automatiques ? La clé est effacée.')) return; await api('emails', 'DELETE'); await route(); return; }
         if (t.dataset.a === 'stripe') {
           const cle = $('[data-cle]').value.trim();
           if (!cle) return $('[data-cle]').focus();
