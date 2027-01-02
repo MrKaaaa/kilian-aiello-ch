@@ -16,10 +16,11 @@ import {
   maxParCommande, maxDuProduit, lireAdresse, PAYS_AVEC_REGION,
   VERSION_BOUTIQUE, TELECHARGEMENTS_MAX, Erreur, esc, prix, numero, json, corps, reponseErreur, preparerBase, lireReglages, venteEnCours, boutiqueOuverte,
   lireProduits, epuise, paysLivres, nomPays, chiffrer, cleStripe, modeDe, creerSession, creerCommande, commandeParJeton, articlesDe, payer, liberer,
-  verifierPaiement, nettoyerAttentes, limiter, lienSuivi, aleatoire, maintenant, peutSeRetracter,
+  verifierPaiement, nettoyerAttentes, limiter, limiterEmail, lienSuivi, aleatoire, maintenant, peutSeRetracter,
 } from '../_boutique/commun.js';
 import { adresseVendeur, paragraphes, conditionsHtml, dateSuisse, CONTACT } from '../_boutique/juridique.js';
 import { envoyerConfirmations, envoyerAccuses, lireEmails, prevenirKilian, texteRetractation } from '../_boutique/emails.js';
+import { numeroUnique, regleScripts } from '../g/[[chemin]].js';
 
 const HOTES_TECHNIQUES = /\.pages\.dev$/; // anciennes versions du site gardées par Cloudflare : pas de boutique
 const TYPES = { zine: 'Zine', tirage: 'Tirage photo', numerique: 'À télécharger', autre: '' };
@@ -64,12 +65,14 @@ async function gabarit(env, url, titre, contenu, { status = 200, description = '
   const r = await env.ASSETS.fetch(new Request(url.origin + '/boutique-gabarit/'));
   if (!r.ok) throw new Error('gabarit absent');
   const valeurs = { TITRE: esc(titre), DESCRIPTION: esc(description), CONTENU: contenu };
+  const n = numeroUnique();
   let html = (await r.text())
+    .replace(/<script(?=[\s>])/g, `<script nonce="${n}"`) // seulement ceux de l'habillage : le contenu arrive après
     .replace(/@@(TITRE|DESCRIPTION|CONTENU)@@/g, (_, k) => valeurs[k])
     .replaceAll('/boutique-gabarit/', esc(url.pathname))
     .replace('@@VERSION@@', VERSION_BOUTIQUE);
   if (image) html = html.replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${esc(url.origin + image)}">`).replace(/\s*<meta property="og:image:(width|height)"[^>]*>/g, '');
-  const h = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY' };
+  const h = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'content-security-policy': regleScripts(n) };
   if (prive || status !== 200) h['x-robots-tag'] = 'noindex';
   if (prive) { h['referrer-policy'] = 'no-referrer'; }
   return new Response(html, { status, headers: h });
@@ -261,9 +264,13 @@ async function image(env, id, taille) {
 
 async function telecharger(request, env, jeton, articleId) {
   if (/prefetch/.test(request.headers.get('sec-purpose') || '')) return new Response(null, { status: 503 }); // pas compté comme un téléchargement
-  const a = await env.DB.prepare(`SELECT a.*, c.etat FROM boutique_articles a JOIN boutique_commandes c ON c.jeton = a.commande
+  const a = await env.DB.prepare(`SELECT a.*, c.etat, c.mode FROM boutique_articles a JOIN boutique_commandes c ON c.jeton = a.commande
     WHERE a.id = ? AND a.commande = ? AND a.type = 'numerique'`).bind(articleId || '', jeton || '').first();
   if (!a || !['a_envoyer', 'envoyee', 'terminee'].includes(a.etat)) throw new Erreur(404, 'Ce téléchargement n’existe pas ou n’est pas encore payé.');
+  // Commande de test (faux paiement ou carte de test) : un fichier témoin, jamais le vrai
+  if (a.mode !== 'reel') return new Response(`Commande de test : le téléchargement marche.\nLe vrai fichier (${a.titre}) n'est donné qu'après un vrai paiement.\n`, { headers: {
+    'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff', 'content-disposition': 'attachment; filename="TEST.txt"', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer',
+  } });
   const o = await env.GALERIES.get('boutique/fichiers/' + a.produit);
   if (!o) throw new Erreur(404, 'Le fichier n’est plus là. Écrivez-moi et je vous le renvoie.');
   if (request.method === 'GET') {
@@ -315,8 +322,10 @@ async function api(request, env, action, url) {
   // Suivre ma commande : les numéros se suivent et se devinent, donc il faut aussi l'email. Même réponse quelle que soit l'erreur.
   if (action === 'suivi') {
     await limiter(env, request, 'suivi', 10);
+    const reussi = await limiterEmail(env, emailDe(b)); // et par email, d'où que viennent les demandes
     const c = await commandeDe(env, b);
     if (!c) throw new Erreur(404, 'Aucune commande avec ce numéro et cet email. Vérifiez les deux, puis réessayez.');
+    await reussi();
     return json({ url: '/boutique/commande/' + c.jeton });
   }
 
@@ -324,9 +333,11 @@ async function api(request, env, action, url) {
   if (action === 'retracter') {
     await limiter(env, request, 'suivi', 10);
     const t = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
-    const nom = t(b.nom, 120), c = await commandeDe(env, b);
+    const nom = t(b.nom, 120);
     if (!nom) throw new Erreur(422, 'Il manque votre nom.');
+    const reussi = await limiterEmail(env, emailDe(b)), c = await commandeDe(env, b);
     if (!c) throw new Erreur(404, `Aucune commande avec ce numéro et cet email. Vérifiez les deux, ou écrivez-moi à ${CONTACT} : votre message compte aussi.`);
+    await reussi();
     const x = { id: aleatoire(16), commande: c.jeton, nom, email: c.email, articles: t(b.articles, 300), recue_le: maintenant() };
     const ok = await env.DB.prepare(`INSERT INTO boutique_retractations (id, commande, nom, email, articles, recue_le)
       SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE (SELECT COUNT(*) FROM boutique_retractations WHERE commande = ?2) < 5`).bind(...Object.values(x)).run();
@@ -373,8 +384,9 @@ async function api(request, env, action, url) {
   throw new Erreur(404, 'Introuvable');
 }
 
+const emailDe = (b) => String(b.email || '').trim().slice(0, 200);
 async function commandeDe(env, b) {
-  const n = String(b.numero || '').match(/^\s*(?:KA)?[\s-]*(\d{4,9})\s*$/i), email = String(b.email || '').trim();
+  const n = String(b.numero || '').match(/^\s*(?:KA)?[\s-]*(\d{4,9})\s*$/i), email = emailDe(b);
   return n && email && env.DB.prepare("SELECT * FROM boutique_commandes WHERE id = ? AND email <> '' AND lower(email) = lower(?) AND etat NOT IN ('attente', 'abandonnee')").bind(Number(n[1]) - 1000, email).first();
 }
 // Email à Kilian. Resend pas encore relié : c'est le navigateur qui l'envoie par Web3Forms. Un échec ne bloque rien, tout est dans le dashboard.

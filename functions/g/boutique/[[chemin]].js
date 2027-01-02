@@ -2,7 +2,7 @@
 //  Dashboard de la boutique : /g/boutique (même mot de passe et même connexion que les galeries, /g/admin)
 //    /g/boutique/api/...  → données, réservées à l'admin
 // ─────────────────────────────────────────────────────────────
-import { estAdmin, preparerBase as preparerGaleries } from '../[[chemin]].js';
+import { estAdmin, preparerBase as preparerGaleries, regleScripts } from '../[[chemin]].js';
 import {
   VERSION_BOUTIQUE, LIMITE_STOCKAGE, REGLAGES_DEPART, Erreur, json, corps, reponseErreur, aleatoire, maintenant, numero, preparerBase, lireReglages, ecrireReglage,
   venteEnCours, boutiqueOuverte, lireProduits, calculerPort, nomPays, cleStripe, modeDe, stripe, nettoyerAttentes, lienSuivi, plafond, commandeParJeton,
@@ -43,7 +43,7 @@ function page() {
 <link rel="apple-touch-icon" href="/assets/boutique/icone-telephone.png">
 <link rel="stylesheet" href="/assets/galerie/galerie.css?v=b${VERSION_BOUTIQUE}"><link rel="stylesheet" href="/assets/boutique/admin.css?v=${VERSION_BOUTIQUE}">
 </head><body class="g-admin"><div id="app" class="g-chargement"></div><script src="/assets/boutique/export.js?v=${VERSION_BOUTIQUE}" defer></script><script src="/assets/boutique/admin.js?v=${VERSION_BOUTIQUE}" defer></script></body></html>`,
-  { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY' } });
+  { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY', 'content-security-policy': regleScripts() } });
 }
 
 const texte = (v, max) => String(v ?? '').trim().slice(0, max);

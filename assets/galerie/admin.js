@@ -825,7 +825,7 @@
         lignes.push([v.nom, f.nom, noms[c?.statut] || 'sans avis', c?.commentaire || '']);
       }
     }
-    const csv = '\ufeff' + lignes.map((l) => l.map((x) => '"' + String(x).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    const csv = '\ufeff' + lignes.map((l) => l.map((x) => '"' + String(x).replace(/^(?=\s*[=+\-@])/, "'").replace(/"/g, '""') + '"').join(';')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = (E.g.galerie.titre || 'selection').replace(/[\\/:*?"<>|]+/g, '-') + ' - sélection.csv';

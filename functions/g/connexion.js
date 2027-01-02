@@ -1,5 +1,5 @@
 // Page de connexion commune aux dashboards (site, galeries, boutique) : /g/connexion?retour=/g/boutique
-import { estAdmin, preparerBase, motDePasseAccepte, retourSur, VERSION_FRONT } from './[[chemin]].js';
+import { estAdmin, preparerBase, motDePasseAccepte, retourSur, numeroUnique, regleScripts, VERSION_FRONT } from './[[chemin]].js';
 import { lireApp, COMPTE } from '../_dashboard/github.js';
 
 const ERREURS = {
@@ -20,6 +20,7 @@ export async function onRequestGet({ request, env }) {
   const retour = retourSur(url.searchParams.get('retour'));
   if (await estAdmin(request, env)) return Response.redirect(url.origin + retour, 302);
   const app = await lireApp(env), mdp = await motDePasseAccepte(env);
+  const n = numeroUnique();
   const erreur = ERREURS[url.searchParams.get('erreur')] || '';
   const champs = `<label class="g-champ"><span>Mot de passe admin</span><input class="g-input" type="password" name="mdp" autocomplete="current-password" required${app ? '' : ' autofocus'}></label>
       <button class="g-btn${app ? '' : ' plein'}" type="submit">Se connecter</button>`;
@@ -35,7 +36,7 @@ export async function onRequestGet({ request, env }) {
   ${app ? `<a class="g-btn plein" style="text-decoration:none" href="/g/github/entrer?retour=${encodeURIComponent(retour)}">${LOGO} Continuer avec GitHub</a>` : ''}
   ${mdp ? (app ? `<details><summary>Utiliser le mot de passe</summary><div>${champs}</div></details>` : champs) : ''}
 </form></main>
-<script>
+<script nonce="${n}">
 document.querySelector('form').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const f = ev.target, er = document.querySelector('.g-erreur');
@@ -45,5 +46,5 @@ document.querySelector('form').addEventListener('submit', async (ev) => {
   er.textContent = (r && (await r.json().catch(() => ({}))).erreur) || 'Erreur réseau';
   f.mdp.select();
 });
-</script></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin' } });
+</script></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY', 'content-security-policy': regleScripts(n), 'referrer-policy': 'same-origin' } });
 }

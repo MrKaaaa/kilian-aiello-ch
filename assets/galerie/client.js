@@ -63,7 +63,7 @@
       E.data = await requete('');
     } catch (e) {
       app.classList.remove('g-chargement');
-      if (e.status === 401) return porte(e.data?.titre);
+      if (e.status === 401) return porte();
       if (e.status === 410) {
         const date = e.data?.expire_le ? new Date(e.data.expire_le + 'T12:00').toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
         return vide('Galerie expirée', `Cette galerie était disponible${date ? ' jusqu’au ' + date : ''}. Les photos ne sont plus en ligne : écrivez-moi si vous avez besoin de quelque chose.`, e.data?.contact);
@@ -104,11 +104,11 @@
     app.innerHTML = `<main class="g-vide"><h1>${esc(titre)}</h1><p>${esc(texte)}</p>${contact ? `<p><a class="g-btn plein" href="mailto:${esc(contact)}?subject=${encodeURIComponent(titre)}">M’écrire</a></p>` : ''}</main><p class="g-signature">Kilian Aiello</p>`;
   }
 
-  function porte(titre) {
+  function porte() {
     app.innerHTML = `
       <main class="g-porte"><form>
         <p class="surtitre">Galerie privée</p>
-        <h1>${esc(titre || 'Vos photos')}</h1>
+        <h1>Vos photos</h1>
         <label class="g-champ"><span>Mot de passe</span>
           <input class="g-input" type="password" name="mdp" autocomplete="current-password" required autofocus></label>
         <p class="g-erreur" role="alert"></p>

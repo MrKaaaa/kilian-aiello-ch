@@ -561,7 +561,7 @@
       else charger().then(relireAttente).catch(() => {}); // quelqu'un d'autre a pu écrire (tâches automatiques)
     } catch (e) {
       if (e.message === 'Connexion nécessaire') return;
-      app.className = ''; app.innerHTML = `<main class="g-vide"><h1>Oups</h1><p>${esc(e.message)}</p><div><button class="g-btn plein" onclick="location.reload()">Réessayer</button></div></main>`;
+      app.className = ''; app.innerHTML = `<main class="g-vide"><h1>Oups</h1><p>${esc(e.message)}</p><div><button class="g-btn plein" type="button">Réessayer</button></div></main>`; $('button', app).onclick = () => location.reload();
     }
   }
   addEventListener('hashchange', route);
@@ -1129,7 +1129,7 @@
         <small class="e-aide">Tout est sur GitHub, rien ne compte dans le stockage de tes galeries.</small></section>
       <section class="a-carte"><h2>Connexion</h2><p>Relié à GitHub avec le compte <b>${esc(e.compte)}</b>.</p>
         ${e.github_ok ? inter('data-r="mdp"', e.mdp_aussi, 'Garder aussi le mot de passe', 'Désactivé, on n’entre que par GitHub. C’est plus sûr.') : '<p class="a-avertissement">Tu es entré avec le mot de passe. <a href="/g/github/entrer?retour=/g/site">Connecte-toi avec GitHub</a> pour ne plus en avoir besoin.</p>'}
-        <div><button type="button" class="a-lien-texte e-gauche" data-a="relier">Relier GitHub à nouveau</button> <button type="button" class="a-lien-texte" data-a="deconnexion">Se déconnecter</button></div></section></div>`);
+        <div><button type="button" class="a-lien-texte e-gauche" data-a="relier">Relier GitHub à nouveau</button> <button type="button" class="a-lien-texte" data-a="partout">Déconnecter tous mes appareils</button> <button type="button" class="a-lien-texte" data-a="deconnexion">Se déconnecter</button></div></section></div>`);
     api('depot').then(({ ko }) => {
       const go = ko / 1e6, z = $('#place'); if (!z || !ko) return;
       z.innerHTML = `<div class="ligne"><b>Dépôt GitHub</b><span>${go < 1 ? Math.round(ko / 1000) + ' Mo' : go.toFixed(1) + ' Go'} sur 10 Go conseillés</span></div><div class="barre"><i style="width:${Math.min(100, go * 10)}%"></i></div><small>Dont ${(poids / 1e6).toFixed(0)} Mo affichés sur le site. Le reste, ce sont les anciennes versions. Il reste de la place pour environ ${Math.max(0, Math.floor((10e6 - ko) / 1500 / 100) * 100)} photos.</small>`;
@@ -1146,6 +1146,7 @@
     app.onclick = async (ev) => {
       const a = ev.target.closest('[data-a]')?.dataset.a;
       if (a === 'deconnexion') { await fetch('/g/api/admin/deconnexion', { method: 'POST' }); location.href = '/g/connexion?retour=/g/site'; }
+      if (a === 'partout' && await confirmer('Déconnecter tous tes appareils ?', 'Utile si tu as perdu un téléphone ou un ordinateur. Il faudra te reconnecter partout, ici aussi.', 'Déconnecter')) { await fetch('/g/api/admin/deconnexion/partout', { method: 'POST' }); location.href = '/g/connexion?retour=/g/site'; }
       if (a === 'relier' && await confirmer('Relier à nouveau ?', 'À faire seulement si la connexion à GitHub ne marche plus. Une nouvelle app sera créée.', 'Continuer')) location.href = '/g/github/creer';
     };
   }

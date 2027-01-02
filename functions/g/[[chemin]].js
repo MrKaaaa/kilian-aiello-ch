@@ -14,7 +14,7 @@
 // ─────────────────────────────────────────────────────────────
 import { prevenirKilian } from '../_boutique/emails.js';
 
-export const VERSION_FRONT = '26';
+export const VERSION_FRONT = '27';
 const RESERVES = new Set(['admin', 'api', 'm', 'assets', 'boutique', 'site', 'github', 'connexion']); // les autres dashboards (functions/g/…)
 const DUREE_JETON_MEDIA = 12 * 3600; // un lien d'image copié ne marche que quelques heures
 const DUREE_SESSION_CLIENT = 30 * 86400;
@@ -243,7 +243,7 @@ function slugifier(s) {
 }
 
 // En IPv6, une même connexion dispose d'une plage entière (/64) : on compte par plage
-function reseau(ip) {
+export function reseau(ip) {
   if (!ip.includes(':') || ip.includes('.')) return ip;
   const [avant, apres] = ip.split('::');
   const g = avant ? avant.split(':') : [];
@@ -282,8 +282,15 @@ async function verifierEssais(env, request, cible) {
   };
 }
 
+// Un navigateur n'exécute que les scripts du site, et ceux que le serveur a marqués lui-même avec ce numéro à usage unique
+export const numeroUnique = () => b64url(crypto.getRandomValues(new Uint8Array(16)));
+export const regleScripts = (n = '') => ["default-src 'self'", `script-src 'self'${n ? ` 'nonce-${n}'` : ''}`, "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://i.ytimg.com", "media-src 'self' blob:", "connect-src 'self' blob: https://api.web3forms.com",
+  "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ');
+
 // ─── Pages HTML (coquilles légères, tout le reste est chargé en JS) ───
 function page(titre, contenu, script, status = 200, attrs = '') {
+  const n = numeroUnique();
   const html = `<!doctype html>
 <html lang="fr"><head>
 <meta charset="utf-8">
@@ -302,7 +309,7 @@ function page(titre, contenu, script, status = 200, attrs = '') {
 <link rel="apple-touch-icon" href="/assets/galerie/icone-telephone.png">
 <link rel="preload" href="/assets/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/galerie/galerie.css?v=${VERSION_FRONT}">
-</head><body ${attrs}>${contenu}${script}</body></html>`;
+</head><body ${attrs}>${contenu}${script.replace('<script>', `<script nonce="${n}">`)}</body></html>`;
   return new Response(html, {
     status,
     headers: {
@@ -310,6 +317,7 @@ function page(titre, contenu, script, status = 200, attrs = '') {
       'cache-control': 'no-store',
       'x-robots-tag': 'noindex, nofollow',
       'x-frame-options': 'DENY',
+      'content-security-policy': regleScripts(n),
       'referrer-policy': 'no-referrer',
     },
   });
@@ -379,7 +387,7 @@ async function apiClient(request, env, chemin, ctx) {
 
   if (g && expiree(g) && !g.purgee) ctx.waitUntil(purgerExpirees(env).catch(() => {}));
   const ok = await accesClient(request, env, g);
-  if (!ok) return json({ mot_de_passe: true, titre: g.titre }, 401);
+  if (!ok) return json({ mot_de_passe: true }, 401); // pas même le titre avant le mot de passe
 
   if (!action && methode === 'GET' && g.livree_le) {
     // Projet livré : uniquement les fichiers que Kilian a livrés, téléchargeables en pleine qualité
@@ -533,9 +541,10 @@ async function media(request, env, chemin, url, ctx) {
 
 // ─── Admin ───
 // Le mot de passe fait partie de la session : le changer déconnecte tous les appareils
-const sujetAdmin = (env) => 'admin:' + env.ADMIN_MOT_DE_PASSE;
+// « serie » change quand Kilian déconnecte tous ses appareils : les sessions d'avant ne valent plus rien
+const sujetAdmin = async (env) => 'admin:' + env.ADMIN_MOT_DE_PASSE + (await lireCle(env, 'serie'));
 // Session ouverte avec GitHub : liée à l'app GitHub en place (functions/_dashboard/github.js)
-export const sujetGithub = (app) => 'admin-github:' + app.client_id;
+export const sujetGithub = async (env, app) => 'admin-github:' + app.client_id + (await lireCle(env, 'serie'));
 
 // Petites valeurs privées (table « cles »)
 export const lireCle = async (env, nom) => (await env.DB.prepare('SELECT valeur FROM cles WHERE nom = ?').bind(nom).first())?.valeur || '';
@@ -555,10 +564,18 @@ export const retourSur = (v) => (/^\/g\/(admin|boutique|site)(#[\w/.-]*)?$/.test
 
 export async function estAdmin(request, env) {
   const v = cookies(request).ka_admin;
-  if (!v) return false;
-  if (await jetonValide(env, sujetAdmin(env), v)) return motDePasseAccepte(env);
+  if (!v || (await lireCle(env, sessionFinie(v)))) return false;
+  if (await jetonValide(env, await sujetAdmin(env), v)) return motDePasseAccepte(env);
   const app = await lireCle(env, 'github');
-  return !!app && jetonValide(env, sujetGithub(JSON.parse(app)), v);
+  return !!app && jetonValide(env, await sujetGithub(env, JSON.parse(app)), v);
+}
+// Se déconnecter annule la session sur le serveur aussi : une copie du cookie ne sert plus à rien
+const sessionFinie = (v) => 'fin:' + (String(v).split('.')[1] || '');
+async function finirSession(env, v) {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM cles WHERE nom LIKE 'fin:%' AND CAST(valeur AS INTEGER) < ?").bind(sec()),
+    env.DB.prepare('INSERT OR REPLACE INTO cles (nom, valeur) VALUES (?, ?)').bind(sessionFinie(v), String(parseInt(v, 10))),
+  ]);
 }
 
 async function apiAdmin(request, env, chemin, url) {
@@ -575,9 +592,13 @@ async function apiAdmin(request, env, chemin, url) {
       throw new Erreur(403, 'Mot de passe incorrect.');
     }
     await essais.reussite();
-    return json({ ok: true }, 200, { 'set-cookie': cookie('ka_admin', await jeton(env, sujetAdmin(env), DUREE_SESSION_ADMIN), DUREE_SESSION_ADMIN) });
+    return json({ ok: true }, 200, { 'set-cookie': cookie('ka_admin', await jeton(env, await sujetAdmin(env), DUREE_SESSION_ADMIN), DUREE_SESSION_ADMIN) });
   }
   if (a === 'deconnexion' && m === 'POST') {
+    if (await estAdmin(request, env)) {
+      if (b === 'partout') await ecrireCle(env, 'serie', ':' + aleatoire(16));
+      else await finirSession(env, cookies(request).ka_admin);
+    }
     return json({ ok: true }, 200, { 'set-cookie': cookie('ka_admin', '', 0) });
   }
   if (!(await estAdmin(request, env))) throw new Erreur(401, 'Connexion nécessaire');
