@@ -1,6 +1,6 @@
 ---
 title: Antalya
-date: 2027-01-02
+date: 2025-09-16
 rubriques:
   - _rubriques/voyage.md
   - _rubriques/perso.md
