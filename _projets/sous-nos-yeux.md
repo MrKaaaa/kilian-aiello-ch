@@ -3,6 +3,7 @@ title: Sous nos yeux
 date: 2027-01-02
 rubriques:
   - _rubriques/editorial.md
+  - _rubriques/plateau.md
 categorie: photo
 client: Batcam
 role: Photographe plateau
