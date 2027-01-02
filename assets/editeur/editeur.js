@@ -929,6 +929,7 @@
       clic(a, b, ev) {
         const i = Number(b.closest('[data-i]')?.dataset.i);
         if (a === 'choisir') return $('#fichiers').click();
+        if (a === 'choisir-video') return $('#fichiers-video').click();
         if (a === 'disposition') { ed.m.disposition = b.dataset.v; touche(); photos(); }
         if (a === 'couv') { ed.m.couverture = ed.m.photos[i]; touche(); photos(); apercu(); toast('C’est la couverture'); }
         if (a === 'oter-photo') oter(i);
@@ -1009,7 +1010,8 @@
             <small class="e-aide">Une ligne par crédit, autant que tu veux. Plusieurs noms pour un rôle : un par ligne, juste en dessous. Une ligne vide sépare les groupes. Vide : rien ne s’affiche.</small></section>
           <section class="a-carte"><h2>Vidéos et Instagram</h2><div class="e-videos" id="videos"></div>
             <div class="e-ajout-video"><input class="g-input" id="lien" placeholder="Lien YouTube, Vimeo ou Instagram" aria-label="Lien d’une vidéo ou d’un post Instagram"><button type="button" class="g-btn" data-a="ajouter-lien">Ajouter</button></div>
-            <small class="e-aide">Un reel en .mp4 (25 Mo au maximum) se glisse dans la page, comme une photo. Pour Instagram, colle le lien d’un reel ou d’un post public.</small></section></div>
+            <button type="button" class="g-btn e-choisir-mp4" data-a="choisir-video">Importer une vidéo .mp4</button><input type="file" id="fichiers-video" accept="video/mp4,.mp4" multiple hidden>
+            <small class="e-aide">.mp4 : 25 Mo au maximum, tu peux aussi le glisser dans la page. Instagram : le lien d’un reel ou d’un post public.</small></section></div>
           <div class="e-cote">
           <section class="a-carte"><h2>Couverture <label class="g-btn petit">Autre image<input type="file" accept="image/*" hidden data-casier="couverture"></label></h2><div id="apercu"></div>
             ${couleurs('couleur_titre', '')}${inter('data-p="masquer_titre"', m.masquer_titre, 'Cacher le titre', 'Quand il est déjà dans l’image.')}
