@@ -27,7 +27,7 @@ credits: |-
   Montage @seb.gerner
   Composition originale @sofia_dgy
   Grade @lukasschaller.color
-couverture: /assets/medias/projets/sous-nos-yeux/dscf1294-edit.jpg
+couverture: /assets/medias/projets/sous-nos-yeux/dscf1375-edit.jpg
 photos:
   - /assets/medias/projets/sous-nos-yeux/dscf1294-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1278-edit.jpg
