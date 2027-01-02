@@ -53,7 +53,7 @@
   };
 
   // ─── État ───
-  const S = { etat: null, tete: '', arbre: new Map(), textes: new Map(), shas: new Map(), attente: [], attenteFichiers: new Set(), publieLe: 0, ligne: 'ok' };
+  const S = { etat: null, tete: '', arbre: new Map(), textes: new Map(), depot: new Map(), attente: [], attenteFichiers: new Set(), publieLe: 0, ligne: 'ok' };
   let Ed = null;             // ce qui est ouvert dans l'éditeur
   const N = new Map();       // photos et vidéos envoyées mais pas encore enregistrées
   const cacheTextes = new Map();
@@ -81,8 +81,42 @@
       if (!cacheTextes.has(x.sha)) cacheTextes.set(x.sha, await api('blob/' + x.sha, { texte: true }));
       textes.set(p, cacheTextes.get(x.sha));
     }));
-    Object.assign(S, { tete, arbre, textes });
+    Object.assign(S, { tete, arbre, depot: textes });
+    poser();
   }
+
+  // ─── Petits changements (ordre, épingle, visibilité) : visibles tout de suite, enregistrés en arrière-plan ───
+  // S.depot = les textes du dépôt ; S.textes = les mêmes, avec ces changements déjà posés dessus.
+  const differes = new Map(); // nom du changement → { textes(), message, dit }
+  let minuteurDiffere = 0;
+  function poser() {
+    S.textes = new Map(S.depot);
+    for (const d of differes.values()) for (const [c, t] of Object.entries(d.textes())) S.textes.set(c, t);
+  }
+  function differer(nom, textes, message, dit) {
+    differes.set(nom, { textes, message, dit });
+    poser(); entete();
+    clearTimeout(minuteurDiffere); minuteurDiffere = setTimeout(envoyerDifferes, 1200); // plusieurs gestes de suite = un seul enregistrement
+  }
+  async function envoyerDifferes() {
+    clearTimeout(minuteurDiffere);
+    const lot = [...differes];
+    if (!lot.length) return true;
+    const finir = () => { for (const [nom, d] of lot) if (differes.get(nom) === d) differes.delete(nom); poser(); };
+    try {
+      await ecrire(() => ({ textes: Object.assign({}, ...lot.map(([, d]) => d.textes())) }), [...new Set(lot.map(([, d]) => d.message))].join(', '));
+      finir(); entete();
+      if (!differes.size) toast(lot.at(-1)[1].dit);
+      return true;
+    } catch (e) {
+      finir(); entete();
+      if (!Ed) { const o = location.hash.slice(1); if (o === 'categories') pageCategories(); else if (!o || o === 'projets') pageProjets(); }
+      toast('Pas enregistré : ' + e.message);
+      return false;
+    }
+  }
+  const finirDifferes = async () => { while (differes.size) if (!(await envoyerDifferes())) return false; return true; };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) envoyerDifferes(); });
 
   // ─── Lire et écrire les fichiers du site ───
   function lireMd(chemin) {
@@ -245,7 +279,13 @@
   // ─── Enregistrer : un seul commit, posé sur la dernière version ───
   // Trie comme le fait le script Python du site : morceau de chemin par morceau de chemin
   const ordrePython = (a, b) => { const x = a.split('/'), y = b.split('/'); for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return x.length - y.length; };
-  async function ecrire(preparer, message) {
+  let fileEcriture = Promise.resolve(); // un enregistrement à la fois
+  function ecrire(preparer, message) {
+    const r = fileEcriture.then(() => ecrireMaintenant(preparer, message));
+    fileEcriture = r.catch(() => {});
+    return r;
+  }
+  async function ecrireMaintenant(preparer, message) {
     for (let essai = 0; ; essai++) {
       await charger();
       const prevu = await preparer();
@@ -266,7 +306,7 @@
         if (o.delete(p)) change = true;
       }
       if (change) fichiers.push({ chemin: '_data/orientations.yml', texte: '# Fichier créé automatiquement (orientation des photos). Ne pas modifier.\n' + [...o].sort((a, b) => ordrePython(a[0], b[0])).map(([k, v]) => `"${k}": ${v}\n`).join('') });
-      const utiles = fichiers.filter((f) => f.texte === undefined || f.texte !== S.textes.get(f.chemin)).filter((f) => !f.supprimer || S.arbre.has(f.chemin));
+      const utiles = fichiers.filter((f) => f.texte === undefined || f.texte !== S.depot.get(f.chemin)).filter((f) => !f.supprimer || S.arbre.has(f.chemin));
       if (!utiles.length) return true;
       try {
         const { sha } = await api('enregistrer', { methode: 'POST', corps: { vu: S.tete, message, fichiers: utiles } });
@@ -436,11 +476,12 @@
         if (!actif) { if (doigt) { if (d > 8) lache(); return; } if (d < 5) return; commencer(); }
         viser();
       };
-      const lache = () => {
+      const lache = (e) => {
         clearTimeout(minuteur); cancelAnimationFrame(defile);
         for (const t of ['pointerup', 'pointercancel']) removeEventListener(t, lache);
         removeEventListener('pointermove', bouge);
         if (!actif) return;
+        if (e?.type === 'pointerup') { liste.getAnimations({ subtree: true }).forEach((n) => n.finish()); dernier = -1e3; x = e.clientX; y = e.clientY; viser(); } // geste rapide : la place compte au moment de lâcher
         actif = false; fantome.remove(); el.classList.remove('tire'); document.body.classList.remove('e-glisse');
         const pasDeClic = (e) => { e.stopPropagation(); e.preventDefault(); }; // lâcher n'ouvre rien
         addEventListener('click', pasDeClic, true); setTimeout(() => removeEventListener('click', pasDeClic, true), 60);
@@ -464,13 +505,17 @@
   function entete() {
     const z = document.getElementById('publier');
     if (!z) return;
-    const n = S.attente.length;
+    const n = S.attente.length || (differes.size ? 1 : 0);
     z.innerHTML = S.ligne === 'cours' && !n ? `<button class="g-btn petit e-cours" type="button" data-publier><i></i>Mise en ligne…</button>`
       : n ? `<button class="g-btn petit plein" type="button" data-publier>${ico('fusee')} Publier <span class="n">${n}</span></button>`
         : `<button class="g-btn petit e-calme" type="button" data-publier>${ico('ok')} En ligne</button>`;
   }
   document.addEventListener('click', (ev) => {
     if (!ev.target.closest('[data-publier]')) return;
+    if (differes.size) {
+      const b = ev.target.closest('[data-publier]'); b.disabled = true; b.textContent = 'Un instant…';
+      return finirDifferes().then((ok) => relireAttente().then(() => { if (ok) document.querySelector('#publier [data-publier]')?.click(); }));
+    }
     if (S.ligne === 'cours' && !S.attente.length) return modale('<h3>Mise en ligne</h3><p>Ton site se met à jour, ça prend environ 3 minutes. Tu peux continuer à travailler ou fermer cette page.</p><div class="boutons"><button class="g-btn plein" type="button" data-fermer>Compris</button></div>');
     if (Ed?.modifie) return enregistrerEd().then((ok) => ok && relireAttente().then(fenetrePublier));
     fenetrePublier();
@@ -500,6 +545,8 @@
       const premier = !S.tete;
       if (premier) await charger();
       S.orientations = orientations();
+      if (id && [...differes.keys()].some((k) => k.startsWith(`_projets/${id}.md`))) await finirDifferes(); // la page s'ouvre sur la bonne version
+      if (dernierHash !== h) return;
       if (onglet === 'projets' && id) { if (id === 'nouveau') pageProjet(null); else if (S.textes.has(`_projets/${id}.md`)) pageProjet(`_projets/${id}.md`); else location.hash = 'projets'; }
       else if (onglet === 'categories' && id) { if (id === 'nouvelle') pageRubrique(null); else if (S.textes.has(`_rubriques/${id}.md`)) pageRubrique(`_rubriques/${id}.md`); else location.hash = 'categories'; }
       else if (onglet === 'categories') pageCategories();
@@ -515,7 +562,7 @@
     }
   }
   addEventListener('hashchange', route);
-  addEventListener('beforeunload', (ev) => { garderBrouillon(); if (Ed && (enCoursEd || enChemin(Ed.m).some((n) => n.etat !== 'erreur'))) { ev.preventDefault(); ev.returnValue = ''; } });
+  addEventListener('beforeunload', (ev) => { garderBrouillon(); if (differes.size) envoyerDifferes(); if (differes.size || Ed && (enCoursEd || enChemin(Ed.m).some((n) => n.etat !== 'erreur'))) { ev.preventDefault(); ev.returnValue = ''; } });
 
   // ─── Premier lancement : relier GitHub ───
   function accueilGithub() {
@@ -557,7 +604,7 @@
     app.onclick = async (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.filtre !== undefined) { filtre = b.dataset.filtre; if (mode === 'choix') pageProjets(); else filtrer(); }
-      if (b.dataset.a === 'mode' && b.dataset.v !== mode) enregistrerOrdre({ mode: b.dataset.v, projets: lireYml('_data/ordre.yml').projets?.length ? lireYml('_data/ordre.yml').projets : tous.map((p) => p.chemin) }).then(() => dernierHash.startsWith('projets') || !dernierHash ? pageProjets() : 0);
+      if (b.dataset.a === 'mode' && b.dataset.v !== mode) return enregistrerOrdre({ mode: b.dataset.v, projets: lireYml('_data/ordre.yml').projets?.length ? lireYml('_data/ordre.yml').projets : tous.map((p) => p.chemin) }), pageProjets();
       if (b.dataset.a === 'menu') { ev.preventDefault(); menuProjet(b, tous.find((p) => p.chemin === b.closest('[data-i]').dataset.i)); }
       if (b.dataset.a === 'deconnexion') { await fetch('/g/api/admin/deconnexion', { method: 'POST' }); location.href = '/g/connexion?retour=/g/site'; }
     };
@@ -578,7 +625,7 @@
       el.classList.toggle('attend', S.attenteFichiers.has(c) || [...S.attenteFichiers].some((f) => f.startsWith(d)));
     }
   }
-  const enregistrerOrdre = (o) => ecrire(() => ({ textes: { '_data/ordre.yml': ecrireYml('_data/ordre.yml', { ...lireYml('_data/ordre.yml'), ...o }) } }), 'Ordre des projets').then(() => toast('Ordre enregistré')).catch((e) => toast(e.message));
+  const enregistrerOrdre = (o) => differer('ordre', () => ({ '_data/ordre.yml': ecrireYml('_data/ordre.yml', { ...lireYml('_data/ordre.yml'), ...o }) }), 'Ordre des projets', 'Ordre enregistré');
 
   function menuProjet(bouton, p) {
     document.querySelectorAll('.e-menu').forEach((x) => x.remove());
@@ -603,10 +650,8 @@
       if (a === 'copier') return navigator.clipboard.writeText(url).then(() => toast('Lien copié'), () => toast(url));
       if (a === 'supprimer') return supprimerProjet(p.chemin);
       const change = a === 'epingle' ? { epingle: !p.epingle } : { published: a !== 'brouillon', cacher: a === 'lien' };
-      try {
-        await ecrire(() => { const d = lireMd(p.chemin); return { textes: { [p.chemin]: ecrireMd({ ...d, ...change }) } }; }, p.title);
-        toast(a === 'epingle' ? (change.epingle ? 'Épinglé' : 'Désépinglé') : 'Enregistré'); if (!Ed) pageProjets();
-      } catch (er) { toast(er.message); }
+      differer(p.chemin + Object.keys(change), () => { if (!S.textes.has(p.chemin)) return {}; return { [p.chemin]: ecrireMd({ ...lireMd(p.chemin), ...change }) }; }, p.title, a === 'epingle' ? (change.epingle ? 'Épinglé' : 'Désépinglé') : 'Enregistré');
+      if (!Ed) pageProjets();
     };
   }
   async function supprimerProjet(chemin) {
@@ -965,7 +1010,7 @@
       <p class="e-aide">C’est l’ordre des filtres sur ton site. Glisse une catégorie pour la déplacer.</p>
       <section class="a-carte e-serre"><div class="o-lignes" id="liste">${l.map((r) => { const n = tous.filter((p) => (p.rubriques || []).includes(r.chemin)).length; return `<a class="e-ligne" data-i="${esc(r.chemin)}" href="#categories/${esc(r.slug)}" draggable="false"><span class="e-poignee">${ico('poignee')}</span><span><b>${esc(r.title)}</b><small>${n ? pluriel(n, 'projet') : 'Aucun projet'}${r.cacher ? ' · Cachée des filtres' : ''}</small></span>${ico('avance')}</a>`; }).join('')}</div></section>`);
     app.onclick = null;
-    rangeable($('#liste'), '.e-ligne', (ordre) => ecrire(() => ({ textes: { '_data/ordre_categories.yml': ecrireYml('_data/ordre_categories.yml', { ...lireYml('_data/ordre_categories.yml'), categories: ordre }) } }), 'Ordre des catégories').then(() => toast('Ordre enregistré')).catch((e) => toast(e.message)));
+    rangeable($('#liste'), '.e-ligne', (ordre) => differer('categories', () => ({ '_data/ordre_categories.yml': ecrireYml('_data/ordre_categories.yml', { ...lireYml('_data/ordre_categories.yml'), categories: ordre }) }), 'Ordre des catégories', 'Ordre enregistré'));
   }
   function pageRubrique(chemin) {
     accepterFichiers('', null);
