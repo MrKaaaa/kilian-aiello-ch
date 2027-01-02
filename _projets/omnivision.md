@@ -30,4 +30,4 @@ published: true
 ---
 Réalisation de photos pour l'affiche de la mini-série "**OMNIVISION**", ainsi que photos de plateau.
 
-Liens Vimeo : [https://vimeo.com/1159456307/a40df7b27f](https://vimeo.com/1159456307/a40df7b27f)
+Lien Vimeo : [https://vimeo.com/1159456307/a40df7b27f](https://vimeo.com/1159456307/a40df7b27f)
