@@ -1,10 +1,10 @@
 # Bloc « À propos » de la page Contact (modifiable depuis le CMS).
 titre: Kilian Aiello
-photo: ""
-chapeau: "Photographe et vidéaste basé à Lausanne. Je photographie les gens comme ils sont, *au flash et en couleur.*"
+photo: /assets/medias/a-propos/photo-cv-cepv-2026.jpg
+chapeau: Photographe et vidéaste basé à Lausanne. Je photographie les gens comme ils sont, *au flash et en couleur.*
 texte: |
   <p>J'ai commencé par photographier mes amis, les concerts et les fêtes, puis les mariages et les tournages de clips. Ce qui m'intéresse, ce sont les gens et les moments où personne ne pose.</p>
   <p>Aujourd'hui je travaille en photo et en vidéo : prise de vue, réalisation, cadrage, montage et étalonnage. En 2026, j'ai sorti mon premier zine, <em>Le temps de souffler un peu</em>.</p>
 reperes:
-- titre: Langues
-  texte: Français, anglais
+  - titre: Langues
+    texte: Français, anglais
