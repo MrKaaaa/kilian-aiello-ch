@@ -29,25 +29,20 @@ credits: |-
   Grade @lukasschaller.color
 couverture: /assets/medias/projets/sous-nos-yeux/dscf1375-edit.jpg
 photos:
-  - /assets/medias/projets/sous-nos-yeux/dscf1294-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1278-edit.jpg
+  - /assets/medias/projets/sous-nos-yeux/dscf1375-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1266-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1203-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1302-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1308-edit.jpg
-  - /assets/medias/projets/sous-nos-yeux/dscf1375-edit.jpg
-  - /assets/medias/projets/sous-nos-yeux/dscf1454-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1567-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1463-edit.jpg
-  - /assets/medias/projets/sous-nos-yeux/dscf1574-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1586-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1630-edit.jpg
-  - /assets/medias/projets/sous-nos-yeux/dscf1659-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1711-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1790-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1811-edit.jpg
   - /assets/medias/projets/sous-nos-yeux/dscf1860-edit.jpg
-  - /assets/medias/projets/sous-nos-yeux/dscf1869-edit.jpg
 disposition: grille
 couleur_titre: '#FFFFFF'
 published: true
