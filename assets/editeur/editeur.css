@@ -57,6 +57,8 @@ a.g-btn.plein, a.g-btn:hover { color: var(--papier); }
 .e-menu { position: fixed; right: auto; top: 0; z-index: 70; min-width: 230px; animation: g-apparait .12s ease both; }
 .e-menu button[hidden] { display: none; }
 
+.e-date small { display: none; } .e-date:has(input:invalid) small { display: block; color: var(--peut); } .e-date input:invalid { border-color: var(--peut); } .e-date.manque:has(input:invalid) small { color: var(--non); } .e-date.manque input:invalid { border-color: var(--non); box-shadow: 0 0 0 3px color-mix(in srgb, var(--non) 18%, transparent); }
+
 /* Glisser pour ranger */
 .tire { opacity: .25; }
 .e-fantome { position: fixed !important; z-index: 90; margin: 0 !important; pointer-events: none; box-shadow: 0 18px 50px rgba(0, 0, 0, .3); border-radius: 12px; background: var(--papier); overflow: hidden; }

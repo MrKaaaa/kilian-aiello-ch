@@ -7,7 +7,7 @@
 import { estAdmin, preparerBase, lireCle, ecrireCle, effacerCles, regleScripts, VERSION_FRONT } from '../[[chemin]].js';
 import { DEPOT, BRANCHE, ADRESSE_SITE, COMPTE, Erreur, json, reponseErreur, lireApp, jetonDepot, relayer, depot } from '../../_dashboard/github.js';
 
-export const VERSION_EDITEUR = '8';
+export const VERSION_EDITEUR = '9';
 const ATTENTE = '[CF-Pages-Skip] ';
 const AUTEUR = { name: 'Kilian Aiello', email: `${COMPTE.id}+${COMPTE.nom}@users.noreply.github.com` };
 // Les seuls fichiers que l'éditeur peut toucher : jamais le code du site, ni les tâches GitHub

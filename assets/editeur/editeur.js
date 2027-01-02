@@ -138,7 +138,7 @@
   // Même ordre que sur le site (_includes/projets-visibles.html)
   function projetsTries() {
     const o = lireYml('_data/ordre.yml'), liste = o.projets || [];
-    const l = projets().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const l = projets().sort((a, b) => String(b.date || '9999').localeCompare(String(a.date || '9999')));
     if (o.mode === 'choix' && liste.length) l.sort((a, b) => (liste.indexOf(a.chemin) + 1 || 0) - (liste.indexOf(b.chemin) + 1 || 0));
     const mis = o.epingles || [], rang = (p) => { const i = mis.indexOf(p.chemin); return i < 0 ? 999 : i; }; // un nouvel épinglé va après ceux déjà rangés
     return [...l.filter((p) => p.epingle).sort((a, b) => rang(a) - rang(b)), ...l.filter((p) => !p.epingle)];
@@ -627,7 +627,7 @@
   let depotInitial = null;
   function carteProjet(p, brouillons) {
     const v = visibilite(p), c = vue(couvertureDe(p)), nb = photosDe(p).length, nv = (p.videos || []).length;
-    const etiquettes = [v === 'brouillon' ? ['Brouillon', ''] : v === 'lien' ? ['Par lien', ''] : null, programme(p) ? ['Prévu le ' + jourLisible(p.publier_le), 'orange'] : null, brouillons.some((b) => b.cle === p.chemin) ? ['Pas enregistré', 'orange'] : null].filter(Boolean);
+    const etiquettes = [v === 'brouillon' ? ['Brouillon', ''] : v === 'lien' ? ['Par lien', ''] : null, !p.illisible && !estDate(p.date) ? ['Sans date', 'orange'] : null, programme(p) ? ['Prévu le ' + jourLisible(p.publier_le), 'orange'] : null, brouillons.some((b) => b.cle === p.chemin) ? ['Pas enregistré', 'orange'] : null].filter(Boolean);
     return `<a class="e-projet ${v}" href="#projets/${esc(p.slug)}" data-i="${esc(p.chemin)}" draggable="false"><span class="vignette">${c ? `<img src="${esc(c)}" alt="" loading="lazy" draggable="false">` : ico('couverture')}
         <span class="etiquettes">${etiquettes.map(([t, k]) => `<span class="a-etiquette ${k}">${esc(t)}</span>`).join('')}</span>${p.epingle ? `<span class="epingle" title="Épinglé">${ico('epingle')}</span>` : ''}${v === 'lien' ? `<span class="liens"><button type="button" data-a="copier">${ico('lien')} Copier le lien</button><button type="button" data-a="voir" title="Voir le projet" aria-label="Voir le projet">${ico('dehors')}</button></span>` : ''}</span>
       <b>${esc(p.title)}</b><small>${[p.illisible ? 'Fichier illisible' : '', nb && pluriel(nb, 'photo'), nv && pluriel(nv, 'vidéo'), estDate(p.date) && String(p.date).slice(0, 4)].filter(Boolean).join(' · ')}</small>
@@ -653,6 +653,11 @@
     if (action === 'voir') return pas ? toast(`Pas encore en ligne : visible ${pas}`) : open(url, '_blank', 'noopener');
     navigator.clipboard.writeText(url).then(() => toast(pas ? `Lien copié, il marchera ${pas}` : 'Lien copié'), () => toast(url));
   }
+  function reclamerDate() {
+    const i = $('[data-p=date]'); if (!i) return;
+    i.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true });
+    i.closest('.e-date').classList.add('manque');
+  }
   function menuProjet(bouton, p) {
     document.querySelectorAll('.e-menu').forEach((x) => x.remove());
     const v = visibilite(p), m = document.createElement('div');
@@ -673,6 +678,7 @@
       retirer();
       if (a === 'voir' || a === 'copier') return lienProjet(p.chemin, a);
       if (a === 'supprimer') return supprimerProjet(p.chemin);
+      if ((a === 'ligne' || a === 'lien') && !estDate(p.date)) { toast('Donne d’abord une date à ce projet'); location.hash = 'projets/' + p.slug; return; }
       // Le dernier épinglé se place après les autres ; un projet désépinglé sort de leur ordre
       if (a === 'epingle') { const l = projetsTries().filter((x) => x.epingle && x.chemin !== p.chemin).map((x) => x.chemin); enregistrerOrdre({ epingles: p.epingle ? l : [...l, p.chemin] }); }
       const change = a === 'epingle' ? { epingle: !p.epingle } : { published: a !== 'brouillon', cacher: a === 'lien' };
@@ -887,9 +893,9 @@
   const refusLien = (l) => /instagram\.com\/share\//.test(l) ? 'Ce lien de partage ne dit pas quel post c’est. Ouvre-le dans ton navigateur et copie l’adresse de la page' : /instagram\.com/.test(l) ? 'Colle le lien d’un reel ou d’un post précis, pas celui du profil' : 'Colle un lien YouTube, Vimeo ou Instagram';
   const videoLien = (l) => { const ig = instaLien(l); if (ig) return { type: 'Instagram', reel: ig.reel }; const y = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(l || ''), v = /vimeo\.com\/(?:.*\/)?(\d{6,})/.exec(l || ''); return y ? { type: 'YouTube', image: `https://i.ytimg.com/vi/${y[1]}/hqdefault.jpg` } : v ? { type: 'Vimeo' } : null; };
   function pageProjet(chemin) {
-    const nouveau = !chemin, d = nouveau ? { title: '', date: aujourdhui(), rubriques: [], photos: [], videos: [], disposition: 'liste', couleur_titre: '#FFFFFF', published: true, body: '' } : lireMd(chemin);
+    const nouveau = !chemin, d = nouveau ? { title: '', date: '', rubriques: [], photos: [], videos: [], disposition: 'liste', couleur_titre: '#FFFFFF', published: true, body: '' } : lireMd(chemin);
     if (!nouveau) { d.photos = photosDe({ ...d, slug: nomDe(chemin) }); d.videos ||= []; }
-    d.date = String(d.date || aujourdhui()).slice(0, 10);
+    d.date = String(d.date || '').slice(0, 10); // jamais de date inventée : sans date, on la réclame
     d.rubriques = (d.rubriques || []).filter((r) => S.textes.has(r));
     const depart = structuredClone(d), autres = projets().filter((p) => p.chemin !== chemin);
     const suggestions = (id, k) => `<datalist id="${id}">${[...new Set(autres.map((p) => p[k]).filter(Boolean))].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`;
@@ -898,7 +904,8 @@
     const ed = {
       cle: chemin || 'nouveau', chemin, bases: basesDe([chemin]), m: d, retour: 'projets',
       message: () => ed.m.title || 'Projet',
-      verifier: () => (!ed.m.title.trim() ? ($('#titre')?.focus(), 'Donne un titre à ton projet') : !ed.m.couverture && !ed.m.photos.length ? (ed.m.videos.length ? 'Ajoute une photo, ou prends une image de ta vidéo : elle sert de couverture' : 'Ajoute au moins une photo : elle sert de couverture') : ''),
+      verifier: () => (!ed.m.title.trim() ? ($('#titre')?.focus(), 'Donne un titre à ton projet') : !ed.m.couverture && !ed.m.photos.length ? (ed.m.videos.length ? 'Ajoute une photo, ou prends une image de ta vidéo : elle sert de couverture' : 'Ajoute au moins une photo : elle sert de couverture')
+        : !estDate(ed.m.date) && ed.m.published !== false ? (reclamerDate(), 'Il manque la date du projet') : ''),
       construire() {
         const s = slugDe(ed.m), { m, medias } = ranger(ed.m, 'projets/' + s), cible = `_projets/${s}.md`;
         m.title = m.title.trim();
@@ -1126,7 +1133,7 @@
           <section class="a-carte"><h2>Visibilité</h2><div id="visi" class="e-pile">${visi()}</div>${inter('data-p="epingle"', m.epingle, 'Épingler en tête de liste')}</section>
           <section class="a-carte"><h2>Infos</h2>
             <div class="g-champ"><span>Catégories</span><div class="e-chips">${rubriques().map((r) => `<button type="button" data-a="rub" data-v="${esc(r.chemin)}" aria-pressed="${m.rubriques.includes(r.chemin)}">${esc(r.title)}</button>`).join('')}</div></div>
-            <label class="g-champ"><span>Date</span><input class="g-input" type="date" data-p="date" value="${esc(m.date)}"></label>
+            <label class="g-champ e-date"><span>Date</span><input class="g-input" type="date" data-p="date" required value="${esc(m.date)}"><small>À remplir : elle donne l’année affichée et la place dans la liste.</small></label>
             <label class="g-champ"><span>Client</span><input class="g-input" data-p="client" list="clients" autocomplete="off" value="${esc(m.client)}"><small>Le même nom sur plusieurs projets les relie en bas de page.</small></label>
             <label class="g-champ"><span>Lieu</span><input class="g-input" data-p="lieu" list="lieux" autocomplete="off" value="${esc(m.lieu)}"></label>
             <label class="g-champ"><span>Mon rôle</span><input class="g-input" data-p="role" list="roles" autocomplete="off" value="${esc(m.role)}"></label>
