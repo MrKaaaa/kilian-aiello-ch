@@ -7,12 +7,14 @@
 import { estAdmin, preparerBase, lireCle, ecrireCle, effacerCles, regleScripts, VERSION_FRONT } from '../[[chemin]].js';
 import { DEPOT, BRANCHE, ADRESSE_SITE, COMPTE, Erreur, json, reponseErreur, lireApp, jetonDepot, relayer, depot } from '../../_dashboard/github.js';
 
-export const VERSION_EDITEUR = '7';
+export const VERSION_EDITEUR = '8';
 const ATTENTE = '[CF-Pages-Skip] ';
 const AUTEUR = { name: 'Kilian Aiello', email: `${COMPTE.id}+${COMPTE.nom}@users.noreply.github.com` };
 // Les seuls fichiers que l'éditeur peut toucher : jamais le code du site, ni les tâches GitHub
 const TEXTES = /^(_projets\/[a-z0-9][a-z0-9-]*\.md|_rubriques\/[a-z0-9][a-z0-9-]*\.md|_data\/(accueil|apropos|services|contact|textes|publication|ordre|ordre_categories|orientations)\.yml)$/;
 const MEDIAS = /^(assets\/leger\/)?assets\/medias\/(?!.*\.\.)[^\0\\]+\.(jpe?g|png|webp|gif|mp4)$/i;
+// Les lecteurs que l'éditeur peut ouvrir, pour prendre une image dans une vidéo
+const LECTEURS = '; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://www.instagram.com';
 const SHA = /^[0-9a-f]{40}$/;
 const MIMES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4' };
 
@@ -41,7 +43,7 @@ function page() {
 <link rel="stylesheet" href="/assets/galerie/galerie.css?v=${VERSION_FRONT}"><link rel="stylesheet" href="/assets/editeur/editeur.css?v=${VERSION_EDITEUR}">
 </head><body class="g-admin"><div id="app" class="g-chargement"></div>
 <script src="/assets/editeur/yaml.js?v=${VERSION_EDITEUR}" defer></script><script src="/assets/editeur/editeur.js?v=${VERSION_EDITEUR}" defer></script></body></html>`,
-  { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY', 'content-security-policy': regleScripts() } });
+  { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY', 'content-security-policy': regleScripts() + LECTEURS } });
 }
 
 const sha = (v) => { if (!SHA.test(v || '')) throw new Erreur(400, 'Version inconnue'); return v; };
@@ -83,6 +85,8 @@ async function api(request, env, [a, b, c], url) {
     return json({ le: r?.ok ? Number((await r.text()).trim()) || 0 : 0 });
   }
 
+  if (a === 'image-video' && m === 'GET') return imageVideo(url.searchParams.get('lien') || '', Number(url.searchParams.get('n')) || 0);
+
   // ─── Écriture ───
   // Une photo ou une vidéo : déjà encodée par le navigateur, elle file vers GitHub sans être gardée ici.
   // Elle n'apparaît dans le dépôt qu'au moment d'enregistrer.
@@ -110,6 +114,39 @@ async function api(request, env, [a, b, c], url) {
     return json({ sha: await ajouter(env, d.vu, 'Publication du site (dashboard)', null) });
   }
   throw new Erreur(404, 'Introuvable');
+}
+
+// L'image que YouTube, Vimeo ou Instagram montre pour une vidéo (n = 1 à 3 : d'autres moments, YouTube seulement).
+// Les adresses sont construites ici à partir du seul numéro de la vidéo : jamais d'adresse libre venue du navigateur.
+const HOTES_IMAGES = /^(i\.ytimg\.com|i\.vimeocdn\.com|([\w-]+\.)*(cdninstagram\.com|fbcdn\.net))$/;
+async function imageVideo(lien, n) {
+  const yt = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(lien), vm = /vimeo\.com\/(?:[a-z][^?]*\/)?(\d{6,})(?:\/(\w+))?/.exec(lien), ig = /instagram\.com\/(?:[\w.]+\/)?(?:reels?|p|tv)\/([\w-]{5,})/.exec(lien);
+  let adresses = [];
+  if (ig) { if (!n) adresses = [`https://www.instagram.com/p/${ig[1]}/media/?size=l`]; }
+  else if (yt) {
+    const base = `https://i.ytimg.com/vi/${yt[1]}/`;
+    adresses = (n ? [`maxres${n}`, `hq${n}`] : ['maxresdefault', 'hq720', 'hqdefault']).map((x) => base + x + '.jpg');
+    if (/\/shorts\//.test(lien)) adresses.unshift(base + (n ? `oar${n}` : 'oardefault') + '.jpg');
+  } else if (vm && !n) {
+    const r = await fetch('https://vimeo.com/api/oembed.json?width=1920&url=' + encodeURIComponent(`https://vimeo.com/${vm[1]}${vm[2] ? '/' + vm[2] : ''}`), { headers: { referer: 'https://kilian-aiello.ch/' } }).catch(() => null);
+    const v = r?.ok ? (await r.json().catch(() => ({}))).thumbnail_url : '';
+    if (v) adresses = [v.replace(/-d_[^?]*/, '-d_1920'), v];
+  }
+  for (const depart of adresses) {
+    try {
+      let u = new URL(depart), r;
+      for (let sauts = 0; sauts < 4; sauts++) {
+        if (u.protocol !== 'https:' || !(HOTES_IMAGES.test(u.hostname) || (ig && u.hostname === 'www.instagram.com'))) { r = null; break; }
+        r = await fetch(u, { redirect: 'manual' });
+        if (r.status < 300 || r.status > 399) break;
+        u = new URL(r.headers.get('location'), u); r = null;
+      }
+      const type = r?.headers.get('content-type') || '';
+      if (!r?.ok || !/^image\/(jpeg|png|webp)/.test(type) || Number(r.headers.get('content-length')) > 15e6) continue;
+      return new Response(r.body, { headers: { 'content-type': type, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' } });
+    } catch { /* adresse suivante */ }
+  }
+  throw new Erreur(404, 'Pas d’image');
 }
 
 const tete = async (env) => (await depot(env, `/git/ref/heads/${BRANCHE(env)}`)).object.sha;

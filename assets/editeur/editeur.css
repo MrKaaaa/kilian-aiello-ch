@@ -124,6 +124,17 @@ a.g-btn.plein, a.g-btn:hover { color: var(--papier); }
 .e-video .vignette { aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; background: var(--fond-doux); display: grid; place-items: center; color: var(--gris); } .e-video .vignette img { width: 100%; height: 100%; object-fit: cover; }
 .e-video .champs { display: grid; gap: 8px; cursor: auto; } .e-video .champs small { color: var(--gris); font-weight: 600; overflow-wrap: anywhere; }
 .e-rang { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Prendre une image dans une vidéo */
+.g-modale.e-prise .boite { width: min(1100px, 100%); }
+.e-lect video { display: block; max-width: 100%; max-height: calc(100svh - 300px); margin: 0 auto; background: #000; border-radius: 10px; }
+.e-lect.lien { width: min(100%, (100svh - 300px) * 16 / 9); aspect-ratio: 16 / 9; margin: 0 auto; background: #000; overflow: hidden; }
+.e-lect.lien.verticale { width: min(100%, (100svh - 300px) * 9 / 16); aspect-ratio: 9 / 16; }
+/* Instagram : 54 px d'en-tête, puis la vidéo dans un cadre 4:5. Le reste (likes, commentaires) est coupé. */
+.e-lect.lien.insta { --l: max(326px, min(600px, (100svh - 354px) * .8)); width: var(--l); height: calc(54px + var(--l) * 1.25); aspect-ratio: auto; }
+.e-lect iframe { display: block; width: 100%; height: 100%; border: 0; } .e-lect.insta iframe { height: calc(100% + 400px); }
+.e-proposees { display: flex; flex-wrap: wrap; gap: 10px; } .e-proposees:empty, .e-proposees[hidden], .e-lect[hidden] { display: none; }
+.e-proposees button { display: grid; gap: 6px; justify-items: start; color: var(--gris); cursor: pointer; } .e-proposees canvas { display: block; height: min(200px, 30svh); max-width: 100%; object-fit: contain; border-radius: 8px; transition: opacity .2s; }
+.e-proposees button:hover canvas { opacity: .8; } .e-proposees button:disabled { cursor: default; } .e-proposees button:disabled canvas { opacity: .4; }
 .e-ajout-video { display: flex; gap: 8px; } .e-ajout-video .g-btn { height: 46px; }
 .e-oter { width: 34px; height: 34px; border-radius: 50%; color: var(--gris); display: grid; place-items: center; } .e-oter:hover { background: var(--fond-doux); color: var(--non); }
 

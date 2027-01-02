@@ -898,7 +898,7 @@
     const ed = {
       cle: chemin || 'nouveau', chemin, bases: basesDe([chemin]), m: d, retour: 'projets',
       message: () => ed.m.title || 'Projet',
-      verifier: () => (!ed.m.title.trim() ? ($('#titre')?.focus(), 'Donne un titre à ton projet') : !ed.m.couverture && !ed.m.photos.length ? 'Ajoute au moins une photo : elle sert de couverture' : ''),
+      verifier: () => (!ed.m.title.trim() ? ($('#titre')?.focus(), 'Donne un titre à ton projet') : !ed.m.couverture && !ed.m.photos.length ? (ed.m.videos.length ? 'Ajoute une photo, ou prends une image de ta vidéo : elle sert de couverture' : 'Ajoute au moins une photo : elle sert de couverture') : ''),
       construire() {
         const s = slugDe(ed.m), { m, medias } = ranger(ed.m, 'projets/' + s), cible = `_projets/${s}.md`;
         m.title = m.title.trim();
@@ -941,6 +941,7 @@
         if (a === 'deprogrammer') { ed.m.publier_le = ''; touche(); $('#visi').innerHTML = visi(); }
         if (a === 'format' || a === 'place') { ed.m.videos[i][a] = b.dataset.v; touche(); videos(); }
         if (a === 'ajouter-lien') { const c = $('#lien'), l = c.value.trim(); const ig = instaLien(l); if (!videoLien(l)) return toast(refusLien(l)); ed.m.videos.push({ titre: '', lien: ig ? ig.lien : l, format: ig || /\/shorts\//.test(l) ? 'verticale' : 'horizontale', place: 'avant' }); touche(); videos(); }
+        if (a === 'prendre') prendreImage(ed.m.videos[i]);
         if (a === 'supprimer') supprimerProjet(chemin);
         if (a === 'copier-lien') lienProjet(chemin, 'copier');
         if (a === 'voir-projet') lienProjet(chemin, 'voir');
@@ -948,6 +949,111 @@
       dessiner,
     };
     const oter = (i) => { const [x] = ed.m.photos.splice(i, 1); touche(); photos(); apercu(); toast('Photo retirée', 'Annuler', () => { if (Ed !== ed) return; ed.m.photos.splice(i, 0, x); touche(); photos(); apercu(); }); };
+    // ─── Prendre une image dans une vidéo ───
+    // .mp4 : on lit l'image directement. Lien : les images données par la plateforme, ou une capture de l'onglet pendant la lecture
+    // (le navigateur ne laisse pas lire la vidéo d'un autre site autrement). La capture n'existe que dans Chrome et Edge, sur ordinateur.
+    function prendreImage(v) {
+      if (!v) return;
+      const l = videoLien(v.lien), lien = !v.fichier, insta = l?.type === 'Instagram', peutCapturer = 'CropTarget' in window && !!navigator.mediaDevices?.getDisplayMedia && matchMedia('(pointer: fine)').matches;
+      const m = modale(`<h3>Prendre une image</h3><div class="e-lect" hidden></div>
+        ${lien ? '<div class="e-proposees"></div>' : ''}<p class="e-dit" role="status">${lien ? 'Je cherche les images…' : 'Chargement de la vidéo…'}</p>
+        <div class="boutons"><button class="g-btn" type="button" data-fermer>Fermer</button>
+          ${lien ? '' : '<button class="g-btn" type="button" data-pas="-1" aria-label="Image d’avant">←</button><button class="g-btn" type="button" data-pas="1" aria-label="Image d’après">→</button>'}
+          ${!lien || peutCapturer ? `<button class="g-btn plein" type="button" data-prise${lien ? '' : ' disabled'}>${lien ? 'Choisir un moment précis' : 'Prendre cette image'}</button>` : ''}</div>`, 'e-prise');
+      const lect = $('.e-lect', m), prise = $('[data-prise]', m), dire = (t) => { $('.e-dit', m).textContent = t; };
+      const finir = []; // à arrêter quand la fenêtre se ferme
+      new MutationObserver((_, o) => { if (!m.isConnected) { o.disconnect(); finir.forEach((f) => f()); } }).observe(document.body, { childList: true });
+      $('form', m).addEventListener('submit', (ev) => ev.preventDefault());
+      let prises = 0, ratio = 0;
+      const garder = (blob) => {
+        if (Ed !== ed || !m.isConnected) return;
+        const ref = ajouterMedia(new File([blob], `${slugDe(ed.m) || 'video'}-image.jpg`, { type: blob.type || 'image/jpeg' })), premiere = !ed.m.couverture && !ed.m.photos.length;
+        ed.m.photos.push(ref); if (premiere) ed.m.couverture = ref;
+        prises++; touche(); photos(); apercu();
+        dire(premiere ? 'Ajoutée : c’est ta couverture. Tu peux en prendre d’autres.' : `${pluriel(prises, 'image ajoutée', 'images ajoutées')} à tes photos.`);
+      };
+      const enBlob = (c) => new Promise((ok, non) => c.toBlob((b) => (b ? ok(b) : non(new Error('Image illisible'))), 'image/jpeg', 0.95));
+      const dessin = (src, x, y, w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); c.getContext('2d').drawImage(src, x, y, w, h, 0, 0, c.width, c.height); return c; };
+      // Enlève les bandes noires, quand elles sont des deux côtés
+      const sansBandes = (c) => {
+        const { width: w, height: h } = c, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+        const noir = (x, y) => { const i = (y * w + x) * 4; return d[i] < 18 && d[i + 1] < 18 && d[i + 2] < 18; };
+        const ligne = (y) => { for (let x = 0; x < w; x += 3) if (!noir(x, y)) return false; return true; }, colonne = (x) => { for (let y = 0; y < h; y += 3) if (!noir(x, y)) return false; return true; };
+        const bande = (test, n) => { const max = Math.floor(n * 0.36); let a = 0, b = 0; while (a < max && test(a)) a++; while (b < max && test(n - 1 - b)) b++; const k = Math.min(a, b); return k >= max ? 0 : k > 2 ? k + 2 : 0; };
+        const by = bande(ligne, h), bx = bande(colonne, w);
+        return bx || by ? dessin(c, bx, by, w - 2 * bx, h - 2 * by) : c;
+      };
+
+      if (!lien) {
+        const film = document.createElement('video'); film.controls = true; film.playsInline = true; film.muted = true; film.preload = 'auto';
+        (async () => {
+          const n = v.fichier.neuf && N.get(v.fichier.neuf);
+          let b = n?.fichier;
+          if (!b) { const r = await fetch(vue(v.fichier, true)); if (!r.ok) throw new Error(); b = await r.blob(); }
+          const u = URL.createObjectURL(b); finir.push(() => { film.removeAttribute('src'); film.load(); URL.revokeObjectURL(u); });
+          film.onloadeddata = () => { prise.disabled = false; dire('Mets la vidéo sur le bon moment. Les flèches avancent image par image.'); };
+          film.onerror = () => dire('Ton navigateur ne sait pas lire cette vidéo.');
+          film.src = u; lect.append(film); lect.hidden = false;
+        })().catch(() => dire('La vidéo ne s’ouvre pas. Réessaie dans un instant.'));
+        $$('[data-pas]', m).forEach((x) => x.addEventListener('click', () => { film.pause(); film.currentTime = Math.max(0, film.currentTime + Number(x.dataset.pas) / 25); }));
+        prise.addEventListener('click', async () => { try { garder(await enBlob(dessin(film, 0, 0, film.videoWidth, film.videoHeight))); } catch { dire('Cette image n’a pas pu être prise.'); } });
+        return;
+      }
+
+      // Les images données par la plateforme
+      const aide = peutCapturer ? '« Choisir un moment précis » lance la vidéo et te laisse prendre l’image que tu veux.' : 'Pour choisir un moment précis, ouvre ton dashboard dans Chrome, sur ordinateur.';
+      (async () => {
+        const trouvees = await Promise.all([0, 1, 2, 3].slice(0, l.type === 'YouTube' ? 4 : 1).map(async (n) => {
+          const r = await fetch(`/g/site/api/image-video?n=${n}&lien=${encodeURIComponent(v.lien)}`).catch(() => null);
+          if (!r?.ok) return null;
+          const im = await createImageBitmap(await r.blob()).catch(() => null);
+          return im && im.width > 120 ? sansBandes(dessin(im, 0, 0, im.width, im.height)) : null;
+        }));
+        if (!m.isConnected) return;
+        const ok = trouvees.filter(Boolean);
+        if (insta && ok[0]) ratio = ok[0].width / ok[0].height;
+        for (const c of ok) {
+          const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `Ajouter cette image, ${c.width} sur ${c.height} pixels`);
+          const t = document.createElement('small'); t.textContent = `${c.width} × ${c.height}`;
+          b.append(c, t); b.addEventListener('click', async () => { if (b.disabled) return; b.disabled = true; garder(await enBlob(c)); });
+          $('.e-proposees', m).append(b);
+        }
+        if (lect.hidden) dire(`${ok.length ? `Clique sur une image ${insta ? 'd’' : 'de '}${l.type} pour l’ajouter.` : `${l.type} ne donne pas d’image pour cette vidéo.`} ${aide}`);
+      })();
+      if (!prise) return;
+
+      // Un moment précis : la vidéo joue ici, et l'onglet est capturé
+      let film = null, cadre = null;
+      const ouvrir = () => {
+        const yt = /(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/.exec(v.lien), vm = /vimeo\.com\/(?:[a-z][^?]*\/)?(\d{6,})(?:\/(\w+))?/.exec(v.lien);
+        cadre = document.createElement('iframe'); cadre.title = 'Vidéo'; cadre.allow = 'autoplay; fullscreen'; cadre.referrerPolicy = 'strict-origin-when-cross-origin';
+        cadre.src = insta ? instaLien(v.lien).lien.replace('/reel/', '/p/') + 'embed/' : yt ? `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0` : `https://player.vimeo.com/video/${vm[1]}?dnt=1${vm[2] ? '&h=' + vm[2] : ''}`;
+        lect.className = 'e-lect lien ' + (insta ? 'insta' : v.format === 'verticale' ? 'verticale' : ''); lect.append(cadre); lect.hidden = false; $('.e-proposees', m).hidden = true;
+      };
+      prise.addEventListener('click', async () => {
+        try {
+          if (!film) {
+            const flux = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: 30, cursor: 'never' }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' });
+            const arreter = () => flux.getTracks().forEach((t) => t.stop());
+            if (!m.isConnected) return arreter();
+            if (flux.getVideoTracks()[0].getSettings().displaySurface !== 'browser') { arreter(); return dire('Choisis « Cet onglet » dans la fenêtre de Chrome, puis réessaie.'); }
+            finir.push(arreter);
+            film = document.createElement('video'); film.muted = true; film.srcObject = flux; await film.play();
+            flux.getVideoTracks()[0].onended = () => { film = null; prise.textContent = 'Reprendre la capture'; };
+            if (!cadre) ouvrir();
+            prise.textContent = 'Prendre cette image';
+            return dire('Lance la vidéo et clique sur « Prendre cette image » au bon moment, pendant qu’elle joue : en pause, le lecteur affiche ses boutons.');
+          }
+          const r = cadre.getBoundingClientRect(), e = film.videoWidth / innerWidth;
+          if (Math.abs(film.videoHeight / innerHeight / e - 1) > 0.03) { film.srcObject.getTracks().forEach((t) => t.stop()); film = null; prise.textContent = 'Choisir un moment précis'; return dire('Ce n’est pas le bon onglet. Réessaie et choisis « Cet onglet ».'); }
+          let x = r.left, y = r.top, w = r.width, h = r.height;
+          if (insta) { y += 54; h = w * 1.25; const k = ratio || 9 / 16, larg = Math.min(w, h * k), haut = Math.min(h, w / k); x += (w - larg) / 2; y += (h - haut) / 2; w = larg; h = haut; }
+          if (x < 0 || y < 0 || x + w > innerWidth + 1 || y + h > innerHeight + 1) { cadre.scrollIntoView({ block: 'center' }); return dire('La vidéo dépassait de l’écran. Reclique pour prendre l’image.'); }
+          const c = dessin(film, x * e, y * e, w * e, h * e);
+          garder(await enBlob(insta ? c : sansBandes(c)));
+        } catch (err) { dire(err?.name === 'NotAllowedError' ? 'Chrome a besoin de ton accord pour prendre l’image : clique à nouveau et choisis « Cet onglet ».' : 'L’image n’a pas pu être prise. Réessaie.'); }
+      });
+    }
     function apercu() {
       const z = $('#apercu'); if (!z || Ed !== ed) return;
       const c = ed.m.couverture || ed.m.photos[0], src = vue(c), n = c?.neuf && N.get(c.neuf);
@@ -977,7 +1083,8 @@
           <div class="champs"><input class="g-input" data-p="videos.${i}.titre" value="${esc(v.titre)}" placeholder="Titre sous la vidéo (facultatif)" aria-label="Titre de la vidéo">
             ${f ? `<small>${esc(n ? n.nom : f.split('/').pop())}${n?.etat === 'erreur' ? ` : ${esc(n.erreur)}` : ''}</small>` : `<input class="g-input" data-p="videos.${i}.lien" value="${esc(v.lien)}" aria-label="Lien">`}
             <div class="e-rang">${!f && l?.type === 'Instagram' ? '' : segments('format', v.format || 'horizontale', { horizontale: 'Horizontale', verticale: 'Verticale' })}${ed.m.photos.length ? segments('place', v.place || 'avant', { avant: 'Avant les photos', apres: 'Après' }) : ''}</div>
-            <details${v.image ? ' open' : ''}><summary>Image avant la lecture</summary>${casier(`videos.${i}.image`, v.image, false)}</details></div>
+            <details${v.image ? ' open' : ''}><summary>Image avant la lecture</summary>${casier(`videos.${i}.image`, v.image, false)}</details>
+            ${(f && n?.etat !== 'erreur') || l ? `<div><button type="button" class="g-btn petit" data-a="prendre">${ico('couverture')}Prendre une image</button></div>` : ''}</div>
           <button type="button" class="e-oter" data-a="oter" data-de="videos" data-n="${i}" aria-label="Retirer la vidéo">${ico('croix')}</button></div>`;
       }).join('');
       $('#lien').value = '';
