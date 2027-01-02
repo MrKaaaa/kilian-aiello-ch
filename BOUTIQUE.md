@@ -11,6 +11,7 @@ Tout se règle dans le dashboard, sans passer par le CMS ni attendre une mise en
 | Produits | Créer, ranger (glisser ⋮⋮), photos, formats, prix, stock, édition limitée, fichier à télécharger |
 | Mise en avant | Dates de la vente, bandeau en haut du site, grand bloc sur l'accueil |
 | Livraison | Zones, pays et prix par poids, pour les enveloppes et les colis |
+| Export | Télécharger commandes, articles, clients, stock ou totaux en CSV : filtres, colonnes, modèles à garder |
 | Réglages | Ouvrir ou fermer, « Boutique » dans la barre du haut, Stripe, conditions de vente |
 
 ## Comment ça marche

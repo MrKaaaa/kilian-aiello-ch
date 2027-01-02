@@ -10,7 +10,7 @@
   const jour = (iso) => new Date(iso).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const PAYS = 'AD AE AG AL AM AO AR AT AU AW AZ BA BB BD BE BF BG BH BJ BM BN BO BR BS BT BW BZ CA CH CI CL CM CN CO CR CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ES ET FI FJ FO FR GA GB GD GE GF GG GH GI GL GM GN GP GR GT GY HK HN HR HU ID IE IL IM IN IQ IS IT JE JM JO JP KE KG KH KR KW KY KZ LA LB LC LI LK LT LU LV MA MC MD ME MG MK MN MO MQ MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NZ OM PA PE PF PH PK PL PT PY QA RE RO RS RW SA SC SE SG SI SK SM SN SR SV TG TH TN TR TT TW TZ UA UG US UY UZ VA VN XK ZA ZM'.split(' ');
   const TYPES = { zine: 'Zine, livre', tirage: 'Tirage photo', numerique: 'Fichier à télécharger (preset…)', autre: 'Autre' };
-  const ONGLETS = { commandes: 'Commandes', produits: 'Produits', vente: 'Mise en avant', livraison: 'Livraison', reglages: 'Réglages' };
+  const ONGLETS = { commandes: 'Commandes', produits: 'Produits', vente: 'Mise en avant', livraison: 'Livraison', export: 'Export', reglages: 'Réglages' };
   const ETATS = { a_envoyer: ['À envoyer', 'orange'], envoyee: ['Envoyée', 'vert'], terminee: ['Téléchargement livré', 'vert'], remboursee: ['Remboursée', ''] };
   let D = null;       // tout ce que renvoie le serveur
   let modifie = false; // formulaire touché mais pas enregistré
@@ -32,6 +32,8 @@
 
   function connexion() { location.href = '/g/connexion?retour=' + encodeURIComponent('/g/boutique' + location.hash); } // page commune aux dashboards
 
+  const exporter = () => window.ecranExport({ app, $, $$, esc, api, charger, toast, cadre, choix, inter, rangeable, modale, donnees: () => D });
+
   // ─── Navigation : #produits, #produits/<id>… ───
   async function route() {
     const [onglet, id] = location.hash.slice(1).split('/');
@@ -40,7 +42,7 @@
       modifie = false;
       const o = ONGLETS[onglet] ? onglet : 'commandes';
       const p = o === 'produits' && id && D.produits.find((x) => x.id === id);
-      if (p) pageProduit(p); else ({ commandes, produits, vente, livraison, reglages })[o]();
+      if (p) pageProduit(p); else await ({ commandes, produits, vente, livraison, export: exporter, reglages })[o]();
       scrollTo(0, 0);
     } catch (e) { if (e.message !== 'Connexion nécessaire') { toast(e.message); if (!D) app.innerHTML = `<main class="g-vide"><h1>Boutique</h1><p>${esc(e.message)}</p></main>`; } }
   }
@@ -64,6 +66,7 @@
           ${D.en_vente && D.ouverte ? '<span class="a-etiquette vert">Vente en cours</span>' : ''}
           ${D.stripe.mode === 'reel' ? '' : `<span class="a-etiquette orange">Mode test : aucun vrai paiement</span>`}</div>
         ${contenu}</div>`;
+    const o = $('.g-onglet.actif'); o.parentElement.scrollLeft = o.offsetLeft - 60; // visible aussi sur téléphone
     app.oninput = () => { modifie = true; };
   }
   const barre = (texte = 'Enregistrer', plus = '') => `<div class="o-bas"><p class="g-erreur" role="alert"></p>${plus}<button class="g-btn plein" type="submit">${texte}</button></div>`;

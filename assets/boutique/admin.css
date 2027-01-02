@@ -66,6 +66,36 @@
 .o-apercu th, .o-apercu td { padding: 7px 10px 7px 0; text-align: right; white-space: nowrap; }
 .o-apercu th:first-child { text-align: left; white-space: normal; }
 .o-apercu thead th { color: var(--gris); font-weight: 650; }
+/* Export */
+.o-export { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.o-export [hidden] { display: none; }
+.o-puces { display: flex; flex-wrap: wrap; gap: 8px; }
+.o-modele, .o-puce span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 99px; background: var(--fond-doux); font-size: 14px; font-weight: 650; color: var(--encre); cursor: pointer; }
+span.o-modele { padding: 0; }
+span.o-modele button { min-height: 36px; padding: 0 6px 0 14px; color: inherit; font-weight: 650; }
+span.o-modele button + button { padding: 0 14px 0 6px; color: var(--gris); font-size: 17px; }
+.o-puce { position: relative; display: inline-flex; }
+.o-puce input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.o-puce span { background: none; box-shadow: inset 0 0 0 1.5px var(--gris-clair); color: var(--gris); }
+.o-puce input:checked + span { background: var(--encre); color: var(--papier); box-shadow: none; }
+.o-puce input:focus-visible + span, .o-quoi input:focus-visible + span { outline: 2px solid var(--encre); outline-offset: 2px; }
+.o-col { display: inline-flex; align-items: center; }
+.o-col.tire { opacity: .5; }
+.o-col .o-poignee { width: 24px; height: 36px; line-height: 36px; text-align: center; letter-spacing: -.35em; font-size: 16px; }
+.o-quoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.o-quoi label { position: relative; display: grid; }
+.o-quoi input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.o-quoi span { display: grid; gap: 2px; align-content: start; padding: 14px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px var(--gris-clair); }
+.o-quoi input:checked + span { box-shadow: inset 0 0 0 2.5px var(--encre); }
+.o-quoi b { font-weight: 750; }
+.o-quoi small { color: var(--gris); font-size: 13px; }
+.o-table { overflow-x: auto; }
+.o-table table { border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.o-table th, .o-table td { padding: 7px 16px 7px 0; text-align: left; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--gris-clair); }
+.o-table th { color: var(--gris); font-weight: 650; }
+.o-table .d { text-align: right; }
+.o-table tfoot td { font-weight: 750; border: 0; }
+.o-compte { margin-right: auto; font-weight: 650; font-size: 14px; }
 select.g-input { appearance: auto; }
 a.g-btn { color: inherit; }
 a.g-btn:hover { color: var(--papier); }
@@ -73,6 +103,9 @@ a.g-btn:hover { color: var(--papier); }
   .o-commande { grid-template-columns: 1fr; }
   .o-commande .actes { justify-content: flex-start; }
   .o-produit { grid-template-columns: 22px 54px minmax(0, 1fr); }
+  .o-quoi { grid-template-columns: 1fr 1fr; }
+  .o-export .o-compte { flex: 1 0 100%; text-align: center; }
+  .o-export .o-bas .g-btn { flex: 1 0 auto; }
   .o-produit > .a-interrupteur { grid-column: 3; }
   .o-produit img, .o-sans-image { width: 54px; height: 54px; }
 }

@@ -38,7 +38,7 @@ function page() {
 <link rel="icon" href="/assets/boutique/icone-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/assets/boutique/icone-telephone.png">
 <link rel="stylesheet" href="/assets/galerie/galerie.css?v=b${VERSION_BOUTIQUE}"><link rel="stylesheet" href="/assets/boutique/admin.css?v=${VERSION_BOUTIQUE}">
-</head><body class="g-admin"><div id="app" class="g-chargement"></div><script src="/assets/boutique/admin.js?v=${VERSION_BOUTIQUE}" defer></script></body></html>`,
+</head><body class="g-admin"><div id="app" class="g-chargement"></div><script src="/assets/boutique/export.js?v=${VERSION_BOUTIQUE}" defer></script><script src="/assets/boutique/admin.js?v=${VERSION_BOUTIQUE}" defer></script></body></html>`,
   { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'x-frame-options': 'DENY' } });
 }
 
@@ -65,6 +65,21 @@ async function api(request, env, [a, b, c], url) {
       reglages, produits, ouverte: boutiqueOuverte(reglages), en_vente: venteEnCours(reglages),
       stripe: { mode: modeDe(cle), apercu: cle ? cle.slice(0, 8) + '…' + cle.slice(-4) : '' }, stockage: { occupe, limite: LIMITE_STOCKAGE },
       commandes: com.results.map((x) => ({ ...x, numero: numero(x), adresse: JSON.parse(x.adresse || '{}'), pays_nom: x.pays ? nomPays(x.pays) : '', articles: parCommande.get(x.jeton) || [] })),
+    });
+  }
+
+  // Onglet Export : toutes les commandes payées, par lots (le temps de calcul par visite est court)
+  if (a === 'export' && m === 'GET') {
+    const apres = entier(b, 0, Number.MAX_SAFE_INTEGER, 'Export'), LOT = 300;
+    const lot = `SELECT id FROM boutique_commandes WHERE id > ? AND etat NOT IN ('attente', 'abandonnee') ORDER BY id LIMIT ${LOT}`;
+    const [com, art] = await env.DB.batch([
+      env.DB.prepare(`SELECT id, cree, etat, mode, pays, sous_total, port, total, nom, email, adresse, suivi, stripe_paiement, payee_le, envoyee_le, remboursee_le, stock_rendu FROM boutique_commandes WHERE id IN (${lot}) ORDER BY id`).bind(apres),
+      env.DB.prepare(`SELECT c.id AS de, a.produit, a.variante, a.titre, a.nom, a.type, a.prix, a.qte, a.telechargements FROM boutique_commandes c JOIN boutique_articles a ON a.commande = c.jeton WHERE c.id IN (${lot}) ORDER BY c.id, a.rowid`).bind(apres),
+    ]);
+    const parCommande = Map.groupBy(art.results, (x) => x.de);
+    return json({
+      commandes: com.results.map((x) => ({ ...x, numero: numero(x), adresse: JSON.parse(x.adresse || '{}'), pays_nom: x.pays ? nomPays(x.pays) : '', articles: parCommande.get(x.id) || [] })),
+      apres: com.results.at(-1)?.id || apres, suite: com.results.length === LOT,
     });
   }
 
@@ -112,7 +127,7 @@ async function api(request, env, [a, b, c], url) {
         WHERE stock IS NOT NULL AND id IN (SELECT variante FROM boutique_articles WHERE commande = ?1) AND EXISTS (SELECT 1 FROM boutique_commandes WHERE jeton = ?1 AND stock_rendu = 0 AND etat IN ('a_envoyer', 'envoyee', 'terminee'))`).bind(b),
       env.DB.prepare("UPDATE boutique_commandes SET stock_rendu = 1, etat = 'remboursee' WHERE jeton = ? AND stock_rendu = 0 AND etat IN ('a_envoyer', 'envoyee', 'terminee')").bind(b),
     ]);
-    const r = await env.DB.prepare("UPDATE boutique_commandes SET etat = ?1, suivi = ?2, envoyee_le = CASE WHEN ?1 = 'envoyee' THEN ?3 ELSE envoyee_le END WHERE jeton = ?4 AND etat NOT IN ('attente', 'abandonnee')")
+    const r = await env.DB.prepare("UPDATE boutique_commandes SET etat = ?1, suivi = ?2, envoyee_le = CASE WHEN ?1 = 'envoyee' THEN ?3 ELSE envoyee_le END, remboursee_le = CASE WHEN ?1 = 'remboursee' AND remboursee_le = '' THEN ?3 ELSE remboursee_le END WHERE jeton = ?4 AND etat NOT IN ('attente', 'abandonnee')")
       .bind(d.etat, texte(d.suivi, 60), maintenant(), b).run();
     if (!r.meta.changes) throw new Erreur(404, 'Commande introuvable');
     return json({ ok: true });
@@ -175,6 +190,12 @@ function validerReglage(nom, v) {
     const r = { active: !!v.active, debut: date(v.debut), fin: date(v.fin), produit: texte(v.produit, 20), bandeau: !!v.bandeau, texte_bandeau: texte(v.texte_bandeau, 90), accueil: !!v.accueil, titre: texte(v.titre, 80), texte: texte(v.texte, 400), bouton: texte(v.bouton, 40) };
     if (r.debut && r.fin && r.debut >= r.fin) throw new Erreur(400, 'La fin de la vente doit être après le début.');
     return r;
+  }
+  if (nom === 'exports') {
+    if (!Array.isArray(v) || v.length > 30) throw new Erreur(400, 'Trop de modèles : supprimes-en un.');
+    const l = v.map((e) => ({ nom: texte(e.nom, 40) || 'Modèle', x: e.x && typeof e.x === 'object' ? e.x : {} }));
+    if (JSON.stringify(l).length > 60000) throw new Erreur(400, 'Modèles trop longs');
+    return l;
   }
   if (nom === 'zones') {
     if (!Array.isArray(v) || !v.length || v.length > 12) throw new Erreur(400, 'Zones illisibles');
