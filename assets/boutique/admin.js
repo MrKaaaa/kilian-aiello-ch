@@ -170,7 +170,7 @@
   function envoyer(c, lien, mail) {
     const m = modale(`<h3>${c.numero} est partie</h3>
       <label class="g-champ"><span>Numéro de suivi (facultatif)</span><input class="g-input" name="suivi" autocomplete="off" autofocus></label>
-      <label class="a-interrupteur"><input type="checkbox" name="prevenir"${c.email && (c.mode === 'reel' || !D.emails.actif) ? ' checked' : ''}><span><b>Prévenir le client</b><small>${D.emails.actif ? `Un email part tout de suite à ${esc(c.email)}, avec le suivi.` : 'Ouvre un email déjà écrit, il ne reste qu’à l’envoyer.'}</small></span></label>
+      <label class="a-interrupteur"><input type="checkbox" name="prevenir"${c.email ? ' checked' : ''}><span><b>Prévenir le client</b><small>${D.emails.actif ? `Un email part tout de suite à ${esc(c.email)}, avec le suivi.` : 'Ouvre un email déjà écrit, il ne reste qu’à l’envoyer.'}</small></span></label>
       <div class="boutons"><button class="g-btn" type="button" data-fermer>Annuler</button><button class="g-btn plein" type="submit">Marquer envoyée</button></div>`);
     $('form', m).addEventListener('submit', async (ev) => {
       ev.preventDefault();

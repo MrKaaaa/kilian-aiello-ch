@@ -11,7 +11,7 @@ import { esc, CONDITIONS, VENDEUR_DEPART, PAYS_RETRACTATION, ancienModele } from
 export { esc };
 import { reseau } from '../g/[[chemin]].js';
 
-export const VERSION_BOUTIQUE = '9';
+export const VERSION_BOUTIQUE = '10';
 const STRIPE_VERSION = '2026-12-16.endive';
 const DUREE_PAIEMENT = 31 * 60; // Stripe demande au moins 30 minutes ; le stock est réservé pendant ce temps
 const ATTENTE_MAX = DUREE_PAIEMENT + 60;

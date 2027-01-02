@@ -66,8 +66,9 @@ function message({ c, articles, images, origine, delai, genre, reglages }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff"><tr><td align="center" style="padding:36px 20px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td align="left">
 <p style="${POLICE}font-size:15px;font-weight:bold;margin:0 0 44px"><a href="${esc(origine)}" style="color:#111111;text-decoration:none">Kilian Aiello</a></p>
+${essai ? `<p style="${POLICE}font-size:26px;line-height:1.15;font-weight:bold;border:3px solid #111111;padding:14px 18px;margin:0 0 30px">TEST<br><span style="font-size:15px;line-height:1.4">${esc(essai)}</span></p>` : ''}
 <h1 style="${POLICE}font-size:44px;line-height:1;letter-spacing:-2px;text-transform:uppercase;font-weight:bold;margin:0 0 20px">${titre}</h1>
-${textes.map((t) => p(t)).join('')}${essai ? p(essai, 'font-weight:bold;') : ''}
+${textes.map((t) => p(t)).join('')}
 <div style="height:16px"></div>${boutons.map(bouton).join('')}
 <p style="${POLICE}font-size:19px;font-weight:bold;margin:30px 0 12px">Commande ${n}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${lignes.map((l) => `<tr><td width="64" style="${TRAIT}padding:12px 14px 12px 0">${l.image ? `<img src="${esc(origine)}/boutique/m/${l.image}/mini" width="64" alt="" style="display:block;width:64px;height:auto">` : ''}</td><td style="${POLICE}${TRAIT}font-size:16px;padding:12px 12px 12px 0">${esc(l.nom)}</td><td align="right" style="${POLICE}${TRAIT}font-size:16px;padding:12px 0;white-space:nowrap">${l.prix}</td></tr>`).join('')}
@@ -77,8 +78,8 @@ ${adresse.length ? `<p style="${POLICE}font-size:15px;font-weight:bold;margin:22
 ${accord ? `<p style="${POLICE}font-size:14px;line-height:1.5;color:#666666;margin:14px 0 0">${esc(accord)}</p>` : ''}
 ${genre === 'confirmation' ? `<div style="${TRAIT}margin:34px 0 0;padding:20px 0 0"><p style="${POLICE}font-size:15px;font-weight:bold;margin:0 0 12px">Conditions de vente, à garder</p>${conditionsHtml(reglages, { origine: esc(origine), titre: ` style="${POLICE}font-size:13px;line-height:1.5;font-weight:bold;margin:14px 0 2px"`, texte: ' ' + gris })}</div>` : ''}
 </td></tr></table></td></tr></table></body></html>`;
-  const text = [titre, ...textes, essai, '', ...boutons.map(([t, l]) => `${t} : ${l}`), '', `Commande ${n}`, ...lignes.map((l) => `- ${l.nom} : ${l.prix}`), `Total payé : ${prix(c.total)}`, ...(adresse.length ? ['', 'Adresse de livraison', ...adresse] : []), '', 'Une question ou une erreur dans l’adresse ? Répondez à cet email.', ...(retractation ? [`Renoncer au contrat ici : ${retractation}`] : []), ...(accord ? [accord] : []), `Conditions de vente : ${origine}/boutique/conditions`, '', 'Kilian Aiello', ...(genre === 'confirmation' ? ['', '— Conditions de vente, à garder —', '', conditionsTexte(reglages, origine)] : [])].join('\n');
-  return { subject: `${essai ? '[Test] ' : ''}${genre === 'envoi' ? `Votre commande ${n} est partie` : `Votre commande ${n}`}`, html, text };
+  const text = [...(essai ? [`*** TEST *** ${essai}`, ''] : []), titre, ...textes, '', ...boutons.map(([t, l]) => `${t} : ${l}`), '', `Commande ${n}`, ...lignes.map((l) => `- ${l.nom} : ${l.prix}`), `Total payé : ${prix(c.total)}`, ...(adresse.length ? ['', 'Adresse de livraison', ...adresse] : []), '', 'Une question ou une erreur dans l’adresse ? Répondez à cet email.', ...(retractation ? [`Renoncer au contrat ici : ${retractation}`] : []), ...(accord ? [accord] : []), `Conditions de vente : ${origine}/boutique/conditions`, '', 'Kilian Aiello', ...(genre === 'confirmation' ? ['', '— Conditions de vente, à garder —', '', conditionsTexte(reglages, origine)] : [])].join('\n');
+  return { subject: `${essai ? 'TEST : ' : ''}${genre === 'envoi' ? `Votre commande ${n} est partie` : `Votre commande ${n}`}`, html, text };
 }
 
 async function composer(env, c, genre, origine) {
@@ -101,14 +102,18 @@ export async function envoyerPour(env, c, genre, origine) {
 
 // Confirmations à envoyer. Une seule par commande : on la réserve d'abord dans la base, et Resend refuse aussi les doublons.
 // Si l'envoi échoue, un prochain passage réessaie après dix minutes, pendant un jour.
-// Commandes réelles seulement : en mode test, n'importe qui peut saisir l'adresse de quelqu'un d'autre.
+// Les commandes de test en reçoivent une aussi, marquée TEST. Comme un faux paiement ne coûte rien, elles sont limitées :
+// 20 par jour, dans l'heure qui suit, et jamais aux adresses inventées (example.com).
+const TESTS_PAR_JOUR = 20;
 export async function envoyerConfirmations(env, origine) {
   const r = await lireEmails(env);
   if (!r.cle) return;
   const t = Date.now();
   const { results } = await env.DB.prepare(`UPDATE boutique_commandes SET email_prise = ?1 WHERE id IN (
-      SELECT id FROM boutique_commandes WHERE mode = 'reel' AND etat IN ('a_envoyer', 'envoyee', 'terminee') AND email <> '' AND email_confirme = '' AND email_prise < ?2 AND payee_le > ?3 ORDER BY id LIMIT 3)
-    RETURNING *`).bind(t, t - 600000, new Date(t - 864e5).toISOString()).all();
+      SELECT id FROM boutique_commandes WHERE etat IN ('a_envoyer', 'envoyee', 'terminee') AND email <> '' AND email_confirme = '' AND email_prise < ?2 AND payee_le > ?3
+        AND (mode = 'reel' OR (payee_le > ?4 AND email NOT LIKE '%@example.%' AND (SELECT COUNT(*) FROM boutique_commandes WHERE mode <> 'reel' AND email_prise > 0 AND payee_le > ?3) < ${TESTS_PAR_JOUR}))
+        ORDER BY mode <> 'reel', id LIMIT 3)
+    RETURNING *`).bind(t, t - 600000, new Date(t - 864e5).toISOString(), new Date(t - 36e5).toISOString()).all();
   for (const c of results) {
     try {
       await envoyer(env, r, c.email, await composer(env, c, 'confirmation', origine), 'confirmation-' + c.jeton);

@@ -192,7 +192,7 @@ async function pagePaiementTest(env, url, jeton) {
     ${c.pays ? `<p class="b-note">Livraison : ${esc(adresseEnLigne(c))}</p>` : ''}
     <form class="formulaire b-test" data-paiement-test="${c.jeton}"><div class="champs">
       ${c.pays ? '' : '<label class="champ"><span>Nom</span><input name="nom" value="Camille Exemple" required></label>'}
-      <label class="champ"><span>Email</span><input name="email" type="email" value="camille@example.com" required></label></div>
+      <label class="champ"><span>Email</span><input name="email" type="email" autocomplete="email" placeholder="Votre adresse" required></label></div>
       <button class="bouton-plein" type="submit">Simuler le paiement de ${prix(c.total)}</button>
       <a class="lien" href="/boutique/panier?annule=${c.jeton}">Simuler un abandon</a>
       <p class="formulaire-etat" role="status"></p></form></section>`, { prive: true });
