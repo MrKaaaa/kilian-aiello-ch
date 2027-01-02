@@ -100,10 +100,12 @@ export const REGLAGES_DEPART = {
 let basePrete = false;
 export async function preparerBase(env, origine) {
   if (basePrete) return;
-  const existe = await env.DB.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'boutique_produits'").first();
-  // Colonnes ajoutées après coup : prix de livraison propre au produit, maximum par commande
-  if (existe && !existe.sql.includes('max_commande')) {
-    try { await env.DB.batch(["ALTER TABLE boutique_produits ADD COLUMN port TEXT DEFAULT '{}'", 'ALTER TABLE boutique_produits ADD COLUMN max_commande INTEGER DEFAULT 0'].map((sql) => env.DB.prepare(sql))); }
+  const tables = Object.fromEntries((await env.DB.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name IN ('boutique_produits', 'boutique_commandes')").all()).results.map((t) => [t.name, t.sql]));
+  const existe = tables.boutique_produits;
+  // Colonnes ajoutées après coup : prix de livraison propre au produit, maximum par commande, stock remis après un remboursement
+  for (const [table, colonne, type] of [['boutique_produits', 'port', "TEXT DEFAULT '{}'"], ['boutique_produits', 'max_commande', 'INTEGER DEFAULT 0'], ['boutique_commandes', 'stock_rendu', 'INTEGER DEFAULT 0']]) {
+    if (!existe || new RegExp(`\\b${colonne} `).test(tables[table] || '')) continue;
+    try { await env.DB.prepare(`ALTER TABLE ${table} ADD COLUMN ${colonne} ${type}`).run(); }
     catch (e) { if (!/duplicate column/i.test(String(e.message))) throw e; } // une autre visite vient de le faire
   }
   if (!existe) await env.DB.batch([
@@ -122,7 +124,7 @@ export async function preparerBase(env, origine) {
       id INTEGER PRIMARY KEY AUTOINCREMENT, jeton TEXT UNIQUE NOT NULL, etat TEXT NOT NULL, mode TEXT NOT NULL,
       pays TEXT DEFAULT '', sous_total INTEGER, port INTEGER, total INTEGER, nom TEXT DEFAULT '', email TEXT DEFAULT '', adresse TEXT DEFAULT '{}',
       suivi TEXT DEFAULT '', stripe_session TEXT DEFAULT '', stripe_paiement TEXT DEFAULT '', annoncee INTEGER DEFAULT 0,
-      cree INTEGER NOT NULL, payee_le TEXT DEFAULT '', envoyee_le TEXT DEFAULT '')`,
+      cree INTEGER NOT NULL, payee_le TEXT DEFAULT '', envoyee_le TEXT DEFAULT '', stock_rendu INTEGER DEFAULT 0)`,
     `CREATE INDEX IF NOT EXISTS boutique_commandes_etat ON boutique_commandes(etat, cree)`,
     `CREATE INDEX IF NOT EXISTS boutique_commandes_session ON boutique_commandes(stripe_session)`,
     `CREATE TABLE IF NOT EXISTS boutique_articles (

@@ -95,7 +95,7 @@ async function api(request, env, [a, b, c], url) {
   if (a === 'commandes' && b === 'test' && m === 'DELETE') {
     // Efface les commandes de test et remet leurs exemplaires en stock
     const de = "SELECT jeton FROM boutique_commandes WHERE mode <> 'reel' AND etat <> 'attente'";
-    const deEnStock = "SELECT jeton FROM boutique_commandes WHERE mode <> 'reel' AND etat NOT IN ('attente', 'abandonnee')";
+    const deEnStock = "SELECT jeton FROM boutique_commandes WHERE mode <> 'reel' AND stock_rendu = 0 AND etat NOT IN ('attente', 'abandonnee')";
     await env.DB.batch([
       env.DB.prepare(`UPDATE boutique_variantes SET stock = stock + COALESCE((SELECT SUM(x.qte) FROM boutique_articles x WHERE x.variante = boutique_variantes.id AND x.commande IN (${deEnStock})), 0) WHERE stock IS NOT NULL`),
       env.DB.prepare(`DELETE FROM boutique_articles WHERE commande IN (${de})`),
@@ -106,6 +106,12 @@ async function api(request, env, [a, b, c], url) {
   if (a === 'commandes' && b && m === 'PUT') {
     const d = await corps(request);
     if (!['a_envoyer', 'envoyee', 'terminee', 'remboursee'].includes(d.etat)) throw new Erreur(400, 'État inconnu');
+    // Remboursée et l'article ne part pas (ou revient) : ses exemplaires retournent en vente, une seule fois
+    if (d.etat === 'remboursee' && d.restock === true) await env.DB.batch([
+      env.DB.prepare(`UPDATE boutique_variantes SET stock = stock + (SELECT SUM(x.qte) FROM boutique_articles x WHERE x.commande = ?1 AND x.variante = boutique_variantes.id)
+        WHERE stock IS NOT NULL AND id IN (SELECT variante FROM boutique_articles WHERE commande = ?1) AND EXISTS (SELECT 1 FROM boutique_commandes WHERE jeton = ?1 AND stock_rendu = 0 AND etat IN ('a_envoyer', 'envoyee', 'terminee'))`).bind(b),
+      env.DB.prepare("UPDATE boutique_commandes SET stock_rendu = 1, etat = 'remboursee' WHERE jeton = ? AND stock_rendu = 0 AND etat IN ('a_envoyer', 'envoyee', 'terminee')").bind(b),
+    ]);
     const r = await env.DB.prepare("UPDATE boutique_commandes SET etat = ?1, suivi = ?2, envoyee_le = CASE WHEN ?1 = 'envoyee' THEN ?3 ELSE envoyee_le END WHERE jeton = ?4 AND etat NOT IN ('attente', 'abandonnee')")
       .bind(d.etat, texte(d.suivi, 60), maintenant(), b).run();
     if (!r.meta.changes) throw new Erreur(404, 'Commande introuvable');
@@ -208,6 +214,15 @@ async function produits(request, env, m, id, sous) {
   }
   const p = id && await env.DB.prepare('SELECT * FROM boutique_produits WHERE id = ?').bind(id).first();
   if (!p) throw new Erreur(404, 'Produit introuvable');
+
+  // − et + de la liste des produits : on ajoute ou retire, sans jamais réécrire le stock (une vente peut arriver en même temps)
+  if (sous === 'stock' && m === 'PUT') {
+    const d = await corps(request);
+    const v = await env.DB.prepare('UPDATE boutique_variantes SET stock = MAX(0, stock + ?) WHERE id = ? AND produit = ? AND stock IS NOT NULL RETURNING stock')
+      .bind(entier(d.pas, -1, 1, 'Stock'), String(d.variante), p.id).first();
+    if (!v) throw new Erreur(409, 'Ce format n’a pas de limite de stock. Ouvre la fiche du produit pour en mettre une.');
+    return json({ stock: v.stock });
+  }
 
   // Fichier vendu (preset, pdf…) : seulement dans le stockage privé
   if (sous === 'fichier' && m === 'PUT') {

@@ -43,6 +43,18 @@
 .o-details[open] summary { margin-bottom: 14px; }
 .o-details > div { display: grid; gap: 16px; }
 .o-test { background: #fbf0dc; color: #6e4b07; }
+/* − et + pour le stock */
+.o-infos { display: grid; gap: 4px; min-width: 0; }
+.o-infos a { text-decoration: none; }
+.o-stock { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.o-pas { display: inline-flex; align-items: center; border: 1px solid var(--gris-clair); border-radius: 99px; }
+.o-pas button { width: 36px; height: 34px; font-size: 18px; font-weight: 700; color: var(--encre); cursor: pointer; }
+.o-pas button:disabled { opacity: .3; cursor: default; }
+.o-pas b { min-width: 26px; text-align: center; color: var(--encre); font-size: 15px; font-variant-numeric: tabular-nums; }
+.o-pas.grand { border: 0; gap: 6px; display: grid; grid-template-columns: 40px minmax(52px, 1fr) 40px; }
+.o-pas.grand button { width: 40px; height: 44px; border-radius: 12px; background: var(--fond-doux); }
+.o-pas.grand .g-input { text-align: center; padding-inline: 6px; }
+
 /* Prix de livraison d'un produit */
 .o-fixes { display: grid; gap: 8px; }
 .o-fixe { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: center; }

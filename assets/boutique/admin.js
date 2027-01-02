@@ -167,23 +167,26 @@
   }
   function rembourser(c) {
     const base = 'https://dashboard.stripe.com/' + (c.mode === 'test' ? 'test/' : '');
+    // Seulement les articles dont le stock est limité
+    const limite = new Set(D.produits.flatMap((p) => p.variantes).filter((v) => v.stock !== null).map((v) => v.id)), aRendre = c.articles.filter((a) => limite.has(a.variante));
     const m = modale(`<h3>Rembourser ${c.numero}</h3>
       ${c.mode === 'demo' ? '<p>Commande de test : il n’y a rien à rembourser.</p>' : `<p>1. Rends l’argent dans Stripe. 2. Reviens ici et confirme. Le lien de téléchargement est alors coupé.</p><div><a class="g-btn" href="${base}payments/${encodeURIComponent(c.stripe_paiement)}" target="_blank" rel="noopener">Ouvrir dans Stripe</a></div>`}
-      <p>Le stock ne change pas : si l’article revient, ajoute-le dans Produits.</p>
+      ${aRendre.length ? `<label class="a-interrupteur"><input type="checkbox" name="restock"${c.etat === 'a_envoyer' ? ' checked' : ''}><span><b>Remettre en stock</b><small>${aRendre.map((a) => `${a.qte} × ${esc(a.titre)}${a.nom ? ' ' + esc(a.nom) : ''}`).join(', ')}.${c.etat === 'envoyee' ? ' À cocher seulement si l’article te revient.' : ''}</small></span></label>` : ''}
       <div class="boutons"><button class="g-btn" type="button" data-fermer>Annuler</button><button class="g-btn plein" type="submit">C’est remboursé</button></div>`);
     $('form', m).addEventListener('submit', async (ev) => {
       ev.preventDefault();
-      try { await api('commandes/' + c.jeton, 'PUT', { etat: 'remboursee', suivi: c.suivi }); m.remove(); await charger(); commandes(); } catch (e) { toast(e.message); }
+      try { await api('commandes/' + c.jeton, 'PUT', { etat: 'remboursee', suivi: c.suivi, restock: !!ev.target.restock?.checked }); const rendu = ev.target.restock?.checked; m.remove(); await charger(); commandes(); toast(rendu ? 'Remboursée, stock remis' : 'Remboursée'); } catch (e) { toast(e.message); }
     });
   }
 
   // ─── Produits ───
   const img = (i) => (i ? `<img src="/boutique/m/${i.id}/mini" alt="">` : '<span class="o-sans-image"></span>');
   function produits() {
-    const stock = (v) => (v.stock === null ? 'sans limite' : v.stock === 0 ? 'épuisé' : `${v.stock}${v.edition ? ` sur ${v.edition}` : ''} en stock`);
+    const stock = (v) => (v.stock === 0 ? 'épuisé' : `${v.edition ? `sur ${v.edition} ` : ''}en stock`);
+    const ligneStock = (p, v) => `<small class="o-stock" data-v="${v.id}"><span>${v.nom ? esc(v.nom) + ' : ' : ''}${prix(v.prix)}${v.stock === null && p.type !== 'numerique' ? ', sans limite de stock' : ''}</span>${v.stock === null ? '' : `<span class="o-pas"><button type="button" data-pas="-1" aria-label="Retirer un exemplaire du stock"${v.stock ? '' : ' disabled'}>−</button><b data-n aria-live="polite">${v.stock}</b><button type="button" data-pas="1" aria-label="Ajouter un exemplaire au stock">+</button></span><span data-texte>${stock(v)}</span>`}</small>`;
     cadre('produits', `<section class="a-carte"><h2>Produits <button class="g-btn plein petit" data-a="nouveau">+ Nouveau produit</button></h2>
       ${D.produits.length ? `<div class="o-lignes" id="liste">${D.produits.map((p) => `<div class="o-ligne o-produit" data-id="${p.id}"><span class="o-poignee" title="Glisser pour ranger">⋮⋮</span>${img(p.images[0])}
-        <a href="#produits/${p.id}" style="text-decoration:none;display:grid"><b>${esc(p.titre)}</b><small>${p.variantes.map((v) => `${v.nom ? esc(v.nom) + ' : ' : ''}${prix(v.prix)}${p.type === 'numerique' && v.stock === null ? '' : ', ' + stock(v)}`).join('<br>')}${p.type === 'numerique' && !p.fichier_nom ? '<br>Fichier manquant : pas en vente' : ''}</small></a>
+        <div class="o-infos"><a href="#produits/${p.id}"><b>${esc(p.titre)}</b></a>${p.variantes.map((v) => ligneStock(p, v)).join('')}${p.type === 'numerique' && !p.fichier_nom ? '<small>Fichier manquant : pas en vente</small>' : ''}</div>
         <label class="a-interrupteur petit"><input type="checkbox" data-visible${p.visible ? ' checked' : ''}><span>En vente</span></label></div>`).join('')}</div>` : '<p style="color:var(--gris)">Aucun produit pour le moment.</p>'}</section>`);
     app.oninput = null;
     const liste = $('#liste');
@@ -194,7 +197,18 @@
       try { await api('produits/' + p.id, 'PUT', { ...p, visible: ev.target.checked, variantes: p.variantes.map((v) => ({ ...v, stock_vu: v.stock })) }); toast(ev.target.checked ? 'En vente' : 'Retiré de la vente'); await charger(); }
       catch (e) { ev.target.checked = !ev.target.checked; toast(e.message); }
     };
+    // Chaque clic part tout de suite ; l'affichage reprend le chiffre du serveur quand le dernier est arrivé
+    const pas = async (b) => {
+      const l = b.closest('[data-v]'), p = D.produits.find((x) => x.id === b.closest('[data-id]').dataset.id), v = p.variantes.find((x) => x.id === l.dataset.v), n = Number(b.dataset.pas);
+      const montrer = () => { $('[data-n]', l).textContent = v.stock; $('[data-texte]', l).textContent = stock(v); $('[data-pas="-1"]', l).disabled = v.stock < 1; };
+      v.stock = Math.max(0, v.stock + n); montrer();
+      l.envois = (l.envois || 0) + 1;
+      try { l.recu = (await api(`produits/${p.id}/stock`, 'PUT', { variante: v.id, pas: n })).stock; }
+      catch (e) { toast(e.message); await charger().catch(() => {}); if (l.isConnected) produits(); return; }
+      if (--l.envois === 0) { v.stock = l.recu; montrer(); toast('Stock enregistré'); }
+    };
     app.onclick = (ev) => {
+      if (ev.target.closest('[data-pas]')) return pas(ev.target.closest('[data-pas]'));
       if (!ev.target.closest('[data-a=nouveau]')) return;
       const m = modale(`<h3>Nouveau produit</h3><label class="g-champ"><span>Titre</span><input class="g-input" name="titre" required maxlength="100" autofocus></label>
         <label class="g-champ"><span>Type</span>${choix('type', 'zine', TYPES)}</label><p class="g-erreur"></p>
@@ -211,7 +225,7 @@
     const variante = (v) => `<div class="o-variante" data-v="${esc(v.id || '')}" data-vu="${v.stock ?? ''}">
         <label class="g-champ" data-multi><span>Format</span><input class="g-input" data-k="nom" value="${esc(v.nom)}" placeholder="30 × 45 cm"></label>
         <label class="g-champ"><span>Prix</span>${suffixe('data-k="prix"', v.prix / 100, 'CHF')}</label>
-        <label class="g-champ" data-stock><span>En stock (vide = sans limite)</span><input class="g-input" inputmode="numeric" data-k="stock" value="${v.stock ?? ''}"></label>
+        <div class="g-champ" data-stock><span>En stock (vide = sans limite)</span><span class="o-pas grand"><button type="button" data-a="stock" data-pas="-1" aria-label="Un de moins">−</button><input class="g-input" inputmode="numeric" data-k="stock" aria-label="En stock" value="${v.stock ?? ''}"><button type="button" data-a="stock" data-pas="1" aria-label="Un de plus">+</button></span></div>
         <label class="g-champ" data-stock><span>Édition limitée à</span><input class="g-input" inputmode="numeric" data-k="edition" value="${v.edition || ''}" placeholder="non"></label>
         <label class="g-champ" data-au-poids><span>Poids emballé</span>${suffixe('data-k="poids"', v.poids || 200, 'g')}</label>
         <button class="g-btn petit" type="button" data-a="moins-variante" data-multi>Retirer ce format</button></div>`;
@@ -301,6 +315,7 @@
     app.onclick = async (ev) => {
       const t = ev.target.closest('[data-a]'); if (!t) return;
       const a = t.dataset.a;
+      if (a === 'stock') { const i = $('[data-k=stock]', t.parentElement), n = Number(i.value.trim() || 0) + Number(t.dataset.pas); if (Number.isInteger(n) && n >= 0 && (i.value.trim() || n > 0)) i.value = n; }
       if (a === 'moins-photo') { const id = t.parentElement.dataset.i; images = images.filter((i) => i.id !== id); dessiner(); }
       if (a === 'plus-variante') { const d = $$('.o-variante').at(-1); $('#variantes').insertAdjacentHTML('beforeend', variante({ nom: '', prix: enCentimes($('[data-k=prix]', d).value) || 2000, stock: null, edition: 0, poids: Number($('[data-k=poids]', d).value) || 200 })); adapter(); }
       if (a === 'moins-variante') { t.closest('.o-variante').remove(); adapter(); }
