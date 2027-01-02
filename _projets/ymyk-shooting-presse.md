@@ -18,11 +18,8 @@ photos:
   - /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6299-modifier-edit.jpg
   - /assets/medias/projets/ymyk-shooting-presse/kilian-aiello-dscf6416-modifier-edit.jpg
 disposition: liste
-masquer_titre: false
-couleur_titre: "#7BE495"
+couleur_titre: '#FFFFFF'
 published: true
-cacher: false
-epingle: false
 publier_le: 2026-12-19
 ---
 Réalisation de photos presse pour l'artiste Ymyk dans le cadre de son album *Les saisons passent sans toi.*
