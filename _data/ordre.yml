@@ -1,4 +1,4 @@
-mode: choix
+mode: date
 projets:
   - _projets/alerte-soiree-2.md
   - _projets/eclipse.md
