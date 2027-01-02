@@ -7,6 +7,10 @@ rubriques:
 categorie: photo
 client: Lamia
 role: Photographe plateau, photos presse
+credits: |-
+  Vidéo : @francois_vyt_filmmaker
+  Makeup : @beardead_fox
+  Assistant light : @jeune_phazer
 couverture: /assets/medias/projets/kilian-aiello-lamia-presse-002.jpg
 photos:
   - /assets/medias/projets/kilian-aiello-lamia-presse-004.jpg
@@ -15,11 +19,8 @@ photos:
   - /assets/medias/projets/kilian-aiello-lamia-presse-003.jpg
   - /assets/medias/projets/kilian-aiello-lamia-presse-005.jpg
 disposition: liste
-masquer_titre: false
-couleur_titre: "#FFFFFF"
+couleur_titre: '#FFFFFF'
 published: true
-cacher: false
-epingle: false
 publier_le: 2026-12-31
 ---
 Photographe de plateau sur le tournage d'un clip de Lamia, j'en ai profité pour réaliser ses photos presse, dans la lumière et le décor du clip.
