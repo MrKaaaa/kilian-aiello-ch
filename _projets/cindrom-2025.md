@@ -1,6 +1,6 @@
 ---
 title: CINDROM 2025
-date: 2027-01-02
+date: 2025-03-27
 rubriques:
   - _rubriques/evenement.md
 categorie: photo
