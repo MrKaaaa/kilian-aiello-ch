@@ -237,6 +237,14 @@ content:
               collection: projets
               label: "{fields.title}"
               search: title
+          - name: epingles
+            label: Ordre des projets épinglés
+            type: reference
+            list: true
+            options:
+              collection: projets
+              label: "{fields.title}"
+              search: title
 
   - name: groupe_categories
     label: "🏷 Catégories"

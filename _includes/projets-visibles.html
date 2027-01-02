@@ -1,6 +1,7 @@
 {%- comment -%}
   Sortie : projets_visibles = projets publiés, visibles et dont la date de programmation est passée,
-  avec les projets « épinglés » en premier, puis :
+  avec les projets « épinglés » en premier (dans l'ordre de la liste « epingles » de _data/ordre.yml,
+  puis ceux qui n'y sont pas encore), puis les autres :
   - CMS 🎬 Projets → Ordre des projets → mode "date" (défaut) : du plus récent au plus ancien ;
   - mode "choix" : les projets absents de la liste (nouveaux) d'abord, du plus récent au plus ancien,
     puis ceux de la liste _data/ordre.yml, dans l'ordre glissé dans le CMS.
@@ -30,4 +31,12 @@
   {%- endif -%}
   {%- if p.epingle == true -%}{%- assign epingles = epingles | push: p -%}{%- else -%}{%- assign autres = autres | push: p -%}{%- endif -%}
 {%- endfor -%}
+{%- if site.data.ordre.epingles.size > 0 -%}
+  {%- assign ranges = "" | split: "" -%}
+  {%- for chemin in site.data.ordre.epingles -%}
+    {%- for p in epingles -%}{%- if p.path == chemin -%}{%- assign ranges = ranges | push: p -%}{%- break -%}{%- endif -%}{%- endfor -%}
+  {%- endfor -%}
+  {%- for p in epingles -%}{%- unless site.data.ordre.epingles contains p.path -%}{%- assign ranges = ranges | push: p -%}{%- endunless -%}{%- endfor -%}
+  {%- assign epingles = ranges -%}
+{%- endif -%}
 {%- assign projets_visibles = epingles | concat: autres -%}

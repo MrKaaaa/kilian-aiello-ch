@@ -14,6 +14,7 @@ Seul le compte GitHub MrKaaaa peut entrer. L'app ne peut modifier que le contenu
 Glisse tes photos dans la page Projets, donne un titre, enregistre. Tu peux envoyer tes exports en pleine taille : ils sont réduits sur ton appareil avant l'envoi (2400 px, 1,2 Mo au plus) et leurs métadonnées sont retirées.
 
 - **Ordre** : glisse les photos. Sur téléphone, garde le doigt appuyé un instant.
+- **Projets épinglés** : toujours en tête de liste. Dans la page Projets, glisse-les entre eux pour choisir leur ordre.
 - **Couverture** : l'icône image sur une photo, ou « Autre image ».
 - **Vidéos** : un lien YouTube ou Vimeo, ou un fichier .mp4 de 25 Mo au plus (au-delà, Cloudflare refuse de l'afficher).
 - **Enregistrer trop tôt** n'est plus un problème : l'éditeur attend la fin des envois.

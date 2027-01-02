@@ -140,7 +140,8 @@
     const o = lireYml('_data/ordre.yml'), liste = o.projets || [];
     const l = projets().sort((a, b) => String(b.date).localeCompare(String(a.date)));
     if (o.mode === 'choix' && liste.length) l.sort((a, b) => (liste.indexOf(a.chemin) + 1 || 0) - (liste.indexOf(b.chemin) + 1 || 0));
-    return [...l.filter((p) => p.epingle), ...l.filter((p) => !p.epingle)];
+    const mis = o.epingles || [], rang = (p) => { const i = mis.indexOf(p.chemin); return i < 0 ? 999 : i; }; // un nouvel épinglé va après ceux déjà rangés
+    return [...l.filter((p) => p.epingle).sort((a, b) => rang(a) - rang(b)), ...l.filter((p) => !p.epingle)];
   }
 
   // ─── Photos et vidéos ───
@@ -582,25 +583,35 @@
   const programme = (p) => estDate(p.publier_le) && String(p.publier_le).slice(0, 10) > aujourdhui();
   function pageProjets() {
     const tous = projetsTries(), rubs = rubriques(), mode = lireYml('_data/ordre.yml').mode === 'choix' ? 'choix' : 'date';
-    const brouillons = listeBrouillons();
+    const brouillons = listeBrouillons(), epingles = tous.filter((p) => p.epingle), autres = tous.filter((p) => !p.epingle);
     const neuf = brouillons.find((b) => b.cle === 'nouveau');
     cadre('projets', `<div class="e-tete"><h1>Projets</h1><a class="g-btn plein" href="#projets/nouveau">${ico('plus')} Nouveau projet</a></div>
       <div class="e-outils"><label class="e-cherche">${ico('loupe')}<input class="g-input" type="search" placeholder="Chercher un projet, un client…" aria-label="Chercher" value="${esc(cherche)}"></label>
         <div class="e-puces">${[{ chemin: '', title: 'Tous' }, ...rubs].map((r) => `<button type="button" class="g-onglet${filtre === r.chemin ? ' actif' : ''}" data-filtre="${esc(r.chemin)}">${esc(r.title)}</button>`).join('')}</div>
         ${segments('mode', mode, { date: 'Par date', choix: 'Mon ordre' })}</div>
-      ${mode === 'choix' ? '<p class="e-aide">Attrape un projet et glisse-le à sa place. Sur téléphone, garde le doigt appuyé un instant.</p>' : ''}
-      <div class="e-projets" id="liste">${neuf && !filtre && !cherche ? `<a class="e-projet e-reprendre" href="#projets/nouveau"><span class="vignette">${neuf.m.couverture || neuf.m.photos?.[0] ? '' : ico('couverture')}</span><b>${esc(neuf.m.title || 'Projet sans titre')}</b><small>Commencé, pas enregistré</small></a>` : ''}${tous.map((p) => carteProjet(p, brouillons)).join('')}</div>
+      ${epingles.length ? `<section class="e-groupe"><p class="e-aide"><b>Épinglés</b>${epingles.length > 1 ? ' Toujours en tête. Glisse-les pour choisir leur ordre.' : ' Toujours en tête.'}</p><div class="e-projets" id="epingles">${epingles.map((p) => carteProjet(p, brouillons)).join('')}</div></section>` : ''}
+      ${mode === 'choix' ? '<p class="e-aide">Attrape un projet et glisse-le à sa place. Sur téléphone, garde le doigt appuyé un instant.</p>' : epingles.length ? '<p class="e-aide"><b>Les autres</b> Du plus récent au plus ancien.</p>' : ''}
+      <div class="e-projets" id="liste">${neuf && !filtre && !cherche ? `<a class="e-projet e-reprendre" href="#projets/nouveau"><span class="vignette">${neuf.m.couverture || neuf.m.photos?.[0] ? '' : ico('couverture')}</span><b>${esc(neuf.m.title || 'Projet sans titre')}</b><small>Commencé, pas enregistré</small></a>` : ''}${autres.map((p) => carteProjet(p, brouillons)).join('')}</div>
       <p class="g-rien" id="rien" hidden>Aucun projet ne correspond.</p>
       <p class="a-pied"><button class="a-lien-texte" type="button" data-a="deconnexion">Se déconnecter</button></p>`);
     const filtrer = () => {
       const q = slug(cherche); let n = 0;
       for (const el of $$('.e-projet[data-i]')) { const p = tous.find((x) => x.chemin === el.dataset.i), ok = (!filtre || (p.rubriques || []).includes(filtre)) && (!q || slug([p.title, p.client, p.lieu].join(' ')).includes(q)); el.hidden = !ok; if (ok) n++; }
       $('#rien').hidden = n > 0;
+      if (epingles.length) $('.e-groupe').hidden = !$('#epingles .e-projet:not([hidden])');
       $$('[data-filtre]').forEach((b) => b.classList.toggle('actif', b.dataset.filtre === filtre));
     };
     filtrer(); marquerAttente();
     $('.e-cherche input').oninput = (e) => { cherche = e.target.value; filtrer(); };
-    if (mode === 'choix' && !filtre && !cherche) rangeable($('#liste'), '.e-projet[data-i]', (ordre) => enregistrerOrdre({ mode: 'choix', projets: ordre }));
+    if (!filtre && !cherche) {
+      if (epingles.length > 1) rangeable($('#epingles'), '.e-projet[data-i]', (ordre) => enregistrerOrdre({ epingles: ordre }));
+      // Un épinglé garde sa place dans « Mon ordre » : il la retrouve si tu le désépingles
+      if (mode === 'choix') rangeable($('#liste'), '.e-projet[data-i]', (ordre) => {
+        const liste = (lireYml('_data/ordre.yml').projets || []).filter((c) => tous.some((p) => p.chemin === c)), suite = [...ordre];
+        const complet = [...tous.map((p) => p.chemin).filter((c) => !liste.includes(c)), ...liste];
+        enregistrerOrdre({ mode: 'choix', projets: complet.map((c) => (ordre.includes(c) ? suite.shift() : c)) });
+      });
+    }
     app.onclick = async (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.filtre !== undefined) { filtre = b.dataset.filtre; if (mode === 'choix') pageProjets(); else filtrer(); }
@@ -625,7 +636,11 @@
       el.classList.toggle('attend', S.attenteFichiers.has(c) || [...S.attenteFichiers].some((f) => f.startsWith(d)));
     }
   }
-  const enregistrerOrdre = (o) => differer('ordre', () => ({ '_data/ordre.yml': ecrireYml('_data/ordre.yml', { ...lireYml('_data/ordre.yml'), ...o }) }), 'Ordre des projets', 'Ordre enregistré');
+  let ordreVoulu = null; // plusieurs gestes de suite (mode, liste, épinglés) s'ajoutent
+  const enregistrerOrdre = (plus) => {
+    const o = ordreVoulu = { ...(differes.has('ordre') ? ordreVoulu : {}), ...plus };
+    differer('ordre', () => ({ '_data/ordre.yml': ecrireYml('_data/ordre.yml', { ...lireYml('_data/ordre.yml'), ...o }) }), 'Ordre des projets', 'Ordre enregistré');
+  };
 
   function menuProjet(bouton, p) {
     document.querySelectorAll('.e-menu').forEach((x) => x.remove());
@@ -649,6 +664,8 @@
       if (a === 'voir') return open(url, '_blank', 'noopener');
       if (a === 'copier') return navigator.clipboard.writeText(url).then(() => toast('Lien copié'), () => toast(url));
       if (a === 'supprimer') return supprimerProjet(p.chemin);
+      // Le dernier épinglé se place après les autres ; un projet désépinglé sort de leur ordre
+      if (a === 'epingle') { const l = projetsTries().filter((x) => x.epingle && x.chemin !== p.chemin).map((x) => x.chemin); enregistrerOrdre({ epingles: p.epingle ? l : [...l, p.chemin] }); }
       const change = a === 'epingle' ? { epingle: !p.epingle } : { published: a !== 'brouillon', cacher: a === 'lien' };
       differer(p.chemin + Object.keys(change), () => { if (!S.textes.has(p.chemin)) return {}; return { [p.chemin]: ecrireMd({ ...lireMd(p.chemin), ...change }) }; }, p.title, a === 'epingle' ? (change.epingle ? 'Épinglé' : 'Désépinglé') : 'Enregistré');
       if (!Ed) pageProjets();
@@ -660,7 +677,7 @@
     try {
       await ecrire(() => {
         const d = { slug: nomDe(chemin), ...lireMd(chemin) }, o = lireYml('_data/ordre.yml'), textes = { [chemin]: null };
-        if (o.projets?.includes(chemin)) textes['_data/ordre.yml'] = ecrireYml('_data/ordre.yml', { ...o, projets: o.projets.filter((x) => x !== chemin) });
+        for (const k of ['projets', 'epingles']) if (o[k]?.includes(chemin)) { o[k] = o[k].filter((x) => x !== chemin); textes['_data/ordre.yml'] = ecrireYml('_data/ordre.yml', o); }
         return { textes, retires: [...adresses(d), ...photosDe(d).filter((x) => typeof x === 'string')] };
       }, 'Supprimer ' + p.title);
       oublierBrouillon(chemin); Ed = null; toast('Projet supprimé');

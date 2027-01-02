@@ -37,6 +37,7 @@ a.g-btn.plein, a.g-btn:hover { color: var(--papier); }
 .e-projets { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 26px 18px; }
 .e-projet { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; text-decoration: none; color: inherit; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; align-content: start; }
 .e-projet[hidden] { display: none; }
+.e-groupe { display: grid; gap: 14px; } .e-groupe[hidden] { display: none; } .e-aide > b { color: var(--encre); font-weight: 750; margin-right: 4px; }
 .e-projet .vignette { grid-column: 1 / -1; position: relative; aspect-ratio: 3 / 2; margin-bottom: 8px; border-radius: 14px; overflow: hidden; background: var(--gris-clair); display: grid; place-items: center; color: var(--gris); }
 .e-projet .vignette > .g-ico { width: 34px; height: 34px; stroke-width: 1.4; }
 .e-projet .vignette img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--doux); }
