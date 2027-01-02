@@ -4,6 +4,9 @@ date: 2025-03-27
 rubriques:
   - _rubriques/evenement.md
 categorie: photo
+lieu: Prilly
+client: Batcam
+role: Photographe
 couverture: /assets/medias/projets/cindrom-2025/dscf3443-edit.jpg
 photos:
   - /assets/medias/projets/cindrom-2025/dscf3443-edit.jpg
