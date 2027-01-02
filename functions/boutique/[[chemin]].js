@@ -11,7 +11,7 @@
 //  L'habillage (menu, pied de page) vient de boutique-gabarit.html, généré avec le reste du site.
 // ─────────────────────────────────────────────────────────────
 import {
-  maxParCommande,
+  maxParCommande, lireAdresse, PAYS_AVEC_REGION,
   VERSION_BOUTIQUE, TELECHARGEMENTS_MAX, Erreur, esc, prix, numero, json, corps, reponseErreur, preparerBase, lireReglages, venteEnCours, boutiqueOuverte,
   lireProduits, epuise, paysLivres, nomPays, chiffrer, cleStripe, modeDe, creerSession, creerCommande, commandeParJeton, articlesDe, payer, liberer,
   verifierPaiement, nettoyerAttentes, limiter,
@@ -86,6 +86,8 @@ function aPartirDe(p) {
   const l = p.variantes.map((v) => v.prix), min = Math.min(...l);
   return (Math.max(...l) > min ? 'Dès ' : '') + prix(min);
 }
+// Zines et tirages : la livraison s'ajoute, et dépend de l'adresse
+const plusPort = (p) => (p.type === 'numerique' ? '' : ' + frais de livraison');
 // « Édition de 50 exemplaires, il en reste 12 »
 function dispo(v) {
   if (v.stock === 0) return 'Épuisé';
@@ -100,7 +102,7 @@ async function pageListe(env, url, r) {
     const fini = epuise(p), v = p.variantes.length === 1 ? dispo(p.variantes[0]) : '';
     return `<li class="b-article planche"><a href="/boutique/${esc(p.slug)}">
       ${p.images[0] ? `<span class="b-photo${p.images[0].h > p.images[0].l ? ' haute' : ''}">${photo(p.images[0], p.titre, '(max-width: 760px) 92vw, 45vw', i === 0)}</span>` : ''}
-      <span class="b-legende"><strong>${esc(p.titre)}</strong><span>${TYPES[p.type] ? `${TYPES[p.type]}, ${(fini ? 'Épuisé' : aPartirDe(p)).replace(/^[DÉ]/, (x) => x.toLowerCase())}` : fini ? 'Épuisé' : aPartirDe(p)}</span>${v && !fini ? `<span class="b-gris">${v}</span>` : ''}</span></a></li>`;
+      <span class="b-legende"><strong>${esc(p.titre)}</strong><span>${TYPES[p.type] ? `${TYPES[p.type]}, ${(fini ? 'Épuisé' : aPartirDe(p) + plusPort(p)).replace(/^[DÉ]/, (x) => x.toLowerCase())}` : fini ? 'Épuisé' : aPartirDe(p) + plusPort(p)}</span>${v && !fini ? `<span class="b-gris">${v}</span>` : ''}</span></a></li>`;
   }).join('');
   return gabarit(env, url, r.titre, `<section class="b-liste-page">
     <h1 class="titre-travaux">${esc(r.titre)}</h1>
@@ -125,7 +127,7 @@ async function pageProduit(env, url, slug) {
     <div class="b-infos"><div class="b-colle">
       <p class="b-type">${esc(TYPES[p.type] || '')}</p>
       <h1 class="titre-page b-titre">${esc(p.titre)}</h1>
-      <p class="b-prix" data-prix>${prix(premiere.prix)}</p>
+      <p class="b-prix"><span data-prix>${prix(premiere.prix)}</span>${plusPort(p) ? `<small>${plusPort(p)}</small>` : ''}</p>
       <div class="b-texte">${paragraphes(p.texte)}</div>
       <form class="b-achat" data-achat>
         ${choix}
@@ -137,7 +139,7 @@ async function pageProduit(env, url, slug) {
         <a class="lien b-vers-panier" href="/boutique/panier" hidden>Voir le panier</a>
       </form>
       ${p.details.length ? `<dl class="fiche">${p.details.map((d) => `<div><dt>${esc(d.nom)}</dt><dd>${esc(d.valeur)}</dd></div>`).join('')}</dl>` : ''}
-      <p class="b-note">${p.type === 'numerique' ? 'Téléchargement immédiat après le paiement.' : 'Les frais de port s’affichent dans le panier, selon votre pays.'}</p>
+      <p class="b-note">${p.type === 'numerique' ? 'Téléchargement immédiat après le paiement.' : 'Les frais de livraison sont calculés dans le panier, selon votre adresse.'}</p>
     </div></div></article>
     <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>`,
   { description: p.texte.replace(/\*/g, '').replace(/\s+/g, ' ').slice(0, 160), image: p.images[0] ? `/boutique/m/${p.images[0].id}/grand` : '' });
@@ -149,14 +151,28 @@ async function pagePanier(env, url, r) {
     <h1 class="titre-page">Panier</h1>
     ${mode === 'reel' ? '' : `<p class="b-essai">Boutique en test : aucun vrai paiement, rien ne sera envoyé.${mode === 'test' ? ' Carte de test : 4242 4242 4242 4242, une date future et trois chiffres au choix.' : ''}</p>`}
     <div data-contenu class="b-panier"><p class="chapeau">Un instant…</p></div>
-    <template data-pays>${paysLivres(r).map((p) => `<option value="${p.code}">${esc(p.nom)}</option>`).join('')}</template>
+    <form class="b-caisse" data-caisse hidden>
+      <fieldset class="b-livraison" data-livraison data-regions="${PAYS_AVEC_REGION.join(' ')}"><legend>Adresse de livraison</legend><div class="champs">
+        <label class="champ champ-large"><span>Pays</span><select name="pays" autocomplete="shipping country" required><option value="">Choisir…</option>${paysLivres(r).map((p) => `<option value="${p.code}">${esc(p.nom)}</option>`).join('')}<option value="XX">Mon pays n’est pas dans la liste</option></select></label>
+        <label class="champ champ-large"><span>Prénom et nom</span><input name="nom" autocomplete="shipping name" maxlength="120" required></label>
+        <label class="champ champ-large"><span>Rue et numéro</span><input name="rue" autocomplete="shipping address-line1" maxlength="120" required></label>
+        <label class="champ champ-large"><span>Complément (facultatif)</span><input name="complement" autocomplete="shipping address-line2" maxlength="120"></label>
+        <label class="champ"><span>Code postal</span><input name="npa" autocomplete="shipping postal-code" maxlength="16" required></label>
+        <label class="champ"><span>Ville</span><input name="ville" autocomplete="shipping address-level2" maxlength="80" required></label>
+        <label class="champ champ-large" data-region hidden><span>Région ou État</span><input name="region" autocomplete="shipping address-level1" maxlength="80" disabled required></label></div></fieldset>
+      <div class="b-recap" data-recap></div></form>
     <noscript><p class="chapeau">Le panier a besoin de JavaScript.</p></noscript></section>`, { prive: true });
 }
 
 const lignesCommande = (articles, c, liens) => `<ul class="b-lignes">${articles.map((x) => `<li><span><strong>${esc(x.titre)}</strong>${x.nom ? `, ${esc(x.nom)}` : ''}${x.qte > 1 ? ` × ${x.qte}` : ''}</span><span>${prix(x.prix * x.qte)}</span>
   ${liens && x.type === 'numerique' ? `<div class="b-telecharger"><a class="bouton-plein" href="/boutique/telecharger/${c.jeton}/${x.id}" download>Télécharger <span aria-hidden="true">↓</span></a></div>` : ''}</li>`).join('')}
-  ${c.pays ? `<li><span>Envoi : ${esc(nomPays(c.pays))}</span><span>${prix(c.port)}</span></li>` : ''}
+  ${c.pays ? `<li><span>Livraison : ${esc(nomPays(c.pays))}</span><span>${prix(c.port)}</span></li>` : ''}
   <li class="b-total"><strong>Total</strong><strong>${prix(c.total)}</strong></li></ul>`;
+
+const adresseEnLigne = (c) => {
+  const a = JSON.parse(c.adresse || '{}');
+  return [c.nom, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(' '), a.state, nomPays(c.pays)].filter(Boolean).join(', ');
+};
 
 async function pagePaiementTest(env, url, jeton) {
   const c = await commandeParJeton(env, jeton);
@@ -166,12 +182,10 @@ async function pagePaiementTest(env, url, jeton) {
     <h1 class="titre-page">Paiement de test</h1>
     <p class="chapeau">Aucun argent ne circule ici. Une fois Stripe relié, cette page est remplacée par sa page de paiement (carte, TWINT).</p>
     ${lignesCommande(await articlesDe(env, c.jeton), c)}
+    ${c.pays ? `<p class="b-note">Livraison : ${esc(adresseEnLigne(c))}</p>` : ''}
     <form class="formulaire b-test" data-paiement-test="${c.jeton}"><div class="champs">
-      <label class="champ"><span>Nom</span><input name="nom" value="Camille Exemple" required></label>
-      <label class="champ"><span>Email</span><input name="email" type="email" value="camille@example.com" required></label>
-      ${c.pays ? `<label class="champ champ-large"><span>Adresse</span><input name="rue" value="Rue de l’Essai 1" required></label>
-      <label class="champ"><span>Code postal</span><input name="npa" value="1000" required></label>
-      <label class="champ"><span>Ville (${esc(nomPays(c.pays))})</span><input name="ville" value="Lausanne" required></label>` : ''}</div>
+      ${c.pays ? '' : '<label class="champ"><span>Nom</span><input name="nom" value="Camille Exemple" required></label>'}
+      <label class="champ"><span>Email</span><input name="email" type="email" value="camille@example.com" required></label></div>
       <button class="bouton-plein" type="submit">Simuler le paiement de ${prix(c.total)}</button>
       <a class="lien" href="/boutique/panier?annule=${c.jeton}">Simuler un abandon</a>
       <p class="formulaire-etat" role="status"></p></form></section>`, { prive: true });
@@ -184,7 +198,6 @@ async function pageCommande(env, url, r, jeton) {
   if (c.etat === 'abandonnee') return gabarit(env, url, 'Commande abandonnée', vide('Commande abandonnée', 'Le paiement n’a pas été fait. Rien n’a été débité.', '/boutique/panier', 'Retour au panier'), { prive: true });
   if (c.etat === 'attente') return gabarit(env, url, 'Paiement en cours', `<section class="page perdu" data-attente><h1 class="titre-page">Paiement en cours</h1><p class="chapeau">J’attends la confirmation du paiement. Cette page se met à jour toute seule.</p></section>`, { prive: true });
   const articles = await articlesDe(env, c.jeton);
-  const adr = JSON.parse(c.adresse || '{}');
   const etats = { a_envoyer: 'Votre paiement est confirmé. Je prépare votre colis.', envoyee: 'Votre colis est parti.', terminee: 'Votre paiement est confirmé. Votre fichier est prêt.', remboursee: 'Cette commande a été remboursée.' };
   return gabarit(env, url, 'Commande ' + numero(c), `<section class="page b-page" data-commande="${c.jeton}">
     <h1 class="titre-page">${c.etat === 'remboursee' ? 'Remboursée' : 'Merci !'}</h1>
@@ -192,7 +205,7 @@ async function pageCommande(env, url, r, jeton) {
     ${c.mode === 'reel' ? '' : '<p class="b-essai">Commande de test : rien n’a été débité, rien ne sera envoyé.</p>'}
     <p class="b-numero">Commande ${numero(c)}</p>
     ${lignesCommande(articles, c, c.etat !== 'remboursee')}
-    ${c.pays ? `<p class="b-note">Livraison : ${esc([c.nom, adr.city, nomPays(c.pays)].filter(Boolean).join(', '))}</p>` : ''}
+    ${c.pays ? `<p class="b-note">Livraison : ${esc(adresseEnLigne(c))}</p>` : ''}
     ${c.suivi ? `<p class="b-note">Numéro de suivi : ${/^[A-Z0-9.\s]+$/i.test(c.suivi) ? `<a href="https://service.post.ch/ekp-web/ui/entry/search/${encodeURIComponent(c.suivi.replace(/[.\s]/g, ''))}" target="_blank" rel="noopener noreferrer">${esc(c.suivi)}</a>` : esc(c.suivi)}</p>` : ''}
     <p class="b-note">Gardez le lien de cette page : il sert à suivre la commande${articles.some((x) => x.type === 'numerique') ? ' et à retélécharger votre fichier' : ''}.</p>
     <p class="b-actions"><button class="bouton-plein" type="button" data-copier-lien>Copier le lien</button><a class="lien" href="/contact/">Une question ? M’écrire</a></p></section>`, { prive: true });
@@ -267,11 +280,13 @@ async function api(request, env, action, url) {
     await limiter(env, request, 'commander', 12);
     await nettoyerAttentes(env);
     const d = await chiffrer(env, b, r);
+    if (d.sansPays) throw new Erreur(422, 'Choisissez le pays de livraison.', { champ: 'pays' });
     if (!d.lignes.length) throw new Erreur(409, 'Votre panier est vide.', { devis: d });
     if (d.erreurPort) throw new Erreur(409, d.erreurPort, { devis: d });
     if (d.messages.length || d.total !== b.total) throw new Erreur(409, d.messages[0] || 'Un prix a changé. Vérifiez le nouveau total.', { devis: d });
+    const livraison = d.physique ? lireAdresse(b.adresse, d.pays) : null;
     const cle = await cleStripe(env), mode = modeDe(cle);
-    const c = await creerCommande(env, mode, d);
+    const c = await creerCommande(env, mode, d, livraison);
     if (mode === 'demo') return json({ url: '/boutique/paiement-test/' + c.jeton });
     try { return json({ url: await creerSession(env, cle, url.origin, c, d) }); }
     catch (e) {
@@ -285,7 +300,7 @@ async function api(request, env, action, url) {
     if (!c || c.mode !== 'demo') throw new Erreur(404, 'Introuvable');
     if (await cleStripe(env)) throw new Erreur(403, 'Le paiement de test n’est plus disponible.');
     const t = (x) => String(x || '').trim().slice(0, 200);
-    await payer(env, c, { nom: t(b.nom), email: t(b.email), adresse: c.pays ? { line1: t(b.rue), postal_code: t(b.npa), city: t(b.ville), country: c.pays } : {} });
+    await payer(env, c, { nom: t(b.nom), email: t(b.email) });
     return json({ url: '/boutique/commande/' + c.jeton });
   }
   throw new Erreur(404, 'Introuvable');
@@ -304,7 +319,7 @@ async function vitrine(env) {
     fin: v.fin || '', lien, bandeau: v.bandeau ? (v.texte_bandeau || p?.titre || r.titre) : '',
     accueil: !v.accueil ? null : {
       titre: v.titre || p?.titre || r.titre, texte: v.texte, bouton: v.bouton || 'Découvrir',
-      infos: p ? [epuise(p) ? 'Épuisé' : aPartirDe(p), p.variantes.length === 1 && !epuise(p) ? dispo(p.variantes[0]).toLowerCase() : ''].filter(Boolean).join(', ') : '',
+      infos: p ? [epuise(p) ? 'Épuisé' : aPartirDe(p) + plusPort(p), p.variantes.length === 1 && !epuise(p) ? dispo(p.variantes[0]).toLowerCase() : ''].filter(Boolean).join(', ') : '',
       image: p?.images[0] ? { src: `/boutique/m/${p.images[0].id}/grand`, l: p.images[0].l, h: p.images[0].h } : null,
     },
   };

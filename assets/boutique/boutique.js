@@ -15,7 +15,7 @@
   const poster = async (action, donnees) => {
     const r = await fetch('/boutique/api/' + action, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(donnees) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(d.erreur || 'Connexion impossible. Réessayez.'), { devis: d.devis });
+    if (!r.ok) throw Object.assign(new Error(d.erreur || 'Connexion impossible. Réessayez.'), { devis: d.devis, champ: d.champ });
     return d;
   };
   compter();
@@ -68,53 +68,75 @@
   const page = $('[data-panier]');
   if (page) {
     $$('[data-panier-lien]').forEach(a => { a.style.display = 'none'; });
-    const zone = $('[data-contenu]', page), options = $('template[data-pays]', page).innerHTML;
-    let pays = 'CH', devis = null, demande = 0;
-    try { pays = localStorage.getItem('ka_pays') || 'CH'; } catch (_) {}
-    if (!options.includes(`value="${pays}"`)) pays = 'CH';
+    const zone = $('[data-contenu]', page), caisse = $('[data-caisse]', page), livraison = $('[data-livraison]', page), recap = $('[data-recap]', page);
+    const champ = nom => caisse.elements[nom], noms = ['pays', 'nom', 'rue', 'complement', 'npa', 'ville', 'region'];
+    let devis = null, demande = 0;
+    // L'adresse reste dans cet onglet seulement, pour ne pas la retaper après un paiement abandonné
+    try { const a = JSON.parse(sessionStorage.getItem('ka_adresse')) || {}; noms.forEach(n => { if (a[n]) champ(n).value = a[n]; }); } catch (_) {}
+    const adresse = () => Object.fromEntries(noms.map(n => [n, champ(n).value]));
+    const garder = () => { try { sessionStorage.setItem('ka_adresse', JSON.stringify(adresse())); } catch (_) {} };
+    const region = () => { const oui = livraison.dataset.regions.split(' ').includes(champ('pays').value); $('[data-region]', caisse).hidden = !oui; champ('region').disabled = !oui; };
+    region();
     const articles = () => Object.entries(lire()).map(([variante, qte]) => ({ variante, qte }));
-    const afficher = (d, erreur) => {
+    // Sous le champ à corriger s'il y en a un, sinon au-dessus du bouton
+    const erreur = (texte, c) => {
+      $('[data-erreur]', caisse)?.remove();
+      if (!texte) return;
+      const e = document.createElement('p');
+      e.className = 'b-erreur'; e.dataset.erreur = ''; e.setAttribute('role', 'alert'); e.textContent = texte;
+      if (c) { c.closest('label').append(e); c.focus(); c.closest('label').scrollIntoView({ block: 'center' }); }
+      else { $('[type=submit]', recap).before(e); e.scrollIntoView({ block: 'center' }); }
+    };
+    const afficher = d => {
       devis = d;
       ecrire(Object.fromEntries(d.lignes.map(l => [l.variante, l.qte])));
-      const messages = [...new Set([erreur, ...d.messages].filter(Boolean))].map(m => `<p>${esc(m)}</p>`).join('');
+      const messages = [...new Set(d.messages)].map(m => `<p>${esc(m)}</p>`).join('');
       const alerte = messages ? `<div class="b-messages" role="alert">${messages}</div>` : '';
+      caisse.hidden = !d.lignes.length;
       if (!d.lignes.length) { zone.innerHTML = `${alerte}<p class="chapeau">Votre panier est vide.</p><p class="b-actions"><a class="lien" href="/boutique">Voir la boutique</a></p>`; return; }
       zone.innerHTML = `${alerte}<div>${d.lignes.map(l => `<div class="b-ligne" data-v="${esc(l.variante)}">
           ${l.image ? `<img src="/boutique/m/${l.image.id}/mini" alt="">` : '<span></span>'}
           <div class="b-ligne-titre"><strong><a href="/boutique/${esc(l.slug)}">${esc(l.titre)}</a></strong>${l.nom ? `<span>${esc(l.nom)}</span><br>` : ''}<button type="button" data-q="0">Retirer</button></div>
           ${l.max > 1 ? `<div class="b-qte"><button type="button" data-q="${l.qte - 1}" aria-label="Un de moins"${l.qte < 2 ? ' disabled' : ''}>−</button><span>${l.qte}</span><button type="button" data-q="${l.qte + 1}" aria-label="Un de plus"${l.qte >= l.max ? ' disabled' : ''}>+</button></div>` : '<span class="b-qte" style="visibility:hidden"></span>'}
-          <span class="b-ligne-prix">${prix(l.prix * l.qte)}</span></div>`).join('')}</div>
-        <div class="b-recap">
-          ${d.physique ? `<div><label for="b-pays">Livraison</label><select id="b-pays">${options}</select></div>
-          <div><span>Frais de port</span><span>${d.erreurPort ? '' : prix(d.port)}</span></div>` : ''}
-          ${d.erreurPort ? `<p class="b-erreur" role="alert">${esc(d.erreurPort)}</p>` : `<div class="b-total"><span>Total</span><span>${prix(d.total)}</span></div>`}
-          <button class="bouton-plein" type="button" data-payer${d.erreurPort ? ' disabled' : ''}>Payer <span aria-hidden="true">→</span></button>
-          ${d.physique && d.delai ? `<p class="b-note">Délai de livraison estimé après l'envoi : ${esc(d.delai)}.</p>` : ''}
-          ${d.physique && !['CH', 'LI'].includes(d.pays) ? '<p class="b-note">Hors de Suisse, des taxes ou des droits de douane peuvent être demandés à la réception.</p>' : ''}
-          <p class="b-note">En payant, vous acceptez les <a href="/boutique/conditions">conditions de vente</a>.</p></div>`;
-      const s = $('#b-pays', zone);
-      if (s) s.value = d.pays;
+          <span class="b-ligne-prix">${prix(l.prix * l.qte)}</span></div>`).join('')}</div>`;
+      livraison.hidden = livraison.disabled = !d.physique; // un fichier seul n'a pas besoin d'adresse
+      const portConnu = d.physique && !d.sansPays && !d.erreurPort;
+      recap.innerHTML = `
+          ${d.physique ? `<div><span>Articles</span><span>${prix(d.sousTotal)}</span></div>
+          <div aria-live="polite"><span>Frais de livraison</span><span>${portConnu ? prix(d.port) : d.sansPays ? 'selon votre pays' : ''}</span></div>` : ''}
+          ${d.erreurPort ? `<p class="b-erreur" role="alert">${esc(d.erreurPort)} <a class="lien" href="/contact/">M’écrire</a></p>` : `<div class="b-total"><span>Total</span><span>${prix(d.total)}${d.sansPays ? '<small>+ frais de livraison</small>' : ''}</span></div>`}
+          <button class="bouton-plein" type="submit"${d.erreurPort ? ' disabled' : ''}>Payer <span aria-hidden="true">→</span></button>
+          ${portConnu && d.delai ? `<p class="b-note">Délai de livraison estimé après l'envoi : ${esc(d.delai)}.</p>` : ''}
+          ${portConnu && !['CH', 'LI'].includes(d.pays) ? '<p class="b-note">Hors de Suisse, des taxes ou des droits de douane peuvent être demandés à la réception.</p>' : ''}
+          <p class="b-note">En payant, vous acceptez les <a href="/boutique/conditions">conditions de vente</a>.</p>`;
     };
     const chiffrer = async () => {
       const n = ++demande;
-      zone.classList.add('attente');
-      try { const d = await poster('devis', { articles: articles(), pays }); if (n === demande) afficher(d); }
-      catch (e) { if (n === demande) zone.innerHTML = `<p class="chapeau" role="alert">${esc(e.message)}</p>`; }
-      finally { if (n === demande) zone.classList.remove('attente'); }
+      page.classList.add('attente');
+      try { const d = await poster('devis', { articles: articles(), pays: champ('pays').value }); if (n === demande) afficher(d); }
+      catch (e) { if (n === demande) { caisse.hidden = true; zone.innerHTML = `<p class="chapeau" role="alert">${esc(e.message)}</p>`; } }
+      finally { if (n === demande) page.classList.remove('attente'); }
     };
-    zone.addEventListener('change', e => { if (e.target.id !== 'b-pays') return; pays = e.target.value; try { localStorage.setItem('ka_pays', pays); } catch (_) {} chiffrer(); });
-    zone.addEventListener('click', async e => {
+    caisse.addEventListener('input', () => { garder(); erreur(''); });
+    caisse.addEventListener('change', e => { garder(); if (e.target === champ('pays')) { region(); chiffrer(); } });
+    zone.addEventListener('click', e => {
       const q = e.target.closest('[data-q]');
-      if (q) {
-        const p = lire(), id = q.closest('[data-v]').dataset.v, n = Number(q.dataset.q);
-        if (n > 0) p[id] = n; else delete p[id];
-        ecrire(p); chiffrer(); return;
-      }
-      const b = e.target.closest('[data-payer]');
-      if (!b) return;
+      if (!q) return;
+      const p = lire(), id = q.closest('[data-v]').dataset.v, n = Number(q.dataset.q);
+      if (n > 0) p[id] = n; else delete p[id];
+      ecrire(p); chiffrer();
+    });
+    caisse.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (page.classList.contains('attente')) return; // le total est en train de changer
+      const b = $('[type=submit]', recap), texte = b.innerHTML;
       b.disabled = true; b.textContent = 'Un instant…';
-      try { location.href = (await poster('commander', { articles: articles(), pays: devis.pays, total: devis.total })).url; }
-      catch (er) { if (er.devis) afficher(er.devis, er.message); else { afficher(devis, er.message); } $('.b-messages', zone)?.scrollIntoView({ block: 'center' }); }
+      try { location.href = (await poster('commander', { articles: articles(), pays: devis.pays, total: devis.total, adresse: devis.physique ? adresse() : undefined })).url; }
+      catch (er) {
+        if (er.devis) afficher(er.devis); else { b.disabled = false; b.innerHTML = texte; }
+        if (caisse.hidden) return;
+        erreur(er.message, er.champ && champ(er.champ));
+      }
     });
     // Retour depuis la page de paiement : les exemplaires réservés sont rendus tout de suite
     const annule = new URLSearchParams(location.search).get('annule');

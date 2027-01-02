@@ -7,7 +7,7 @@
 //  Guide : BOUTIQUE.md
 // ─────────────────────────────────────────────────────────────
 
-export const VERSION_BOUTIQUE = '4';
+export const VERSION_BOUTIQUE = '5';
 const STRIPE_VERSION = '2026-12-16.endive';
 const DUREE_PAIEMENT = 31 * 60; // Stripe demande au moins 30 minutes ; le stock est réservé pendant ce temps
 const ATTENTE_MAX = DUREE_PAIEMENT + 60;
@@ -258,6 +258,29 @@ export function calculerPort(r, pays, lignes) {
   return { prix: p.prix, zone };
 }
 
+// ─── Adresse de livraison, saisie dans le panier ───
+// Code postal attendu dans les pays les plus courants : une adresse brésilienne ne passe pas avec « Suisse ».
+const POSTAL = {
+  CH: /^[1-9]\d{3}$/, LI: /^94(8[5-9]|9\d)$/, FR: /^\d{5}$/, DE: /^\d{5}$/, IT: /^\d{5}$/, ES: /^\d{5}$/, FI: /^\d{5}$/, AT: /^\d{4}$/, BE: /^\d{4}$/, LU: /^\d{4}$/, DK: /^\d{4}$/, NO: /^\d{4}$/,
+  NL: /^\d{4} ?[A-Z]{2}$/, SE: /^\d{3} ?\d{2}$/, PL: /^\d{2}-?\d{3}$/, PT: /^\d{4}-?\d{3}$/, GB: /^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/,
+  AU: /^\d{4}$/, BR: /^\d{5}-?\d{3}$/, CA: /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/, JP: /^\d{3}-?\d{4}$/, US: /^\d{5}(-\d{4})?$/,
+};
+export const PAYS_AVEC_REGION = ['AU', 'BR', 'CA', 'JP', 'MX', 'US'];
+export function lireAdresse(a, pays) {
+  const t = (x, n = 120) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const refus = (champ, message) => { throw new Erreur(422, message, { champ }); };
+  a = a && typeof a === 'object' ? a : {};
+  const nom = t(a.nom), line1 = t(a.rue), line2 = t(a.complement), city = t(a.ville, 80), state = PAYS_AVEC_REGION.includes(pays) ? t(a.region, 80) : '';
+  const npa = t(a.npa, 16).toUpperCase().replace(/^[A-Z]{1,2}-(?=\d)/, ''); // « CH-1000 »
+  if (!nom) refus('nom', 'Il manque votre nom.');
+  if (!line1) refus('rue', 'Il manque la rue et le numéro.');
+  if (!npa && pays !== 'HK') refus('npa', 'Il manque le code postal.');
+  if (POSTAL[pays] && !POSTAL[pays].test(npa)) refus('npa', `Ce code postal ne correspond pas au pays choisi (${nomPays(pays)}). Vérifiez le pays : les frais de livraison en dépendent.`);
+  if (!city) refus('ville', 'Il manque la ville.');
+  if (PAYS_AVEC_REGION.includes(pays) && !state) refus('region', 'Il manque la région ou l’État.');
+  return { nom, adresse: { line1, line2, postal_code: npa, city, state, country: pays } };
+}
+
 // ─── Panier : tout est recalculé ici, rien de ce qu'envoie le navigateur n'est cru ───
 export async function chiffrer(env, demande, r) {
   const voulus = new Map();
@@ -278,10 +301,11 @@ export async function chiffrer(env, demande, r) {
   }
   const sousTotal = lignes.reduce((s, l) => s + l.prix * l.qte, 0);
   const physique = lignes.some((l) => l.type !== 'numerique');
-  const pays = String(demande.pays || 'CH').toUpperCase();
+  const pays = String(demande.pays || '').toUpperCase().slice(0, 2);
+  const sansPays = physique && !pays; // adresse pas encore saisie : le total est affiché « + frais de livraison »
   let port = { prix: 0, zone: null }, erreurPort = '';
-  try { port = calculerPort(r, pays, lignes); } catch (e) { if (!e.status) throw e; erreurPort = e.message; }
-  return { lignes, messages, physique, pays, sousTotal, port: port.prix, delai: port.zone?.delai || '', erreurPort, total: sousTotal + port.prix };
+  if (!sansPays) try { port = calculerPort(r, pays, lignes); } catch (e) { if (!e.status) throw e; erreurPort = e.message; }
+  return { lignes, messages, physique, pays, sansPays, sousTotal, port: port.prix, delai: port.zone?.delai || '', erreurPort, total: sousTotal + port.prix };
 }
 
 // ─── Stripe ───
@@ -319,14 +343,11 @@ export async function creerSession(env, cle, origine, c, devis) {
     mode: 'payment', locale: 'fr', client_reference_id: numero(c), metadata: { commande: numero(c) },
     // Carte (avec Apple Pay et Google Pay) et TWINT, s'ils sont activés dans le compte Stripe : le résultat est toujours immédiat
     allowed_payment_method_types: ['card', 'twint'],
-    line_items: devis.lignes.map((l) => ({ quantity: l.qte, price_data: { currency: 'chf', unit_amount: l.prix, product_data: { name: l.titre + (l.nom ? ` (${l.nom})` : ''), images: l.image ? [`${origine}/boutique/m/${l.image.id}/mini`] : undefined } } })),
-    ...(devis.physique ? {
-      // Le pays choisi dans le panier est le seul proposé : l'adresse correspond toujours aux frais de port payés
-      shipping_address_collection: { allowed_countries: [devis.pays] },
-      shipping_options: [{ shipping_rate_data: { type: 'fixed_amount', display_name: 'Envoi : ' + nomPays(devis.pays), fixed_amount: { amount: devis.port, currency: 'chf' } } }],
-    } : {}),
+    line_items: [...devis.lignes.map((l) => ({ quantity: l.qte, price_data: { currency: 'chf', unit_amount: l.prix, product_data: { name: l.titre + (l.nom ? ` (${l.nom})` : ''), images: l.image ? [`${origine}/boutique/m/${l.image.id}/mini`] : undefined } } })),
+      ...(devis.physique ? [{ quantity: 1, price_data: { currency: 'chf', unit_amount: devis.port, product_data: { name: 'Livraison : ' + nomPays(devis.pays) } } }] : [])],
     // La description figure sur le reçu envoyé par Stripe : le client y retrouve le lien de sa commande
-    payment_intent_data: { description: `Commande ${numero(c)} : ${origine}/boutique/commande/${c.jeton}` },
+    // L'adresse a été saisie dans le panier : Stripe la reçoit, sans la redemander
+    payment_intent_data: { description: `Commande ${numero(c)} : ${origine}/boutique/commande/${c.jeton}`, ...(devis.physique ? { shipping: { name: c.nom, address: JSON.parse(c.adresse) } } : {}) },
     success_url: `${origine}/boutique/commande/${c.jeton}`,
     cancel_url: `${origine}/boutique/panier?annule=${c.jeton}`,
     expires_at: Math.floor(Date.now() / 1000) + DUREE_PAIEMENT,
@@ -336,11 +357,11 @@ export async function creerSession(env, cle, origine, c, devis) {
 }
 
 // ─── Commandes ───
-export async function creerCommande(env, mode, devis) {
+export async function creerCommande(env, mode, devis, livraison) {
   const jeton = aleatoire(32);
   const ordres = [
-    env.DB.prepare('INSERT INTO boutique_commandes (jeton, etat, mode, pays, sous_total, port, total, cree) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(jeton, 'attente', mode, devis.physique ? devis.pays : '', devis.sousTotal, devis.port, devis.total, Math.floor(Date.now() / 1000)),
+    env.DB.prepare('INSERT INTO boutique_commandes (jeton, etat, mode, pays, sous_total, port, total, nom, adresse, cree) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(jeton, 'attente', mode, devis.physique ? devis.pays : '', devis.sousTotal, devis.port, devis.total, livraison?.nom || '', JSON.stringify(livraison?.adresse || {}), Math.floor(Date.now() / 1000)),
   ];
   for (const l of devis.lignes) {
     ordres.push(env.DB.prepare('INSERT INTO boutique_articles (id, commande, produit, variante, titre, nom, type, prix, qte) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -362,14 +383,14 @@ export const articlesDe = async (env, jeton) => (await env.DB.prepare('SELECT * 
 export async function payer(env, c, infos) {
   const physique = (await articlesDe(env, c.jeton)).some((a) => a.type !== 'numerique');
   await env.DB.prepare("UPDATE boutique_commandes SET etat = ?, payee_le = ?, nom = ?, email = ?, adresse = ?, stripe_paiement = ? WHERE jeton = ? AND etat = 'attente'")
-    .bind(physique ? 'a_envoyer' : 'terminee', maintenant(), infos.nom || '', infos.email || '', JSON.stringify(infos.adresse || {}), infos.paiement || '', c.jeton).run();
+    .bind(physique ? 'a_envoyer' : 'terminee', maintenant(), c.nom || infos.nom || '', infos.email || '', c.nom ? c.adresse : JSON.stringify(infos.adresse || {}), infos.paiement || '', c.jeton).run();
 }
 // Paiement abandonné : les exemplaires réservés reviennent en vente (une seule fois, même si deux visites arrivent en même temps)
 export async function liberer(env, c) {
   await env.DB.batch([
     env.DB.prepare(`UPDATE boutique_variantes SET stock = stock + (SELECT SUM(a.qte) FROM boutique_articles a WHERE a.commande = ?1 AND a.variante = boutique_variantes.id)
       WHERE stock IS NOT NULL AND id IN (SELECT variante FROM boutique_articles WHERE commande = ?1) AND EXISTS (SELECT 1 FROM boutique_commandes WHERE jeton = ?1 AND etat = 'attente')`).bind(c.jeton),
-    env.DB.prepare("UPDATE boutique_commandes SET etat = 'abandonnee' WHERE jeton = ? AND etat = 'attente'").bind(c.jeton),
+    env.DB.prepare("UPDATE boutique_commandes SET etat = 'abandonnee', nom = '', adresse = '{}' WHERE jeton = ? AND etat = 'attente'").bind(c.jeton),
   ]);
 }
 // Demande à Stripe où en est le paiement. « abandon » : le client est revenu en arrière.
