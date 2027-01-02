@@ -47,6 +47,8 @@ a.g-btn.plein, a.g-btn:hover { color: var(--papier); }
 .e-projet.brouillon .vignette img, .e-projet.lien .vignette img { opacity: .5; }
 .e-projet .etiquettes { position: absolute; left: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 4px; }
 .e-projet .a-etiquette:not(.orange) { background: var(--papier); }
+.e-projet .liens { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; gap: 6px; } .e-projet .liens button { height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; background: var(--papier); color: var(--encre); font-size: 13.5px; font-weight: 700; white-space: nowrap; } .e-projet .liens button + button { width: 34px; padding: 0; justify-content: center; flex: none; } .e-projet .liens .g-ico { width: 16px; height: 16px; }
+@media (hover: hover) { .e-projet .liens button:hover { background: var(--encre); color: var(--papier); } }
 .e-projet .epingle { position: absolute; right: 10px; top: 10px; width: 28px; height: 28px; border-radius: 50%; background: var(--papier); color: var(--encre); display: grid; place-items: center; } .epingle .g-ico { width: 16px; height: 16px; }
 .e-projet.attend small::after { content: " · À publier"; color: var(--peut); }
 .e-plus { grid-column: 2; grid-row: 2 / span 2; width: 38px; height: 38px; margin: -4px -6px 0 0; border-radius: 50%; color: var(--gris); display: grid; place-items: center; } .e-plus .g-ico { stroke-width: 3.4; }
@@ -166,6 +168,8 @@ a.g-btn.plein, a.g-btn:hover { color: var(--papier); }
   .e-entete { gap: 6px; } .e-entete .g-actions { gap: 4px; }
   .g-input, .e-titre textarea { font-size: max(16px, 1em); } .e-titre textarea { font-size: 32px; }
   .e-projets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } .e-projet b { font-size: 15px; } .e-projet small { font-size: 12.5px; } .e-projet .etiquettes { left: 6px; top: 6px; }
+  .e-projet .liens { left: 6px; right: 6px; bottom: 6px; gap: 4px; } .e-projet .liens button { padding: 0 10px; font-size: 12.5px; } .e-projet .liens button:first-child .g-ico { display: none; }
+  .e-fil .g-actions { gap: 4px; flex-wrap: nowrap; } .e-fil .g-btn { padding: 0 9px; white-space: nowrap; } .e-fil [data-a=copier-lien] .g-ico, .e-fil [data-a=voir-projet] span { display: none; }
   .e-tete .g-btn { padding: 0 14px; }
   .e-photos { gap: 5px; } .e-photos figure { flex-basis: calc(var(--r, 1.5) * 96px); max-width: calc(var(--r, 1.5) * 170px); } .e-photos .ajout { flex-basis: 90px; min-height: 90px; }
   .e-video { grid-template-columns: 90px minmax(0, 1fr) 34px; gap: 10px; } .e-video > .e-poignee { display: none; } .e-video .vignette { grid-row: 1; } .e-video .champs { grid-column: 1 / -1; grid-row: 2; } .e-video .e-oter { grid-column: 3; grid-row: 1; }
