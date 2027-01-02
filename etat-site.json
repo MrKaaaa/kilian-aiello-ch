@@ -1,0 +1,6 @@
+---
+layout: null
+permalink: /etat-site.json
+---
+{%- assign chantier = site.data.publication.en_construction -%}{%- if chantier == nil -%}{%- assign chantier = site.en_construction -%}{%- endif -%}
+{"en_construction": {% if chantier %}true{% else %}false{% endif %}}

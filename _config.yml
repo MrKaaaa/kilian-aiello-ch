@@ -33,6 +33,10 @@ defaults:
       layout: rubrique
 
 markdown: kramdown
+# Fichiers lus par Cloudflare Pages
+include:
+  - _headers
+  - _routes.json
 exclude:
   - README.md
   - AJOUTER-UN-PROJET.md

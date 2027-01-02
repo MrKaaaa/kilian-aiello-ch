@@ -90,7 +90,8 @@
   </footer>
   <a class="bouton-contact bc-bas" href="{{ bc_lien }}"{% if page.boutique %} data-panier-lien{% endif %}>{{ bc_icone }}<span class="roule"><span>{{ bc_texte }}</span><span aria-hidden="true">{{ bc_texte }}</span></span></a>
   <div class="curseur" aria-hidden="true"></div>
-  {% if jekyll.environment == "beta" %}<a class="badge-beta" href="https://kilian-aiello.ch">Version de test</a>{% endif %}
+  <a class="badge-beta" href="https://kilian-aiello.ch" hidden>Version de test</a>
+  <script>if (!/^(www\.)?kilian-aiello\.ch$/.test(location.hostname)) document.querySelector('.badge-beta').hidden = false;</script>
   <script src="{{ '/assets/js/site.js' | relative_url }}?v={{ v_icones }}" defer></script>
 </body>
 </html>
